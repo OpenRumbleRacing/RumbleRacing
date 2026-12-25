@@ -13,9 +13,11 @@ Prototype:
 
 Release:
 
-- 1,154 functions agree with the release.
-- 334 functions do not agree, and 257 functions of the prototype have no known address in the release.
-- The micro code for VU0 is the same as in the prototype. The micro code for VU1 is different.
+- 1,640 of the 1,641 functions in the C files of the game agree with the release.
+- One function does not agree: `Tumbler_CreateFragmentedActors` in `src/UTumbler.c`. Its instructions are correct, but 47 of its 407 words
+  have a different position on the stack.
+- The micro code for the two vector units also agrees with the original, byte for byte.
+- 137 functions of the prototype are not in the release. Most of them are for the debug console, the crash screen and the USB keyboard.
 
 The project compares each function with the original. It does not make a full game executable.
 

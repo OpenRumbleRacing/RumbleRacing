@@ -224,12 +224,17 @@ from the map itself.
 
 ## State
 
-Release: 1,154 of the 1,488 functions with a known address match; 257 have no address. Of the 334 that fail, 25
-differ by 10 words or fewer. The layouts of `FE_Manager`, `FE_Data`, `FO_Font`, `FO_FontMgr`, `Camera`, `CameraAI`,
-`Collider`, `Particle`, `ST_Star` and `VI_Video` are done.
+Release, `make match VERSION=release`: 1,640 of 1,641. The other 137 prototype functions are not in that image. Left:
+`Tumbler_CreateFragmentedActors` (`UTumbler.c`), 47 of 407 words, all of them `$sp` offsets. The image has frame `0x1c0` with
+`model` at `0xbc`, `position` `0xb0`, `kind` `0xac`, `owner` `0xa8`, and `0xb4`/`0xb8` never touched; ours has frame `0x1b0` with
+`0xac`, `0xa8`, `0xa4`, `0xa0`. mwcc gives spill slots from the top down, parameters in order, then locals, later ones
+higher. So `position` has an 8-byte slot but is stored with `sw`. An `s64` parameter gives those very slots, with `sd` and extra
+instructions; an unused copy of a parameter makes a 16-byte slot. About 6,000 variants failed (declaration orders, copies,
+casts, constants in locals, parameter types, callee prototypes): do not search at random again, find a source form that
+makes a pointer 8 bytes wide.
 
 Prototype, `make match`: 1,745 of 1,745, every function of the game's own C (`Hud_DrawLine` is not in the image and not counted). `make vu`: both
-micro code files. The raw-file path is `UStream.c` (blocks, chunks, decompression, queues),
+micro code files, in both versions. `make data`: every table with a known address, in both versions. The raw-file path is `UStream.c` (blocks, chunks, decompression, queues),
 then one `*_DownLoad*` / `*_Parse*` function per resource type.
 
 `make match` is the only thing that shows a match; never report `make equiv` as one, and
