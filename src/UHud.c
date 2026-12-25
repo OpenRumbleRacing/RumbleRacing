@@ -599,10 +599,21 @@ STATIC void Hud_DrawHelp(s32 canExit, f32 y)
             Hud_DrawPicture(v0, 3.0f + x, 21.0f + y, 0x00, 0x80, 0.0f, 0.0f, v7, v8);
         }
     }
-    x = acceptX + 512.0f * FO_fGetStringSize(kHudText[HUD_TEXT_ACCEPT]);
-    Hud_DrawPicture(1.0f, 3.0f + x, 21.0f + y, 0x10, 0x80, 0.0f, 0.0f, 16.0f, 16.0f);
-    x = changeX + 512.0f * FO_fGetStringSize(kHudText[HUD_TEXT_CHANGE]);
-    Hud_DrawPicture(1.0f, 3.0f + x, 2.0f + y, 0x20, 0x90, 0.0f, 0.0f, 22.0f, 16.0f);
+    {
+        f32 a0 = 1.0f;
+        f32 size = FO_fGetStringSize(kHudText[HUD_TEXT_ACCEPT]);
+
+        Hud_DrawPicture(a0, 3.0f + (acceptX + 512.0f * size), 21.0f + y, 0x10, 0x80, 0.0f, 0.0f, 16.0f, 16.0f);
+    }
+    {
+        f32 a0;
+        f32 h0;
+
+        a0 = 1.0f;
+        h0 = 16.0f;
+        x = changeX + 512.0f * FO_fGetStringSize(kHudText[HUD_TEXT_CHANGE]);
+        Hud_DrawPicture(a0, 3.0f + x, 2.0f + y, 0x20, 0x90, 0.0f, 0.0f, 22.0f, h0);
+    }
     Hud_DrawPicture(1.0f, 18.0f + x, 6.0f + y, 0x20, 0x80, 0.0f, 0.0f, 32.0f, 12.0f);
 }
 #else
@@ -833,8 +844,9 @@ STATIC void Hud_DrawPlayerSpecificStuff(s32 viewport, s32 config, f32 y)
     Vec4 to;
     CarDriver *driver;
     CarActor *car;
-    f32 alpha;
     f32 scale;
+    f32 alpha;
+    f32 fade;
     f32 yaw;
     s32 level;
     s32 point;
@@ -849,73 +861,107 @@ STATIC void Hud_DrawPlayerSpecificStuff(s32 viewport, s32 config, f32 y)
     driver = car->driver;
     FO_SetShadowOffset(0.004f, 0.004f);
 
-    if (gGamePauser < 0 && driver->stuntTime >= 0 && !(driver->buttons & gUserKeysArray[driver->number].lookBack)) {
-        level = driver->stuntLevel + 1;
-        if (level > 4) {
-            level = 4;
+    if (gGamePauser < 0 && driver->stuntTime >= 0) {
+        s32 keys = gUserKeysArray[driver->number].lookBack;
+
+        if (!(driver->buttons & keys)) {
+            level = driver->stuntLevel + 1;
+            if (level > 4) {
+                level = 4;
+            }
+            CopyQuad(&color, kMenuColor_Stunts[level]);
+            strcpy(text, kHudText_Stunts[level][driver->stuntPhrase]);
+            if (gGlobalsBuffer->raceType == 1 && driver->stuntScore > 0) {
+                sprintf(scoreText, "%ld %s!", driver->stuntScore, kHudText[HUD_TEXT_POINTS_UNIT]);
+            } else {
+                scoreText[0] = 0;
+            }
+            if (driver->stuntTime > 1458) {
+                f32 k = 0.4f;
+
+                alpha = 0.5f - (1.0f / 342.0f) * (k * (driver->stuntTime - 1458));
+            } else if (driver->stuntTime > 1200) {
+                alpha = 0.5f;
+            } else {
+                alpha = (1.0f / 1200.0f) * (0.5f * driver->stuntTime);
+            }
+            scale = 1.0f;
+            if (driver->stuntTime > 1629) {
+                f32 k = 1.0f / 171.0f;
+
+                scale += k * (driver->stuntTime - 1629);
+            }
+            color.w = alpha;
+            FO_SetColor(&color);
+            color.x = 0.0f;
+            color.y = 0.0f;
+            color.z = 0.0f;
+            color.w = alpha;
+            FO_SetShadowColor(&color);
+            FO_vSetCurrentScaleFactor(scale, scale);
+            FO_vSetCurrentFont(2);
+            FO_vSetCurrentTextMode(0x10002);
+            {
+                f32 x = 0.5f;
+                f32 lineY = 0.1f + y;
+
+                FO_vAddStringToDisplayList(x, lineY, text);
+            }
+            if (scoreText[0]) {
+                FO_vAddStringToDisplayList(0.5f, 0.16f + y, scoreText);
+            }
+            FO_sgspCurrentFontMgr->current.shadowColorIndex = 0;
+            {
+                f32 height = 1.0f;
+                f32 width = 1.0f;
+
+                FO_vSetCurrentScaleFactor(width, height);
+            }
         }
-        CopyQuad(&color, kMenuColor_Stunts[level]);
-        strcpy(text, kHudText_Stunts[level][driver->stuntPhrase]);
-        if (gGlobalsBuffer->raceType == 1 && driver->stuntScore > 0) {
-            sprintf(scoreText, "%ld %s!", driver->stuntScore, kHudText[HUD_TEXT_POINTS_UNIT]);
-        } else {
-            scoreText[0] = 0;
-        }
-        if (driver->stuntTime > 1458) {
-            alpha = 0.5f - (1.0f / 342.0f) * (0.4f * (driver->stuntTime - 1458));
-        } else if (driver->stuntTime > 1200) {
-            alpha = 0.5f;
-        } else {
-            alpha = (1.0f / 1200.0f) * (0.5f * driver->stuntTime);
-        }
-        scale = 1.0f;
-        if (driver->stuntTime > 1629) {
-            scale += (1.0f / 171.0f) * (driver->stuntTime - 1629);
-        }
-        color.w = alpha;
-        FO_SetColor(&color);
-        color.x = 0.0f;
-        color.y = 0.0f;
-        color.z = 0.0f;
-        color.w = alpha;
-        FO_SetShadowColor(&color);
-        FO_vSetCurrentScaleFactor(scale, scale);
-        FO_vSetCurrentFont(2);
-        FO_vSetCurrentTextMode(0x10002);
-        FO_vAddStringToDisplayList(0.5f, 0.1f + y, text);
-        if (scoreText[0]) {
-            FO_vAddStringToDisplayList(0.5f, 0.16f + y, scoreText);
-        }
-        FO_sgspCurrentFontMgr->current.shadowColorIndex = 0;
-        FO_vSetCurrentScaleFactor(1.0f, 1.0f);
     }
 
     if (gGamePauser < 0 && driver->bonusTime >= 0) {
-        if (driver->bonusShown) {
-            CopyQuad(&color, &kMenuColor_LightGreen);
-            strcpy(text, kHudText[HUD_TEXT_LAP_BONUS]);
-        } else {
+        switch (driver->bonusShown) {
+        case 0:
             CopyQuad(&color, &kMenuColor_Blue);
             strcpy(text, kHudText[HUD_TEXT_TIMER_BONUS]);
+            break;
+        default:
+            CopyQuad(&color, &kMenuColor_LightGreen);
+            strcpy(text, kHudText[HUD_TEXT_LAP_BONUS]);
+            break;
         }
         sprintf(scoreText, "%ld %s", driver->bonusSeconds, kHudText[HUD_TEXT_SECONDS]);
         if (driver->bonusTime > 1200) {
-            alpha = 0.5f;
+            fade = 0.5f;
         } else {
-            alpha = (1.0f / 1200.0f) * (0.5f * driver->bonusTime);
+            fade = (1.0f / 1200.0f) * (0.5f * driver->bonusTime);
         }
-        color.w = alpha;
+        color.w = fade;
         FO_SetColor(&color);
         color.x = 0.0f;
         color.y = 0.0f;
         color.z = 0.0f;
-        color.w = alpha;
+        color.w = fade;
         FO_SetShadowColor(&color);
-        FO_vSetCurrentScaleFactor(1.0f, 1.0f);
+        {
+            f32 width = 1.0f;
+
+            FO_vSetCurrentScaleFactor(width, 1.0f);
+        }
         FO_vSetCurrentFont(2);
         FO_vSetCurrentTextMode(0x10002);
-        FO_vAddStringToDisplayList(0.5f, 0.24f + y, text);
-        FO_vAddStringToDisplayList(0.5f, 0.3f + y, scoreText);
+        {
+            f32 lineY = 0.24f + y;
+            f32 x = 0.5f;
+
+            FO_vAddStringToDisplayList(x, lineY, text);
+        }
+        {
+            f32 x = 0.5f;
+
+            FO_vAddStringToDisplayList(x, 0.3f + y, scoreText);
+        }
         FO_sgspCurrentFontMgr->current.shadowColorIndex = 0;
         FO_vSetCurrentScaleFactor(1.0f, 1.0f);
     }
@@ -935,7 +981,11 @@ STATIC void Hud_DrawPlayerSpecificStuff(s32 viewport, s32 config, f32 y)
     } else if (gGamePauser < 0 && !gGlobalsBuffer->replaying && gGameTimeout > 1440000 && !car->finishTime) {
         FO_SetColor(&kMenuColor_Title);
         FO_vSetCurrentTextMode(0x10002);
-        FO_vAddStringToDisplayList(0.5f, 0.16f + y, kHudText[HUD_TEXT_TOO_LONG]);
+        {
+            f32 x = 0.5f;
+
+            FO_vAddStringToDisplayList(x, 0.16f + y, kHudText[HUD_TEXT_TOO_LONG]);
+        }
         FO_vAddStringToDisplayList(0.5f, 0.24f + y, kHudText[HUD_TEXT_DISQUALIFIED]);
     } else if (gGamePauser < 0 && !gGlobalsBuffer->replaying && !car->finishTime && gGlobalsBuffer->raceType != 1) {
         if (car->car->suspension.wheelsOnGround) {
@@ -963,10 +1013,11 @@ STATIC void Hud_DrawPlayerSpecificStuff(s32 viewport, s32 config, f32 y)
                     }
                 }
             } else {
+reset:
                 driver->wrongWayTime = -1;
             }
         } else {
-            driver->wrongWayTime = -1;
+            goto reset;
         }
     } else if (gGamePauser < 0 && car->finishTime && gNumPlayers > 1 && gGameStatus != GAME_STATUS_13
                && gGameTick & 0x400) {
@@ -1173,6 +1224,7 @@ STATIC void Hud_DrawPlayerSpecificStuff(s32 viewport, s32 config, f32 y)
 #ifdef VERSION_RELEASE
 void Hud_DrawDemoStuff(s32 viewport)
 {
+    f32 size;
     f32 x;
 
     FO_SetColor(&kMenuColor_DemoColor);
@@ -1180,7 +1232,8 @@ void Hud_DrawDemoStuff(s32 viewport)
     FO_vSetCurrentScaleFactor(0.8f, 0.8f);
     FO_SetShadowOffset(0.004f, 0.005f);
     FO_vSetCurrentTextMode(0x10002);
-    x = 1.0f - 0.5f * FO_fGetStringSize(kHudText[HUD_TEXT_PRESS_TO_EXIT]) - 0.05f;
+    size = FO_fGetStringSize(kHudText[HUD_TEXT_PRESS_TO_EXIT]);
+    x = 1.0f - 0.5f * size - 0.05f;
     FO_vAddStringToDisplayList(x, 0.925f, kHudText[HUD_TEXT_PRESS_TO_EXIT]);
     FO_vSetCurrentScaleFactor(1.0f, 1.0f);
     FO_vSetCurrentTextMode(0);
@@ -1201,8 +1254,15 @@ void Hud_DrawDemoStuff(s32 viewport)
 void Hud_DrawPlayerSeparator(s32 viewport)
 {
     if (gSplitScreen && viewport == 0) {
+#ifdef VERSION_RELEASE
+        f32 width = 0.999f;
+
+        PR_vSetCurrentViewport(0, 0, 512, 448);
+        Hud_DrawRect(&kMenuColor_InnerWindow, 0.0f, 0.495f, width, 0.016f);
+#else
         PR_vSetCurrentViewport(0, 0, 512, 448);
         Hud_DrawRect(&kMenuColor_InnerWindow, 0.0f, 0.495f, 0.999f, 0.016f);
+#endif
     }
 }
 
@@ -1248,10 +1308,16 @@ STATIC void Hud_DrawCountdown(f32 y)
     FO_vSetCurrentFont(2);
     FO_vSetCurrentTextMode(2);
     if (gSplitScreen) {
-        FO_vAddStringToDisplayList(0.5f, 0.25f + y - offset, text);
+        f32 x = 0.5f;
+
+        FO_vAddStringToDisplayList(x, 0.25f + y - offset, text);
     } else {
+#ifdef VERSION_RELEASE
+        FO_vAddStringToDisplayList(0.5f, 0.4f + y - offset, text);
+#else
         textY = 0.4f + y;
         FO_vAddStringToDisplayList(0.5f, textY - offset, text);
+#endif
     }
     FO_vSetCurrentScaleFactor(1.0f, 1.0f);
 }
@@ -1471,6 +1537,8 @@ STATIC void Hud_GetConfirmText(s32 yes, char *text, s32 *start, s32 *end)
 #ifdef VERSION_RELEASE
 STATIC void Hud_DrawReplayMenu(void)
 {
+    s32 pointsX;
+    s32 timeX;
     s32 shift;
     char *heading;
     s32 team;
@@ -1479,6 +1547,7 @@ STATIC void Hud_DrawReplayMenu(void)
     FE_Standing *standing;
     s32 h;
     s32 lineY;
+    u8 allDone;
     FO_AddMode addMode;
     s32 top;
     f32 helpY;
@@ -1486,7 +1555,6 @@ STATIC void Hud_DrawReplayMenu(void)
     char text[64];
     char confirm[32];
     TeamScore scores[4];
-    u8 allDone;
     s32 start;
     s32 i;
     f32 innerH;
@@ -1500,8 +1568,6 @@ STATIC void Hud_DrawReplayMenu(void)
     s32 x;
     s32 j;
     CarActor *car;
-    s32 rectY;
-    s32 labelY;
 
     h = gNumCarsInRace * 18 + 0x54;
     numTeams = gNumCarsInRace >> 1;
@@ -1579,20 +1645,20 @@ STATIC void Hud_DrawReplayMenu(void)
     FO_vSetCurrentTextMode(2);
     if (gGlobalsBuffer->raceType == 1) {
         heading = kHudText[HUD_TEXT_POINTS];
-        columnX = x + w - 0x88;
+        pointsX = x + w - 0x88;
     } else {
         heading = kHudText[HUD_TEXT_TOTAL];
-        columnX = x + w - 0x88;
+        pointsX = x + w - 0x88;
     }
-    FO_vAddStringToDisplayList(HUD_X(columnX), HUD_Y(top + 33), heading);
+    FO_vAddStringToDisplayList(HUD_X(pointsX), HUD_Y(top + 33), heading);
     if (gGlobalsBuffer->raceType == 1) {
         heading = kHudText[HUD_TEXT_TIME];
-        columnX = x + w - 0x30;
+        timeX = x + w - 0x30;
     } else {
         heading = kHudText[HUD_TEXT_BEST_LAP];
-        columnX = x + w - 0x30;
+        timeX = x + w - 0x30;
     }
-    FO_vAddStringToDisplayList(HUD_X(columnX), HUD_Y(top + 33), heading);
+    FO_vAddStringToDisplayList(HUD_X(timeX), HUD_Y(top + 33), heading);
 
     allDone = 1;
     FO_SetColor(&kMenuColor_Text);
@@ -1760,8 +1826,8 @@ STATIC void Hud_DrawReplayMenu(void)
     }
     FO_vSetCurrentTextMode(0);
     base = top + 35 + h;
-    rectY = base - 0x37;
-    labelY = base - 0x36;
+    h = base - 0x37;
+    numTeams = base - 0x36;
     for (i = 0; i < 3; i++) {
         if (i == 0 && gFEData.championship) {
             continue;
@@ -1790,7 +1856,7 @@ STATIC void Hud_DrawReplayMenu(void)
                 Hud_MarkAnswer(text, start, end);
                 selected = 0;
             }
-            Hud_DrawRect(&kMenuColor_Border, HUD_X(x - 2), HUD_Y(rectY - shift + i * 18),
+            Hud_DrawRect(&kMenuColor_Border, HUD_X(x - 2), HUD_Y(h - shift + i * 18),
                          HUD_X(512 - (x * 2 - 4)), HUD_Y(20.0f));
         }
         if (i == gCurReplayMenuSelection) {
@@ -1802,7 +1868,7 @@ STATIC void Hud_DrawReplayMenu(void)
         } else {
             FO_SetColor(&kMenuColor_Text);
         }
-        FO_vAddStringToDisplayList(HUD_X(x + 12), HUD_Y(labelY - shift + i * 18), text);
+        FO_vAddStringToDisplayList(HUD_X(x + 12), HUD_Y(numTeams - shift + i * 18), text);
     }
     FO_vSetCurrentAddMode(addMode);
 }

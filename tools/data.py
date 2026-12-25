@@ -103,20 +103,33 @@ def main():
     with ThreadPoolExecutor(args.jobs) as ex:
         built = list(ex.map(lambda x: compile_unit(x, out=args.out), units))
     ok = bad = unknown = size = 0
+    seen, done = {}, []             # seen: global name -> {address: units that use it there}
     for unit, path, log in built:
         if path is None:
             print('FAIL %s does not compile\n%s' % (unit, log))
             bad += 1
             continue
         u = Unit(path, prog, xmap.addresses(unit))
-        d = Data(u, prog)
         place(u, prog, unit, where)
+        done.append((unit, u))
+        for s in u.syms:
+            if s.info >> 4 == 1 and s.name in u.inferred:
+                seen.setdefault(s.name, {}).setdefault(u.inferred[s.name], []).append(unit)
+    for name, at in sorted(seen.items()):
+        if len(at) > 1:
+            bad += 1
+            print('FAIL %-32s is at more than one address: %s' % (
+                name, ', '.join('%08X (%s)' % (a, ' '.join(us)) for a, us in sorted(at.items()))))
+    for unit, u in done:
+        d = Data(u, prog)
         for s in u.syms:
             if s.info & 15 != 1 or not s.size or not 0 < s.shndx < len(u.obj.sections):
                 continue
             if u.obj.sections[s.shndx].type == NOBITS or s.name.startswith('@'):
                 continue
             a = u.addrs.get(s.name, u.inferred.get(s.name))
+            if a is None and s.info >> 4 == 1 and s.name in seen:
+                a = min(seen[s.name])
             if a is None:
                 unknown += 1
                 if args.verbose:
