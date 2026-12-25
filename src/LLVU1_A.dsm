@@ -1,0 +1,1842 @@
+; This file contains the micro code for vector unit 1 (VU1). Each program reads one input
+; buffer, transforms its vertices to screen coordinates, and sends a GIF packet to the Graphics
+; Synthesizer. The Txt programs draw triangle strips with prelit colors, diffuse lights,
+; specular lights, environment maps or animated textures. The Sld programs draw points, flat
+; rectangles, lightning, trails and the fragments of a broken object. Some programs do not draw
+; triangles outside the view, and FullClip cuts triangles at the view planes. Each program also
+; counts its vertices for the debug console.
+
+        .global Sld_ExploFaces
+        .global Txt_ShadowMask
+        .global Sld_FlatCyl
+        .global Sld_FlatRect_LdMat
+        .global Txt_EnvMap
+        .global Txt_PreLit_Clip
+
+        .equ    TO_SCREEN,              0x00
+        .equ    TO_CLIP,                0x04
+        .equ    MATRIX_C,               0x08
+        .equ    MATRIX_D,               0x0c
+        .equ    CLIP_PLANES,            0x0c
+        .equ    POLYGON_A,              0x18
+        .equ    POLYGON_B,              0x2d
+        .equ    CLIP_PACKET_A,          0x45
+        .equ    CLIP_PACKET_B,          0x5e
+
+        .equ    SAVE_A,                 0x77
+        .equ    SAVE_B,                 0x78
+        .equ    SAVE_C,                 0x79
+        .equ    CLIP_BOX,               0x77
+        .equ    PROJECTION,             0x78
+        .equ    VIEW_OFFSET,            0x79
+        .equ    VERTEX_COLOR,           0x7a
+        .equ    COUNT_STRIPS,           0x7b
+        .equ    COUNT_EFFECTS,          0x7c
+        .equ    COUNT_SPRITES,          0x7d
+        .equ    EFFECT_PARAMS,          0x7e
+
+        .equ    OUTPUT,                 0xe0
+        .equ    FRAG_HEADER,            6
+        .equ    FRAG_POSITIONS,         0x60
+        .equ    FRAG_ROTATIONS,         0x78
+        .equ    FRAG_FACES,             24
+        .equ    COUNT_MASK,             0x7fff
+
+        .equ    THIS_VERTEX,            0x3f
+        .equ    LAST_THREE,             0x3ffff
+        .equ    ANY_NEAR,               0x20820
+        .equ    ANY_FAR,                0x10410
+        .equ    ANY_MINUS_Y,            0x8208
+        .equ    ANY_PLUS_Y,             0x4104
+        .equ    ANY_MINUS_X,            0x2082
+        .equ    ANY_PLUS_X,             0x1041
+
+        .equ    NOT_ALL_NEAR,           0xfdf7df
+        .equ    NOT_ALL_MINUS_Y,        0xff7df7
+        .equ    NOT_ALL_PLUS_Y,         0xffbefb
+        .equ    NOT_ALL_MINUS_X,        0xffdf7d
+        .equ    NOT_ALL_PLUS_X,         0xffefbe
+
+        .equ    EDGE_NEAR,              0x820
+        .equ    EDGE_PLUS_X,            0x41
+
+        .equ    RECT_ANY_OUT,           0x3cf3ef
+        .equ    RECT_NOT_ALL_MINUS_Y,   0xdf7df7
+        .equ    RECT_NOT_ALL_PLUS_Y,    0xefbefb
+        .equ    RECT_NOT_ALL_MINUS_X,   0xf7df7d
+        .equ    RECT_NOT_ALL_PLUS_X,    0xfbefbe
+        .equ    CYL_ANY_OUT,            0xbffbff
+
+        .equ    MAC_SIGN_Z,             0x20
+        .equ    MAC_NOT_POSITIVE_W,     0x11
+
+        .reg    SCREEN0,                vf01
+        .reg    SCREEN1,                vf02
+        .reg    SCREEN2,                vf03
+        .reg    SCREEN3,                vf04
+        .reg    CLIP0,                  vf05
+        .reg    CLIP1,                  vf06
+        .reg    CLIP2,                  vf07
+        .reg    CLIP3,                  vf08
+        .reg    AXIS0,                  vf09
+        .reg    LIGHT0,                 vf09
+        .reg    WCLIP0,                 vf09
+        .reg    AXIS1,                  vf10
+        .reg    INNER_X,                vf10
+        .reg    LIGHT1,                 vf10
+        .reg    PROJ,                   vf10
+        .reg    WCLIP1,                 vf10
+        .reg    AXIS2,                  vf11
+        .reg    INNER_Y,                vf11
+        .reg    LIGHT2,                 vf11
+        .reg    VIEW_CENTER,            vf11
+        .reg    WCLIP2,                 vf11
+        .reg    EYE,                    vf12
+        .reg    OUTER_X,                vf12
+        .reg    WCLIP3,                 vf12
+        .reg    ANIM,                   vf13
+        .reg    COLOR0,                 vf13
+        .reg    ENV_BIAS,               vf13
+        .reg    OUTER_Y,                vf13
+        .reg    POINT_FADE,             vf13
+        .reg    COLOR1,                 vf14
+        .reg    ENV_COLOR,              vf14
+        .reg    PREV_COLOR,             vf14
+        .reg    COLOR2,                 vf15
+        .reg    CYL_BOX,                vf15
+        .reg    ENV_OFFSET,             vf15
+        .reg    PREV_ST,                vf15
+        .reg    AMBIENT,                vf16
+        .reg    ENV_EYE,                vf16
+        .reg    PREV_POS,               vf16
+        .reg    THIS_COLOR,             vf17
+        .reg    THIS_ST,                vf18
+        .reg    THIS_POS,               vf19
+        .reg    PLANE_NORMAL,           vf20
+        .reg    COLOR_SCALE,            vf21
+        .reg    PLANE_POINT,            vf21
+        .reg    RECT_BOX,               vf25
+        .reg    INNER_COLOR,            vf27
+        .reg    OUTER_COLOR,            vf28
+        .reg    GLOW_CENTER,            vf30
+        .reg    RADII,                  vf31
+        .reg    OUT,                    vi04
+        .reg    PACKET,                 vi05
+        .reg    STRIPS_C,               vi05
+        .reg    IN,                     vi06
+        .reg    CLIP_PACKET,            vi07
+        .reg    CLIP_ON,                vi08
+        .reg    HEADERS_C,              vi08
+        .reg    POINTS,                 vi08
+        .reg    VERTS_C,                vi08
+        .reg    CLIP_ON_E,              vi09
+        .reg    NUM_OUT,                vi10
+        .reg    NUM_IN,                 vi11
+        .reg    HEADERS,                vi12
+        .reg    POLY_OUT,               vi12
+        .reg    VERTS,                  vi12
+        .reg    PACKET_C,               vi13
+        .reg    POLY_IN,                vi13
+        .reg    STRIPS,                 vi13
+        .reg    LINK,                   vi15
+
+gVu1_code:
+        DMAend *
+        MPG 0, *
+
+Sld_ExploFaces_LdMat:
+gVu1_codeBegin:
+        nop                                         bal LINK, LoadMatrixAll
+        nop                                         nop
+ProcessBufferExploFaces:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         iaddiu vi08, vi00, FRAG_HEADER
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+NextHdrLineExploFaces:
+        nop                                         lqi.xyzw vf23, (IN++)
+        nop                                         iaddi vi08, vi08, -1
+        nop                                         iaddiu vi10, vi00, COUNT_MASK
+        nop                                         ibgtz vi08, NextHdrLineExploFaces
+        nop                                         sqi.xyzw vf23, (OUT++)
+        nop                                         iaddiu vi07, IN, 1
+        nop                                         lqi.xyzw vf17, (IN++)
+        nop                                         iaddiu vi08, IN, FRAG_ROTATIONS
+        nop                                         iaddiu vi12, IN, FRAG_POSITIONS
+        nop                                         iaddiu vi09, vi00, FRAG_FACES
+        nop                                         lq.xyzw vf24, 2(vi08)
+        nop                                         lq.xyzw vf23, 1(vi08)
+        nop                                         lq.xyzw vf22, 0(vi08)
+        nop                                         lqi.xyzw vf31, (vi12++)
+NextRotMatExploFaces:
+        nop                                         lq.xyzw vf25, 0(vi07)
+        mulaz.xyz ACC, vf24, vf17z                  lq.xyzw vf26, 1(vi07)
+        madday.xyz ACC, vf23, vf17y                 lq.xyzw vf27, 2(vi07)
+        maddx.xyz vf18, vf22, vf17x                 iaddi vi11, vi00, 4
+NextRotExploFace:
+        mulaw.xyz ACC, vf31, vf00w                  nop
+        maddaz.xyz ACC, vf24, vf25z                 iaddi vi07, vi07, 4
+        madday.xyz ACC, vf23, vf25y                 iaddi vi11, vi11, -1
+        maddx.xyz vf28, vf22, vf25x                 lq.xyzw vf25, 0(vi07)
+        mulaw.xyz ACC, vf31, vf00w                  nop
+        maddaz.xyz ACC, vf24, vf26z                 iaddi vi09, vi09, -1
+        madday.xyz ACC, vf23, vf26y                 move.w vf20, vf00
+        maddx.xyz vf29, vf22, vf26x                 lq.xyzw vf26, 1(vi07)
+        mulaw.xyz ACC, vf31, vf00w                  nop
+        maddaz.xyz ACC, vf24, vf27z                 sq.xyz vf28, -4(vi07)
+        madday.xyz ACC, vf23, vf27y                 lqi.xyzw vf31, (vi12++)
+        maddx.xyz vf30, vf22, vf27x                 lq.xyzw vf27, 2(vi07)
+        maxx.xyz vf20, vf19, vf00x                  nop
+        madday.xyz ACC, LIGHT1, vf18y               sq.xyz vf29, -3(vi07)
+        mulaz.xyz ACC, LIGHT2, vf18z                ibgtz vi11, NextRotExploFace
+        maddx.xyz vf19, LIGHT0, vf18x               sq.xyz vf30, -2(vi07)
+        mulax.xyz ACC, COLOR0, vf20x                iaddi vi08, vi08, 3
+        madday.xyz ACC, COLOR1, vf20y               lq.xyzw vf24, 2(vi08)
+        maddaz.xyz ACC, COLOR2, vf20z               lq.xyzw vf23, 1(vi08)
+        maddw.xyz vf20, AMBIENT, vf00w              lq.xyzw vf22, 0(vi08)
+        mul.xyzw vf20, vf20, COLOR_SCALE            loi 255.0
+        minii.xyzw vf20, vf20, I                    ibgtz vi09, NextRotMatExploFaces
+        nop                                         sq.xyzw vf20, -3(vi08)
+        nop                                         iaddiu vi12, vi00, 5
+        nop                                         iaddiu vi08, IN, FRAG_ROTATIONS
+        nop                                         iaddiu vi13, IN, FRAG_POSITIONS
+NextXFormExploFaceMat:
+        nop                                         lq.xyzw vf31, 0(vi08)
+        nop                                         iaddiu vi09, vi00, 4
+        nop                                         lq.xyzw vf22, 0(IN)
+        nop                                         iaddiu vi08, vi08, 3
+        ftoi0.xyzw vf31, vf31                       lq.xyzw vf23, 1(IN)
+NextXFormExploFace:
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddiu vi11, vi10, 1
+        maddaz.xyzw ACC, SCREEN2, vf22z             lq.xyzw vf28, 3(IN)
+        madday.xyzw ACC, SCREEN1, vf22y             mr32.z vf30, vf22
+        maddx.xyzw vf25, SCREEN0, vf22x             move.w vf30, vf23
+        mulaw.xyzw ACC, SCREEN3, vf00w              lq.xyzw vf24, 2(IN)
+        maddaz.xyzw ACC, SCREEN2, vf23z             mr32.yz vf29, vf28
+        madday.xyzw ACC, SCREEN1, vf23y             move.w vf29, vf00
+        maddx.xyzw vf26, SCREEN0, vf23x             div Q, vf00w, vf25w
+        mulaw.xyzw ACC, SCREEN3, vf00w              mr32.z vf28, vf00
+        maddaz.xyzw ACC, SCREEN2, vf24z             mr32.yz vf30, vf30
+        madday.xyzw ACC, SCREEN1, vf24y             move.w vf30, vf00
+        maddx.xyzw vf27, SCREEN0, vf24x             ercpr P, vf26w
+        mulaw.xyzw ACC, CLIP3, vf00w                mr32.xyz vf29, vf29
+        maddaz.xyzw ACC, CLIP2, vf22z               iaddi IN, IN, 4
+        madday.xyzw ACC, CLIP1, vf22y               mr32.xyz vf30, vf30
+        mulq.xyzw vf25, vf25, Q                     div Q, vf00w, vf27w
+        mulq.xyz vf28, vf28, Q                      iaddi vi09, vi09, -1
+        maddx.xyzw vf17, CLIP0, vf22x               iaddiu OUT, OUT, 9
+        mulaw.xyzw ACC, CLIP3, vf00w                lqi.w vf31, (vi13++)
+        maddaz.xyzw ACC, CLIP2, vf23z               nop
+        madday.xyzw ACC, CLIP1, vf23y               lq.xyzw vf22, 0(IN)
+        maddx.xyzw vf18, CLIP0, vf23x               nop
+        mulaw.xyzw ACC, CLIP3, vf00w                sq.xyzw vf28, -9(OUT)
+        maddaz.xyzw ACC, CLIP2, vf24z               nop
+        madday.xyzw ACC, CLIP1, vf24y               mfp.x vf20, P
+        maddx.xyzw vf19, CLIP0, vf24x               nop
+        mulq.xyzw vf27, vf27, Q                     lq.xyzw vf23, 1(IN)
+        mulx.xyzw vf26, vf26, vf20x                 nop
+        mulq.xyz vf30, vf30, Q                      sq.xyzw vf31, -8(OUT)
+        clipw.xyz vf17, vf17w                       nop
+        clipw.xyz vf18, vf18w                       sq.xyzw vf31, -5(OUT)
+        clipw.xyz vf19, vf19w                       nop
+        ftoi4.xyzw vf25, vf25                       sq.xyzw vf31, -2(OUT)
+        ftoi4.xyzw vf26, vf26                       nop
+        ftoi4.xyzw vf27, vf27                       sq.xyzw vf30, -3(OUT)
+        mulx.xyz vf29, vf29, vf20x                  fcand vi01, LAST_THREE
+        nop                                         sq.xyzw vf25, -7(OUT)
+        nop                                         isub vi01, vi00, vi01
+        nop                                         sq.xyzw vf26, -4(OUT)
+        nop                                         iand vi01, vi11, vi01
+        nop                                         sq.xyzw vf27, -1(OUT)
+        nop                                         sq.xyzw vf29, -6(OUT)
+        nop                                         ibgtz vi09, NextXFormExploFace
+        nop                                         isw.w vi01, -1(OUT)
+        nop                                         ibgtz vi12, NextXFormExploFaceMat
+        nop                                         iaddi vi12, vi12, -1
+EndExploFacesPipeline:
+        nop                                         xgkick PACKET
+Sld_ExploFaces:
+        nop                                         b ProcessBufferExploFaces
+        nop                                         nop
+
+LoadMatrixAll:
+        nop                                         lq.xyzw SCREEN0, TO_SCREEN(vi00)
+        nop                                         lq.xyzw SCREEN1, TO_SCREEN+1(vi00)
+        nop                                         lq.xyzw SCREEN2, TO_SCREEN+2(vi00)
+        nop                                         lq.xyzw SCREEN3, TO_SCREEN+3(vi00)
+        nop                                         lq.xyzw vf05, TO_CLIP(vi00)
+        nop                                         lq.xyzw vf06, TO_CLIP+1(vi00)
+        nop                                         lq.xyzw vf07, TO_CLIP+2(vi00)
+        nop                                         lq.xyzw vf08, TO_CLIP+3(vi00)
+        nop                                         lq.xyzw vf09, MATRIX_C(vi00)
+        nop                                         lq.xyzw vf10, MATRIX_C+1(vi00)
+        nop                                         lq.xyzw vf11, MATRIX_C+2(vi00)
+        nop                                         lq.xyzw vf12, MATRIX_C+3(vi00)
+        nop                                         lq.xyzw vf13, MATRIX_D(vi00)
+        nop                                         lq.xyzw vf14, MATRIX_D+1(vi00)
+        nop                                         lq.xyzw vf15, MATRIX_D+2(vi00)
+        nop                                         lq.xyzw vf16, MATRIX_D+3(vi00)
+        nop                                         jr LINK
+        nop                                         lq.xyzw COLOR_SCALE, VERTEX_COLOR(vi00)
+
+Txt_LambLit_LdMat:
+        nop                                         bal LINK, LoadMatrixAll
+        nop                                         nop
+ProcessBufferLL:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS, (IN)
+        nop                                         ilwr.x STRIPS, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         ibeq HEADERS, vi00, StartStripLL
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineLL:
+        nop                                         lqi.xyzw vf29, (IN++)
+        nop                                         iaddi HEADERS, HEADERS, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS, NextHdrLineLL
+        nop                                         sqi.xyzw vf29, (OUT++)
+StartStripLL:
+        nop                                         ilwr.x VERTS, (IN)
+        nop                                         lq.xyzw vf31, 1(IN)
+        nop                                         iaddiu vi11, vi00, COUNT_MASK
+        nop                                         lqi.xyzw vf18, (IN++)
+        mulaw.xyzw ACC, vf00, vf00w                 iand VERTS, vi11, VERTS
+        maddaz.xyzw ACC, LIGHT2, vf31z              iadd vi03, IN, VERTS
+        madday.xyzw ACC, LIGHT1, vf31y              lq.xyzw vf29, 0(vi03)
+        maddx.xyzw vf23, LIGHT0, vf31x              iadd vi02, vi03, VERTS
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddi IN, IN, 1
+        nop                                         mfir.xyzw vf31, VERTS
+        itof0.xyzw vf31, vf31                       lq.xyzw vf30, COUNT_STRIPS(vi00)
+        add.z vf30, vf30, vf31                      nop
+        nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+        maddaz.xyzw ACC, SCREEN2, vf29z             lqi.xyzw vf31, (IN++)
+        maxx.xyzw vf23, vf23, vf00x                 iaddi vi03, vi03, 1
+        madday.xyzw ACC, SCREEN1, vf29y             sqi.xyzw vf18, (OUT++)
+        maddx.xyzw vf25, SCREEN0, vf29x             iaddi VERTS, VERTS, -1
+        mulax.xyzw ACC, COLOR0, vf23x               iaddi vi09, vi00, 1
+        madday.xyzw ACC, COLOR1, vf23y              iaddi vi08, vi11, 1
+        maddaz.xyzw ACC, COLOR2, vf23z              div Q, vf00w, vf25w
+        maddw.xyzw vf22, AMBIENT, vf23w             nop
+        mulaw.xyzw ACC, vf00, vf00w                 nop
+NextVertexLL:
+        maddaz.xyzw ACC, LIGHT2, vf31z              lqi.xyzw vf30, (vi02++)
+        madday.xyzw ACC, LIGHT1, vf31y              loi 255.0
+        mul.xyzw vf22, vf22, COLOR_SCALE            ilw.z vi10, -2(IN)
+        maddx.xyzw vf23, LIGHT0, vf31x              nop
+        mulq.xyzw vf26, vf25, Q                     lqi.xyzw vf29, (vi03++)
+        mulq.xyz vf30, vf30, Q                      nop
+        minii.xyzw vf22, vf22, I                    iand vi10, vi10, vi09
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddi vi10, vi10, -1
+        maddaz.xyzw ACC, SCREEN2, vf29z             iand vi10, vi10, vi08
+        maxx.xyzw vf23, vf23, vf00x                 sqi.xyzw vf30, (OUT++)
+        madday.xyzw ACC, SCREEN1, vf29y             mfir.w vf26, vi10
+        maddx.xyzw vf25, SCREEN0, vf29x             lqi.xyzw vf31, (IN++)
+        ftoi0.xyzw vf22, vf22                       nop
+        ftoi4.xyz vf26, vf26                        iaddi VERTS, VERTS, -1
+        mulax.xyzw ACC, COLOR0, vf23x               mfir.w vf26, vi10
+        madday.xyzw ACC, COLOR1, vf23y              div Q, vf00w, vf25w
+        maddaz.xyzw ACC, COLOR2, vf23z              sqi.xyzw vf22, (OUT++)
+        maddw.xyzw vf22, AMBIENT, vf23w             ibgtz VERTS, NextVertexLL
+        mulaw.xyzw ACC, vf00, vf00w                 sqi.xyzw vf26, (OUT++)
+        nop                                         ilw.z vi10, -2(IN)
+        nop                                         lqi.xyzw vf30, (vi02++)
+        mul.xyzw vf22, vf22, COLOR_SCALE            iaddi OUT, OUT, 3
+        mulq.xyzw vf26, vf25, Q                     iaddi STRIPS, STRIPS, -1
+        mulq.xyz vf30, vf30, Q                      iand vi10, vi10, vi09
+        nop                                         iaddi vi10, vi10, -1
+        minii.xyzw vf22, vf22, I                    iand vi10, vi10, vi08
+        ftoi4.xyz vf26, vf26                        iaddi IN, vi02, 0
+        nop                                         mfir.w vf26, vi10
+        ftoi0.xyzw vf22, vf22                       sq.xyzw vf30, -3(OUT)
+        nop                                         sq.xyzw vf26, -1(OUT)
+        nop                                         ibgtz STRIPS, StartStripLL
+        nop                                         sq.xyzw vf22, -2(OUT)
+        nop                                         xgkick PACKET
+Txt_LambLit:
+        nop                                         b ProcessBufferLL
+        nop                                         nop
+
+Txt_LambLit_Clip_LdMat:
+        nop                                         bal LINK, LoadMatrixAll
+        nop                                         nop
+ProcessBufferLLC:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS, (IN)
+        nop                                         ilwr.x STRIPS, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         ibeq HEADERS, vi00, StartStripLLC
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineLLC:
+        nop                                         lqi.xyzw vf29, (IN++)
+        nop                                         iaddi HEADERS, HEADERS, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS, NextHdrLineLLC
+        nop                                         sqi.xyzw vf29, (OUT++)
+StartStripLLC:
+        nop                                         ilwr.x VERTS, (IN)
+        nop                                         lq.xyzw vf31, 1(IN)
+        nop                                         iaddiu vi11, vi00, COUNT_MASK
+        nop                                         lqi.xyzw vf18, (IN++)
+        mulaw.xyzw ACC, vf00, vf00w                 iand VERTS, vi11, VERTS
+        maddaz.xyzw ACC, LIGHT2, vf31z              iadd vi03, IN, VERTS
+        madday.xyzw ACC, LIGHT1, vf31y              lq.xyzw vf29, 0(vi03)
+        maddx.xyzw vf23, LIGHT0, vf31x              iadd vi02, vi03, VERTS
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddi IN, IN, 1
+        nop                                         mfir.xyzw vf31, VERTS
+        itof0.xyzw vf31, vf31                       lq.xyzw vf30, COUNT_STRIPS(vi00)
+        add.w vf30, vf30, vf31                      nop
+        nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+        maddaz.xyzw ACC, SCREEN2, vf29z             lqi.xyzw vf31, (IN++)
+        maxx.xyzw vf23, vf23, vf00x                 iaddi vi03, vi03, 1
+        madday.xyzw ACC, SCREEN1, vf29y             sqi.xyzw vf18, (OUT++)
+        maddx.xyzw vf25, SCREEN0, vf29x             iaddi VERTS, VERTS, -1
+        mulaw.xyzw ACC, CLIP3, vf00w                iaddi vi07, vi11, 1
+        maddaz.xyzw ACC, CLIP2, vf29z               nop
+        madday.xyzw ACC, CLIP1, vf29y               nop
+        maddx.xyzw vf27, CLIP0, vf29x               div Q, vf00w, vf25w
+        mulax.xyzw ACC, COLOR0, vf23x               ilw.z vi10, -2(IN)
+        madday.xyzw ACC, COLOR1, vf23y              iaddi vi09, vi00, 1
+        maddaz.xyzw ACC, COLOR2, vf23z              nop
+        maddw.xyzw vf22, AMBIENT, vf23w             nop
+        clipw.xyz vf27, vf27w                       nop
+NextVertexLLC:
+        mulaw.xyzw ACC, vf00, vf00w                 lqi.xyzw vf30, (vi02++)
+        maddaz.xyzw ACC, LIGHT2, vf31z              nop
+        madday.xyzw ACC, LIGHT1, vf31y              lqi.xyzw vf29, (vi03++)
+        mul.xyzw vf22, vf22, COLOR_SCALE            loi 255.0
+        maddx.xyzw vf23, LIGHT0, vf31x              fcand vi01, LAST_THREE
+        mulq.xyzw vf26, vf25, Q                     lqi.xyzw vf31, (IN++)
+        mulq.xyz vf30, vf30, Q                      isub vi01, vi09, vi01
+        minii.xyzw vf22, vf22, I                    iand vi01, vi10, vi01
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddi vi01, vi01, -1
+        maddaz.xyzw ACC, SCREEN2, vf29z             iand vi01, vi07, vi01
+        maxx.xyzw vf23, vf23, vf00x                 sqi.xyzw vf30, (OUT++)
+        madday.xyzw ACC, SCREEN1, vf29y             nop
+        maddx.xyzw vf25, SCREEN0, vf29x             mfir.w vf26, vi01
+        ftoi0.xyzw vf22, vf22                       ilw.z vi10, -2(IN)
+        ftoi4.xyz vf26, vf26                        nop
+        mulaw.xyzw ACC, CLIP3, vf00w                nop
+        maddaz.xyzw ACC, CLIP2, vf29z               div Q, vf00w, vf25w
+        madday.xyzw ACC, CLIP1, vf29y               sqi.xyzw vf22, (OUT++)
+        maddx.xyzw vf27, CLIP0, vf29x               nop
+        mulax.xyzw ACC, COLOR0, vf23x               iaddi VERTS, VERTS, -1
+        madday.xyzw ACC, COLOR1, vf23y              sqi.xyzw vf26, (OUT++)
+        maddaz.xyzw ACC, COLOR2, vf23z              nop
+        clipw.xyz vf27, vf27w                       ibgtz VERTS, NextVertexLLC
+        maddw.xyzw vf22, AMBIENT, vf23w             nop
+        nop                                         lqi.xyzw vf30, (vi02++)
+        nop                                         iaddi OUT, OUT, 3
+        mul.xyzw vf22, vf22, COLOR_SCALE            fcand vi01, LAST_THREE
+        mulq.xyzw vf26, vf25, Q                     isub vi01, vi09, vi01
+        mulq.xyz vf30, vf30, Q                      iaddi STRIPS, STRIPS, -1
+        nop                                         iand vi01, vi10, vi01
+        minii.xyzw vf22, vf22, I                    iaddi IN, vi02, 0
+        ftoi4.xyzw vf26, vf26                       iaddi vi01, vi01, -1
+        nop                                         iand vi01, vi07, vi01
+        ftoi0.xyzw vf22, vf22                       sq.xyzw vf30, -3(OUT)
+        nop                                         sq.xyzw vf26, -1(OUT)
+        nop                                         isw.w vi01, -1(OUT)
+        nop                                         ibgtz STRIPS, StartStripLLC
+        nop                                         sq.xyzw vf22, -2(OUT)
+        nop                                         xgkick PACKET
+Txt_LambLit_Clip:
+        nop                                         b ProcessBufferLLC
+        nop                                         nop
+
+Txt_SpecLit_LdMat:
+        nop                                         bal LINK, LoadMatrixAll
+        nop                                         nop
+        nop                                         b ProcessBufferSLC
+        nop                                         iaddi CLIP_ON, vi00, 0
+
+Txt_SpecLit_Clip_LdMat:
+        nop                                         bal LINK, LoadMatrixAll
+        nop                                         iaddi CLIP_ON, vi00, 1
+ProcessBufferSLC:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS, (IN)
+        nop                                         ilwr.x STRIPS, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         ibeq HEADERS, vi00, StartStripSLC
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineSLC:
+        nop                                         lqi.xyzw vf29, (IN++)
+        nop                                         iaddi HEADERS, HEADERS, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS, NextHdrLineSLC
+        nop                                         sqi.xyzw vf29, (OUT++)
+StartStripSLC:
+        nop                                         ilwr.x VERTS, (IN)
+        nop                                         iaddiu vi11, vi00, COUNT_MASK
+        nop                                         lqi.xyzw vf27, (IN++)
+        nop                                         iand VERTS, vi11, VERTS
+        nop                                         iadd vi03, IN, VERTS
+        nop                                         lq.xyzw vf29, 0(vi03)
+        nop                                         lq.xyzw vf24, 1(vi03)
+        sub.xyzw vf17, EYE, vf29                    iadd vi02, vi03, VERTS
+        sub.xyzw vf18, EYE, vf24                    lqi.xyzw vf31, (IN++)
+        mul.xyzw vf25, vf17, vf17                   loi 2.0
+        mul.xyz vf19, vf17, vf31                    erleng.xyz P, vf18
+        muli.xyz vf20, vf31, I                      iaddi vi03, vi03, 1
+        mulax.w ACC, vf00, vf25x                    nop
+        madday.w ACC, vf00, vf25y                   nop
+        maddz.w vf25, vf00, vf25z                   nop
+        mulax.w ACC, vf00, vf19x                    nop
+        madday.w ACC, vf00, vf19y                   nop
+        maddz.w vf19, vf00, vf19z                   nop
+        mulaw.xyzw ACC, vf00, vf00w                 rsqrt Q, vf00w, vf25w
+        maddaz.xyzw ACC, LIGHT2, vf31z              nop
+        madday.xyzw ACC, LIGHT1, vf31y              iaddi STRIPS, STRIPS, -1
+        maddx.xyzw vf23, LIGHT0, vf31x              sqi.xyzw vf27, (OUT++)
+        suba.xyz ACC, vf00, vf17                    iaddi vi07, vi11, 1
+        maddw.xyz vf19, vf20, vf19w                 nop
+        nop                                         mfir.xyzw vf26, VERTS
+        itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_EFFECTS(vi00)
+        add.w vf30, vf30, vf26                      nop
+        nop                                         sq.xyzw vf30, COUNT_EFFECTS(vi00)
+        nop                                         waitq
+        mulq.xyzw vf19, vf19, Q                     nop
+NextVertexSLC:
+        mulaw.xyzw ACC, SCREEN3, vf00w              mtir vi10, vf31z
+        maddaz.xyzw ACC, SCREEN2, vf29z             iaddi vi01, vi00, 1
+        madday.xyzw ACC, SCREEN1, vf29y             lq.xyzw vf24, 1(vi03)
+        maddx.xyzw vf25, SCREEN0, vf29x             waitp
+        mulaz.xyz ACC, LIGHT2, vf19z                mfp.w vf26, P
+        madday.xyz ACC, LIGHT1, vf19y               isub vi10, vi01, vi10
+        maddx.xyz vf19, LIGHT0, vf19x               iand vi10, vi10, vi01
+        maxx.xyzw vf23, vf23, vf00x                 div Q, vf00w, vf25w
+        mulw.xyzw vf17, vf18, vf26w                 nop
+        sub.xyzw vf18, EYE, vf24                    nop
+        maxx.xyz vf19, vf19, vf00x                  nop
+        mulaw.xyzw ACC, CLIP3, vf00w                nop
+        maddaz.xyzw ACC, CLIP2, vf29z               nop
+        mul.xyz vf19, vf19, vf19                    erleng.xyz P, vf18
+        madday.xyzw ACC, CLIP1, vf29y               nop
+        maddx.xyzw vf27, CLIP0, vf29x               nop
+        mul.xyz vf19, vf19, vf19                    nop
+        mulaw.xyzw ACC, vf23, vf00w                 nop
+        maddw.xyz vf23, vf19, EYEw                  lqi.xyzw vf30, (vi02++)
+        clipw.xyz vf27, vf27w                       nop
+        mulaw.xyzw ACC, AMBIENT, vf00w              lqi.xyzw vf29, (vi03++)
+        maddaz.xyzw ACC, COLOR2, vf23z              nop
+        madday.xyzw ACC, COLOR1, vf23y              lqi.xyzw vf31, (IN++)
+        maddx.xyzw vf22, COLOR0, vf23x              fcand vi01, LAST_THREE
+        mulq.xyzw vf25, vf25, Q                     iand vi01, CLIP_ON, vi01
+        mulq.xyz vf30, vf30, Q                      ior vi01, vi10, vi01
+        mul.xyz vf19, vf17, vf31                    isub vi01, vi00, vi01
+        mul.xyzw vf22, vf22, COLOR_SCALE            iand vi01, vi07, vi01
+        ftoi4.xyz vf25, vf25                        loi 2.0
+        muli.xyz vf20, vf31, I                      sq.xyzw vf30, 0(OUT)
+        mulax.w ACC, vf00, vf19x                    loi 255.0
+        minii.xyzw vf22, vf22, I                    nop
+        madday.w ACC, vf00, vf19y                   mfir.w vf25, vi01
+        maddz.w vf19, vf00, vf19z                   nop
+        mulaw.xyzw ACC, vf00, vf00w                 nop
+        ftoi0.xyzw vf22, vf22                       nop
+        maddaz.xyzw ACC, LIGHT2, vf31z              sq.xyzw vf25, 2(OUT)
+        madday.xyzw ACC, LIGHT1, vf31y              iaddi VERTS, VERTS, -1
+        maddx.xyzw vf23, LIGHT0, vf31x              iaddi OUT, OUT, 3
+        suba.xyz ACC, vf00, vf17                    ibgtz VERTS, NextVertexSLC
+        maddw.xyz vf19, vf20, vf19w                 sq.xyzw vf22, -2(OUT)
+        nop                                         ibgtz STRIPS, StartStripSLC
+        nop                                         iaddi IN, vi02, 0
+        nop                                         ibeq CLIP_ON, vi00, Txt_SpecLit
+        nop                                         xgkick PACKET
+Txt_SpecLit_Clip:
+        nop                                         b ProcessBufferSLC
+        nop                                         iaddi CLIP_ON, vi00, 1
+Txt_SpecLit:
+        nop                                         b ProcessBufferSLC
+        nop                                         iaddi CLIP_ON, vi00, 0
+
+Txt_EnvMap_LdMat:
+        nop                                         bal LINK, LoadMatrixAll
+        nop                                         nop
+        nop                                         b ProcessBufferEMC
+        nop                                         iaddi CLIP_ON_E, vi00, 0
+
+Txt_EnvMap_Clip_LdMat:
+        nop                                         bal LINK, LoadMatrixAll
+        nop                                         iaddi CLIP_ON_E, vi00, 1
+ProcessBufferEMC:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS, (IN)
+        nop                                         ilwr.x STRIPS, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         ibeq HEADERS, vi00, StartStripEMC
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineEMC:
+        nop                                         lqi.xyzw vf29, (IN++)
+        nop                                         iaddi HEADERS, HEADERS, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS, NextHdrLineEMC
+        nop                                         sqi.xyzw vf29, (OUT++)
+StartStripEMC:
+        nop                                         lq.xyzw vf29, 1(IN)
+        nop                                         ilwr.x VERTS, (IN)
+        sub.xyzw vf27, ENV_EYE, vf29                lq.xyzw vf19, 2(IN)
+        nop                                         erleng.xyz P, vf27
+        mulaw.xyzw ACC, CLIP3, vf00w                iaddiu vi11, vi00, COUNT_MASK
+        maddaz.xyzw ACC, CLIP2, vf29z               iand VERTS, vi11, VERTS
+        madday.xyzw ACC, CLIP1, vf29y               lqi.xyzw vf24, (IN++)
+        maddx.xyzw vf31, CLIP0, vf29x               iadd vi03, IN, VERTS
+        sub.xyzw vf17, ENV_EYE, vf19                lqi.xyzw vf30, (vi03++)
+        mulx.xyzw vf21, vf00, vf00x                 nop
+        addw.z ENV_BIAS, vf00, vf00w                iaddi vi07, vi11, 1
+        nop                                         iaddi IN, IN, 2
+        nop                                         sqi.xyzw vf24, (OUT++)
+        nop                                         iaddi STRIPS, STRIPS, -1
+        addw.z vf21, vf00, ENV_BIASw                nop
+        nop                                         mfir.xyzw vf25, VERTS
+        itof0.xyzw vf25, vf25                       lq.xyzw vf24, COUNT_EFFECTS(vi00)
+        add.x vf24, vf24, vf25                      nop
+        nop                                         sq.xyzw vf24, COUNT_EFFECTS(vi00)
+        nop                                         waitp
+        nop                                         mfp.w vf26, P
+NextVertexEMC:
+        mulw.xyzw vf27, vf27, vf26w                 erleng.xyz P, vf17
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddiu vi08, vi00, MAC_SIGN_Z
+        maddaz.xyzw ACC, SCREEN2, vf29z             nop
+        madday.xyzw ACC, SCREEN1, vf29y             nop
+        mul.xyz vf25, vf30, vf27                    nop
+        maddx.xyzw vf20, SCREEN0, vf29x             nop
+        mulaz.xyzw ACC, AXIS2, vf30z                move.xyzw vf29, vf19
+        madday.xyzw ACC, AXIS1, vf30y               lqi.xyzw vf19, (IN++)
+        maddx.xyzw vf24, AXIS0, vf30x               nop
+        mulax.w ACC, vf00, vf25x                    div Q, vf00w, vf20w
+        madday.w ACC, vf00, vf25y                   lqi.xyzw vf30, (vi03++)
+        maddz.w vf25, vf00, vf25z                   iaddi VERTS, VERTS, -1
+        mulaz.xyzw ACC, AXIS2, vf27z                iaddi OUT, OUT, 3
+        madday.xyzw ACC, AXIS1, vf27y               ilw.z vi10, -2(vi03)
+        maddx.xyzw vf27, AXIS0, vf27x               iaddi vi01, vi00, 1
+        clipw.xyz vf31, vf31w                       sq.xyzw ENV_COLOR, -2(OUT)
+        addax.xyzw ACC, vf21, vf00x                 loi -0.5
+        maddq.xyzw vf20, vf20, Q                    isub vi10, vi01, vi10
+        addax.xyz ACC, ENV_OFFSET, vf00x            iand vi10, vi10, vi01
+        maddai.xyz ACC, vf27, I                     fcand vi01, LAST_THREE
+        maddw.xyz vf18, vf24, vf25w                 iand vi01, vi01, CLIP_ON_E
+        ftoi4.xyzw vf20, vf20                       ior vi01, vi01, vi10
+        mulaw.xyzw ACC, CLIP3, vf00w                isub vi01, vi00, vi01
+        maddz.xyzw vf31, CLIP2, vf29z               iand vi01, vi07, vi01
+        mulq.z vf23, ENV_BIAS, Q                    fmand vi02, vi08
+        mulq.xy vf23, vf18, Q                       ibeq vi02, vi00, NormalIsUp
+        addx.xyzw vf27, vf17, vf00x                 mfp.w vf26, P
+NormalIsDown:
+        sub.xy vf18, vf18, ENV_OFFSET               loi 0.25
+        addai.z ACC, vf00, I                        nop
+        msub.z vf22, vf18, vf18                     nop
+        nop                                         rsqrt Q, vf00w, vf22z
+        suba.xy ACC, ENV_OFFSET, vf18               waitq
+        maddq.xy vf18, vf18, Q                      nop
+        mulz.xy vf23, vf18, vf23z                   nop
+NormalIsUp:
+        sub.xyzw vf17, ENV_EYE, vf19                sq.xyzw vf20, -1(OUT)
+        mulaw.xyzw ACC, vf31, vf00w                 isw.w vi01, -1(OUT)
+        madday.xyzw ACC, CLIP1, vf29y               ibgtz VERTS, NextVertexEMC
+        maddx.xyzw vf31, CLIP0, vf29x               sq.xyzw vf23, -3(OUT)
+        nop                                         ibgtz STRIPS, StartStripEMC
+        nop                                         iaddi IN, vi03, -1
+        nop                                         ibeq CLIP_ON_E, vi00, Txt_EnvMap
+        nop                                         xgkick PACKET
+Txt_EnvMap_Clip:
+        nop                                         b ProcessBufferEMC
+        nop                                         iaddi CLIP_ON_E, vi00, 1
+Txt_EnvMap:
+        nop                                         b ProcessBufferEMC
+        nop                                         iaddi CLIP_ON_E, vi00, 0
+
+GlowStartLdMat:
+        nop                                         bal LINK, LoadMatrix
+        nop                                         nop
+        nop[e]                                      nop
+        nop                                         nop
+GlowStart:
+        nop                                         xtop IN
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         lqi.xyzw GLOW_CENTER, (IN++)
+        nop                                         lqi.xyzw INNER_X, (IN++)
+        nop                                         lqi.xyzw INNER_Y, (IN++)
+        nop                                         lqi.xyzw RADII, (IN++)
+        nop                                         iaddiu vi07, vi00, 1
+        nop                                         lqi.xyzw INNER_COLOR, (IN++)
+        nop                                         lqi.xyzw OUTER_COLOR, (IN++)
+        muly.xyz OUTER_X, INNER_X, RADIIy           ilwr.x VERTS, (IN)
+        muly.xyz OUTER_Y, INNER_Y, RADIIy           lqi.xyzw vf18, (IN++)
+        mulx.xyz INNER_X, INNER_X, RADIIx           ilwr.w vi13, (IN)
+        mulx.xyz INNER_Y, INNER_Y, RADIIx           lqi.xyzw vf29, (IN++)
+        nop                                         iaddiu vi11, vi00, COUNT_MASK
+        nop                                         sqi.xyzw vf18, (OUT++)
+        nop                                         iand vi09, vi13, vi07
+        nop                                         fcset 0x0
+        nop                                         iand VERTS, vi11, VERTS
+        nop                                         mfir.xyzw vf25, VERTS
+        itof0.xyzw vf25, vf25                       lq.xyzw vf24, COUNT_EFFECTS(vi00)
+        add.y vf24, vf24, vf25                      nop
+        nop                                         sq.xyzw vf24, COUNT_EFFECTS(vi00)
+nextGlowVertex:
+        nop                                         ibgtz vi09, taggedGlowVertex
+        addax.xyzw ACC, GLOW_CENTER, vf00x          iaddiu vi08, vi00, 2
+notTaggedGlowVertex:
+        maddax.xyz ACC, OUTER_X, vf29x              b TransformGlowVertex
+        maddy.xyz vf23, OUTER_Y, vf29y              sqi.xyzw OUTER_COLOR, (OUT++)
+taggedGlowVertex:
+        maddax.xyz ACC, INNER_X, vf29x              nop
+        maddy.xyz vf23, INNER_Y, vf29y              sqi.xyzw INNER_COLOR, (OUT++)
+TransformGlowVertex:
+        mulaw.xyzw ACC, SCREEN3, vf00w              iand VERTS, vi11, VERTS
+        nop                                         iand vi02, vi13, vi08
+        maddaz.xyzw ACC, SCREEN2, vf23z             iaddi VERTS, VERTS, -1
+        madday.xyzw ACC, SCREEN1, vf23y             ilwr.w vi13, (IN)
+        maddx.xyzw vf25, SCREEN0, vf23x             nop
+        mulaw.xyzw ACC, CLIP3, vf00w                iaddiu OUT, OUT, 1
+        maddaz.xyzw ACC, CLIP2, vf23z               iaddi vi10, vi11, 1
+        madday.xyzw ACC, CLIP1, vf23y               iand vi09, vi13, vi07
+        maddx.xyzw vf26, CLIP0, vf23x               div Q, vf00w, vf25w
+        clipw.xyz vf26, vf26w                       nop
+        mulq.xyzw vf25, vf25, Q                     waitq
+        nop                                         ibgtz vi02, dontStoreGlow
+        nop                                         fcand vi01, LAST_THREE
+        nop                                         ibeq vi01, vi00, storeGlowVertex
+dontStoreGlow:
+        ftoi4.xyzw vf24, vf25                       lqi.xyzw vf29, (IN++)
+        nop                                         sq.xyzw vf24, -1(OUT)
+        nop                                         ibgtz VERTS, nextGlowVertex
+        nop                                         isw.w vi10, -1(OUT)
+        nop[e]                                      b GlowStart
+        nop                                         xgkick PACKET
+storeGlowVertex:
+        nop                                         ibgtz VERTS, nextGlowVertex
+        nop                                         sq.xyzw vf24, -1(OUT)
+        nop[e]                                      b GlowStart
+        nop                                         xgkick PACKET
+
+Sld_Particle_Clip_LdMat:
+        nop                                         bal LINK, LoadMatrix
+        nop                                         nop
+ProcessBufferPartClip:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS_C, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         iaddiu vi10, vi00, COUNT_MASK
+        nop                                         ibeq HEADERS_C, vi00, StartPartClipStrip
+        nop                                         iaddiu IN, IN, 1
+NextHdrLinePartClip:
+        nop                                         lqi.xyzw vf23, (IN++)
+        nop                                         iaddi HEADERS_C, HEADERS_C, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS_C, NextHdrLinePartClip
+        nop                                         sqi.xyzw vf23, (OUT++)
+StartPartClipStrip:
+        nop                                         lq.xyzw vf23, 1(IN)
+        nop                                         ilwr.x POINTS, (IN)
+        nop                                         lqi.xyzw vf18, (IN++)
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddi IN, IN, 1
+        maddaz.xyzw ACC, SCREEN2, vf23z             nop
+        madday.xyzw ACC, SCREEN1, vf23y             lqi.xyzw vf27, (IN++)
+        maddx.xyzw vf24, SCREEN0, vf23x             iand POINTS, POINTS, vi10
+        mulaw.xyzw ACC, CLIP3, vf00w                lq.w POINT_FADE, EFFECT_PARAMS(vi00)
+        maddaz.xyzw ACC, CLIP2, vf23z               sqi.xyzw vf18, (OUT++)
+        madday.xyzw ACC, CLIP1, vf23y               iaddi vi10, vi10, 1
+        mini.w vf28, vf24, POINT_FADE               div Q, vf00w, vf24w
+        maddx.xyzw vf25, CLIP0, vf23x               lqi.xyzw vf23, (IN++)
+        nop                                         mfir.xyzw vf26, POINTS
+        itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_SPRITES(vi00)
+        add.x vf30, vf30, vf26                      nop
+        nop                                         sq.xyzw vf30, COUNT_SPRITES(vi00)
+        mul.w vf27, vf27, vf28                      nop
+NextVertexPrtcl:
+        mulaw.xyzw ACC, SCREEN3, vf00w              nop
+        maddaz.xyzw ACC, SCREEN2, vf23z             iaddi OUT, OUT, 2
+        clipw.xyz vf25, vf25w                       iaddi POINTS, POINTS, -1
+        mulq.xyzw vf26, vf24, Q                     move.xyz vf31, vf27
+        mulq.w vf31, vf27, Q                        move.xyzw vf30, vf23
+        madday.xyzw ACC, SCREEN1, vf23y             lqi.xyzw vf27, (IN++)
+        maddx.xyzw vf24, SCREEN0, vf23x             fcand vi01, THIS_VERTEX
+        ftoi4.xyzw vf26, vf26                       isub vi01, vi00, vi01
+        ftoi0.xyzw vf31, vf31                       iand vi01, vi10, vi01
+        mulaw.xyzw ACC, CLIP3, vf00w                lqi.xyzw vf23, (IN++)
+        mini.w vf28, vf24, POINT_FADE               div Q, vf00w, vf24w
+        maddaz.xyzw ACC, CLIP2, vf30z               sq.xyzw vf26, -1(OUT)
+        madday.xyzw ACC, CLIP1, vf30y               isw.w vi01, -1(OUT)
+        maddx.xyzw vf25, CLIP0, vf30x               ibgtz POINTS, NextVertexPrtcl
+        mul.w vf27, vf27, vf28                      sq.xyzw vf31, -2(OUT)
+EndPartClipPipeline:
+        nop                                         xgkick PACKET
+Sld_Particle_Clip:
+        nop                                         b ProcessBufferPartClip
+        nop                                         nop
+
+Sld_Particle_LdMat:
+        nop                                         bal LINK, LoadMatrix
+        nop                                         nop
+ProcessBufferPart:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS_C, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         iaddiu vi10, vi00, COUNT_MASK
+        nop                                         ibeq HEADERS_C, vi00, StartPartStrip
+        nop                                         iaddiu IN, IN, 1
+NextHdrLinePart:
+        nop                                         lqi.xyzw vf23, (IN++)
+        nop                                         iaddi HEADERS_C, HEADERS_C, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS_C, NextHdrLinePart
+        nop                                         sqi.xyzw vf23, (OUT++)
+StartPartStrip:
+        nop                                         lq.xyzw vf24, 1(IN)
+        nop                                         ilwr.x POINTS, (IN)
+        nop                                         lq.xyzw vf18, 0(IN)
+        mulaw.xyzw ACC, SCREEN3, vf00w              lq.xyzw vf27, 2(IN)
+        maddaz.xyzw ACC, SCREEN2, vf24z             lq.xyzw vf23, 3(IN)
+        madday.xyzw ACC, SCREEN1, vf24y             iaddiu IN, IN, 3
+        maddx.xyzw vf24, SCREEN0, vf24x             lq.w POINT_FADE, EFFECT_PARAMS(vi00)
+        mulaw.xyzw ACC, SCREEN3, vf00w              iand POINTS, POINTS, vi10
+        maddaz.xyzw ACC, SCREEN2, vf23z             sqi.xyzw vf18, (OUT++)
+        madday.xyzw ACC, SCREEN1, vf23y             nop
+        maddx.xyzw vf30, SCREEN0, vf23x             div Q, vf00w, vf24w
+        mini.w vf28, vf24, POINT_FADE               iand POINTS, POINTS, vi10
+        mulw.xyz vf31, vf27, vf00w                  iaddi POINTS, POINTS, -1
+        nop                                         iaddi vi09, POINTS, 1
+        nop                                         mfir.xyzw vf22, vi09
+        itof0.xyzw vf22, vf22                       lq.xyzw vf29, COUNT_SPRITES(vi00)
+        add.x vf29, vf29, vf22                      nop
+        nop                                         sq.xyzw vf29, COUNT_SPRITES(vi00)
+        mul.w vf27, vf27, vf28                      waitq
+NextVertexPrt:
+        mulq.xyzw vf26, vf24, Q                     iaddi IN, IN, 2
+        mulq.w vf31, vf27, Q                        lq.xyzw vf23, 0(IN)
+        mulaw.xyzw ACC, SCREEN3, vf00w              div Q, vf00w, vf30w
+        mini.w vf28, vf30, POINT_FADE               lq.xyzw vf27, -1(IN)
+        ftoi4.xyzw vf26, vf26                       move.xyzw vf24, vf30
+        ftoi0.xyzw vf31, vf31                       iaddi POINTS, POINTS, -1
+        maddaz.xyzw ACC, SCREEN2, vf23z             iaddi OUT, OUT, 2
+        mul.w vf27, vf27, vf28                      nop
+        madday.xyzw ACC, SCREEN1, vf23y             sq.xyzw vf26, -1(OUT)
+        maddx.xyzw vf30, SCREEN0, vf23x             ibgtz POINTS, NextVertexPrt
+        mulw.xyz vf31, vf27, vf00w                  sq.xyzw vf31, -2(OUT)
+EndPartPipeline:
+        mulq.xyzw vf26, vf24, Q                     nop
+        mulq.w vf31, vf27, Q                        nop
+        ftoi4.xyzw vf26, vf26                       nop
+        ftoi0.xyzw vf31, vf31                       nop
+        nop                                         sq.xyzw vf26, 1(OUT)
+        nop                                         sq.xyzw vf31, 0(OUT)
+        nop                                         xgkick PACKET
+Sld_Particle:
+        nop                                         b ProcessBufferPart
+        nop                                         nop
+
+Txt_ShadowMask_LdMat:
+        nop                                         bal LINK, LoadMatrix
+        nop                                         nop
+ProcessBufferShadow:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS, (IN)
+        nop                                         ilwr.x STRIPS, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         ibeq HEADERS, vi00, StartStripShadow
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineShadow:
+        nop                                         lqi.xyzw vf29, (IN++)
+        nop                                         iaddi HEADERS, HEADERS, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS, NextHdrLineShadow
+        nop                                         sqi.xyzw vf29, (OUT++)
+StartStripShadow:
+        nop                                         lq.xyzw vf29, 1(IN)
+        nop                                         ilwr.x VERTS, (IN)
+        nop                                         lqi.xyzw vf23, (IN++)
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddiu vi11, vi00, COUNT_MASK
+        maddaz.xyzw ACC, SCREEN2, vf29z             iand VERTS, vi11, VERTS
+        madday.xyzw ACC, SCREEN1, vf29y             iaddi IN, IN, 1
+        maddx.xyzw vf25, SCREEN0, vf29x             lqi.xyzw vf29, (IN++)
+        nop                                         mfir.xyzw vf26, VERTS
+        itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_STRIPS(vi00)
+        add.x vf30, vf30, vf26                      nop
+        nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+        mulx.xyzw vf22, vf00, vf00x                 iaddi VERTS, VERTS, -1
+        mulaw.xyzw ACC, SCREEN3, vf00w              div Q, vf00w, vf25w
+        maddaz.xyzw ACC, SCREEN2, vf29z             move.xyzw vf26, vf25
+        madday.xyzw ACC, SCREEN1, vf29y             loi 1.0000304
+        maddx.xyzw vf25, SCREEN0, vf29x             lqi.xyzw vf29, (IN++)
+        addi.xyzw vf22, vf22, I                     waitq
+NextVertexShadow:
+        mulq.xyzw vf24, vf26, Q                     div Q, vf00w, vf25w
+        mulaw.xyzw ACC, SCREEN3, vf00w              move.xyzw vf26, vf25
+        maddaz.xyzw ACC, SCREEN2, vf29z             sqi.xyzw vf23, (OUT++)
+        madday.xyzw ACC, SCREEN1, vf29y             iaddi VERTS, VERTS, -1
+        maddx.xyzw vf25, SCREEN0, vf29x             lqi.xyzw vf29, (IN++)
+        ftoi4.xyzw vf23, vf24                       ibgtz VERTS, NextVertexShadow
+        nop                                         sqi.xyzw vf22, (OUT++)
+        mulq.xyzw vf24, vf26, Q                     iaddi STRIPS, STRIPS, -1
+        nop                                         sqi.xyzw vf23, (OUT++)
+        nop                                         sqi.xyzw vf22, (OUT++)
+        ftoi4.xyzw vf23, vf24                       iaddi IN, IN, -2
+        nop                                         ibgtz STRIPS, StartStripShadow
+        nop                                         sqi.xyzw vf23, (OUT++)
+        nop                                         xgkick PACKET
+Txt_ShadowMask:
+        nop                                         b ProcessBufferShadow
+        nop                                         nop
+
+LoadMatrix:
+        nop                                         lq.xyzw SCREEN0, TO_SCREEN(vi00)
+        nop                                         lq.xyzw SCREEN1, TO_SCREEN+1(vi00)
+        nop                                         lq.xyzw SCREEN2, TO_SCREEN+2(vi00)
+        nop                                         lq.xyzw SCREEN3, TO_SCREEN+3(vi00)
+        nop                                         lq.xyzw vf05, TO_CLIP(vi00)
+        nop                                         lq.xyzw vf06, TO_CLIP+1(vi00)
+        nop                                         lq.xyzw vf07, TO_CLIP+2(vi00)
+        nop                                         lq.xyzw vf08, TO_CLIP+3(vi00)
+        nop                                         lq.xyzw vf09, MATRIX_C(vi00)
+        nop                                         lq.xyzw vf10, MATRIX_C+1(vi00)
+        nop                                         lq.xyzw vf11, MATRIX_C+2(vi00)
+        nop                                         jr LINK
+        nop                                         lq.xyzw vf12, MATRIX_C+3(vi00)
+
+Txt_PreLit_LdMat:
+        nop                                         bal LINK, LoadMatrix
+        nop                                         nop
+ProcessBuffer:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS, (IN)
+        nop                                         ilwr.x STRIPS, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         ibeq HEADERS, vi00, StartStrip
+        nop                                         iaddiu IN, IN, 1
+NextHdrLine:
+        nop                                         lqi.xyzw vf29, (IN++)
+        nop                                         iaddi HEADERS, HEADERS, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS, NextHdrLine
+        nop                                         sqi.xyzw vf29, (OUT++)
+StartStrip:
+        nop                                         lq.xyzw vf29, 1(IN)
+        nop                                         ilwr.x VERTS, (IN)
+        nop                                         lqi.xyzw vf18, (IN++)
+        nop                                         iaddiu vi11, vi00, COUNT_MASK
+        mulaw.xyzw ACC, SCREEN3, vf00w              iand VERTS, vi11, VERTS
+        maddaz.xyzw ACC, SCREEN2, vf29z             iadd vi02, IN, VERTS
+        madday.xyzw ACC, SCREEN1, vf29y             iaddi IN, IN, 1
+        maddx.xyzw vf25, SCREEN0, vf29x             lqi.xyzw vf29, (IN++)
+        nop                                         iadd vi03, vi02, VERTS
+        nop                                         mfir.xyzw vf26, VERTS
+        itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_STRIPS(vi00)
+        add.x vf30, vf30, vf26                      nop
+        nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+        nop                                         iaddi vi08, vi11, 1
+        mulaw.xyzw ACC, SCREEN3, vf00w              div Q, vf00w, vf25w
+        maddaz.xyzw ACC, SCREEN2, vf29z             move.xyzw vf26, vf25
+        madday.xyzw ACC, SCREEN1, vf29y             sqi.xyzw vf18, (OUT++)
+        maddx.xyzw vf25, SCREEN0, vf29x             iadd vi09, OUT, VERTS
+        nop                                         lqi.xyzw vf31, (vi03++)
+        nop                                         iadd vi09, vi09, VERTS
+        nop                                         lqi.xyzw vf30, (vi02++)
+        nop                                         iadd vi09, vi09, VERTS
+        nop                                         iaddi vi09, vi09, -4
+        nop                                         lqi.xyzw vf29, (IN++)
+        nop                                         iaddi vi01, vi00, 1
+NextVertex:
+        mulq.xyzw vf24, vf26, Q                     mtir vi10, vf31z
+        mulq.xyz vf27, vf30, Q                      lqi.xyzw vf30, (vi02++)
+        addx.xyzw vf26, vf25, vf00x                 div Q, vf00w, vf25w
+        mulaw.xyzw ACC, SCREEN3, vf00w              lqi.xyzw vf28, (IN++)
+        maddaz.xyzw ACC, SCREEN2, vf29z             iand vi10, vi10, vi01
+        ftoi4.xyz vf24, vf24                        isub vi10, vi08, vi10
+        madday.xyzw ACC, SCREEN1, vf29y             sqi.xyzw vf27, (OUT++)
+        maddx.xyzw vf25, SCREEN0, vf29x             mfir.w vf24, vi10
+        addx.xyzw vf29, vf28, vf00x                 sqi.xyzw vf31, (OUT++)
+        nop                                         lqi.xyzw vf31, (vi03++)
+        nop                                         ibne OUT, vi09, NextVertex
+        nop                                         sqi.xyzw vf24, (OUT++)
+        mulq.xyzw vf24, vf26, Q                     iaddi STRIPS, STRIPS, -1
+        mulq.xyz vf27, vf30, Q                      mtir vi10, vf31z
+        ftoi4.xyzw vf24, vf24                       iadd IN, vi00, vi03
+        nop                                         iand vi10, vi10, vi01
+        nop                                         isub vi10, vi08, vi10
+        nop                                         mfir.w vf24, vi10
+        nop                                         sqi.xyzw vf27, (OUT++)
+        nop                                         sqi.xyzw vf31, (OUT++)
+        nop                                         ibgtz STRIPS, StartStrip
+        nop                                         sqi.xyzw vf24, (OUT++)
+        nop                                         xgkick PACKET
+Txt_PreLit:
+        nop                                         b ProcessBuffer
+        nop                                         nop
+
+Txt_PreLit_Clip_LdMat:
+        nop                                         bal LINK, LoadMatrix
+        nop                                         nop
+ProcessBufferC:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS_C, (IN)
+        nop                                         ilwr.x STRIPS_C, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET_C, IN, OUTPUT
+        nop                                         iaddiu vi09, vi00, 1
+        nop                                         iaddiu CLIP_PACKET, vi00, CLIP_PACKET_A
+        nop                                         ibeq HEADERS_C, vi00, StartStripC
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineC:
+        nop                                         lqi.xyzw vf23, (IN++)
+        nop                                         iaddi HEADERS_C, HEADERS_C, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS_C, NextHdrLineC
+        nop                                         sqi.xyzw vf23, (OUT++)
+StartStripC:
+        nop                                         lq.xyzw vf23, 1(IN)
+        nop                                         ilwr.x VERTS_C, (IN)
+        nop                                         iaddi STRIPS_C, STRIPS_C, -1
+        mulaw.xyzw ACC, SCREEN3, vf00w              lqi.xyzw vf18, (IN++)
+        maddaz.xyzw ACC, SCREEN2, vf23z             iaddiu vi01, vi00, COUNT_MASK
+        madday.xyzw ACC, SCREEN1, vf23y             iand VERTS_C, vi01, VERTS_C
+        maddx.xyzw vf24, SCREEN0, vf23x             iadd vi02, IN, VERTS_C
+        mulaw.xyzw ACC, CLIP3, vf00w                iadd vi03, vi02, VERTS_C
+        maddaz.xyzw ACC, CLIP2, vf23z               iaddi IN, IN, 1
+        madday.xyzw ACC, CLIP1, vf23y               iaddi vi10, vi01, 1
+        maddx.xyzw vf25, CLIP0, vf23x               div Q, vf00w, vf24w
+        nop                                         sqi.xyzw vf18, (OUT++)
+        nop                                         lqi.xyzw vf23, (IN++)
+        nop                                         mfir.xyzw vf31, VERTS_C
+        itof0.xyzw vf31, vf31                       lq.xyzw vf30, COUNT_STRIPS(vi00)
+        add.y vf30, vf30, vf31                      nop
+        nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+        clipw.xyz vf25, vf25w                       nop
+NextVertexC:
+        mulaw.xyzw ACC, SCREEN3, vf00w              lqi.xyzw vf31, (vi03++)
+        maddaz.xyzw ACC, SCREEN2, vf23z             lqi.xyzw vf30, (vi02++)
+        madday.xyzw ACC, SCREEN1, vf23y             ilw.z vi12, -1(vi03)
+        mulq.xyzw vf26, vf24, Q                     fcand vi01, LAST_THREE
+        maddx.xyzw vf27, SCREEN0, vf23x             sq.xyzw vf31, 1(OUT)
+        mulq.xyz vf30, vf30, Q                      iaddi VERTS_C, VERTS_C, -1
+        mulaw.xyzw ACC, CLIP3, vf00w                iand vi12, vi12, vi09
+        ftoi4.xyzw vf26, vf26                       lqi.xyzw vf22, (IN++)
+        maddaz.xyzw ACC, CLIP2, vf23z               div Q, vf00w, vf27w
+        madday.xyzw ACC, CLIP1, vf23y               sq.xyzw vf30, 0(OUT)
+        maddx.xyzw vf25, CLIP0, vf23x               ibeq vi12, vi00, PolyClipped
+        addx.xyzw vf24, vf27, vf00x                 sq.xyzw vf26, 2(OUT)
+        nop                                         ibeq vi01, vi00, EndLoopC
+        nop                                         fcor vi01, NOT_ALL_NEAR
+        nop                                         ibne vi01, vi00, PolyClipped
+        nop                                         fcor vi01, NOT_ALL_MINUS_Y
+        nop                                         ibne vi01, vi00, PolyClipped
+        nop                                         fcor vi01, NOT_ALL_PLUS_Y
+        nop                                         ibne vi01, vi00, PolyClipped
+        nop                                         fcor vi01, NOT_ALL_MINUS_X
+        nop                                         ibne vi01, vi00, PolyClipped
+        nop                                         fcor vi01, NOT_ALL_PLUS_X
+        nop                                         ibne vi01, vi00, PolyClipped
+        nop                                         nop
+        nop                                         bal LINK, FullClip
+        nop                                         nop
+PolyClipped:
+        nop                                         isw.w vi10, 2(OUT)
+EndLoopC:
+        addx.xyzw vf23, vf22, vf00x                 ibgtz VERTS_C, NextVertexC
+        clipw.xyz vf25, vf25w                       iaddi OUT, OUT, 3
+        nop                                         ibgtz STRIPS_C, StartStripC
+        nop                                         iadd IN, vi00, vi03
+        nop                                         xgkick PACKET_C
+Txt_PreLit_Clip:
+        nop                                         b ProcessBufferC
+        nop                                         nop
+
+FullClip:
+        nop                                         lq.xyzw vf19, -5(IN)
+        nop                                         lq.xyzw vf20, -4(IN)
+        nop                                         lq.xyzw vf26, -3(vi02)
+        mulaw.xyzw ACC, WCLIP3, vf00w               lq.xyzw vf27, -2(vi02)
+        maddaz.xyzw ACC, WCLIP2, vf19z              lq.xyzw vf28, -1(vi02)
+        madday.xyzw ACC, WCLIP1, vf19y              lq.xyzw vf21, -3(IN)
+        maddx.xyzw vf14, WCLIP0, vf19x              isw.w vi13, SAVE_A(vi00)
+        mulaw.xyzw ACC, WCLIP3, vf00w               iaddiu vi13, vi00, POLYGON_A
+        maddaz.xyzw ACC, WCLIP2, vf20z              sq.xyzw vf26, 1(vi13)
+        madday.xyzw ACC, WCLIP1, vf20y              sq.xyzw vf27, 4(vi13)
+        maddx.xyzw vf15, WCLIP0, vf20x              sq.xyzw vf28, 7(vi13)
+        mulaw.xyzw ACC, WCLIP3, vf00w               lq.xyzw vf26, -3(vi03)
+        maddaz.xyzw ACC, WCLIP2, vf21z              lq.xyzw vf27, -2(vi03)
+        madday.xyzw ACC, WCLIP1, vf21y              lq.xyzw vf28, -1(vi03)
+        maddx.xyzw vf16, WCLIP0, vf21x              sq.xyzw vf19, 2(vi13)
+        itof0.xyzw vf26, vf26                       sq.xyzw vf20, 5(vi13)
+        itof0.xyzw vf27, vf27                       sq.xyzw vf21, 8(vi13)
+        itof0.xyzw vf28, vf28                       fcand vi01, ANY_NEAR
+        clipw.xyz vf14, vf14w                       isw.x vi08, SAVE_A(vi00)
+        clipw.xyz vf15, vf15w                       isw.y vi09, SAVE_A(vi00)
+        clipw.xyz vf16, vf16w                       sq.xyzw vf26, 0(vi13)
+        mulaw.xyzw ACC, CLIP3, vf00w                sq.xyzw vf27, 3(vi13)
+        maddaz.xyzw ACC, CLIP2, vf20z               sq.xyzw vf28, 6(vi13)
+        madday.xyzw ACC, CLIP1, vf20y               isw.z vi10, SAVE_A(vi00)
+        maddx.xyzw vf20, CLIP0, vf20x               isw.z vi04, SAVE_B(vi00)
+        mulaw.xyzw ACC, CLIP3, vf00w                isw.w vi03, SAVE_B(vi00)
+        maddaz.xyzw ACC, CLIP2, vf21z               isw.z vi02, SAVE_C(vi00)
+        madday.xyzw ACC, CLIP1, vf21y               isw.w LINK, SAVE_C(vi00)
+        maddx.xyzw vf21, CLIP0, vf21x               iaddiu vi14, vi13, 6
+        nop                                         iaddiu vi12, vi00, POLYGON_B
+        nop                                         ibeq vi01, vi00, testNextPlan5
+        nop                                         iaddiu vi11, vi00, 3
+        nop                                         iaddiu vi09, vi00, EDGE_NEAR
+        nop                                         lq.xyzw vf20, CLIP_PLANES(vi00)
+        nop                                         bal LINK, IntersectWithPlan
+        nop                                         lq.xyzw vf21, CLIP_PLANES+1(vi00)
+        nop                                         b testNextPlan1
+        nop                                         iaddiu vi04, vi00, 15
+testNextPlan5:
+        nop                                         fcand vi01, LAST_THREE
+        nop                                         ibne vi01, vi00, testNextPlan0
+        nop                                         nop
+        clipw.xyz vf20, vf20w                       iadd LINK, LINK, vi09
+        clipw.xyz vf21, vf21w                       iaddiu vi09, vi00, 1
+        nop                                         ilw.w vi13, SAVE_A(vi00)
+        nop                                         jr LINK
+        nop                                         ilw.z vi04, SAVE_B(vi00)
+testNextPlan0:
+        nop                                         iaddi vi04, vi00, 0
+        nop                                         fcand vi01, ANY_MINUS_Y
+        nop                                         ior vi04, vi04, vi01
+        nop                                         iadd vi04, vi04, vi04
+        nop                                         fcand vi01, ANY_PLUS_Y
+        nop                                         ior vi04, vi04, vi01
+        nop                                         iadd vi04, vi04, vi04
+        nop                                         fcand vi01, ANY_MINUS_X
+        nop                                         ior vi04, vi04, vi01
+        nop                                         iadd vi04, vi04, vi04
+        nop                                         fcand vi01, ANY_PLUS_X
+        nop                                         ior vi04, vi04, vi01
+testNextPlan1:
+        nop                                         iaddiu vi02, vi00, CLIP_PLANES+10
+        nop                                         iaddiu vi03, vi00, 4
+        nop                                         iaddiu vi09, vi00, EDGE_PLUS_X
+testNextPlan2:
+        nop                                         iaddi vi10, vi11, -3
+        nop                                         iand vi01, vi09, vi04
+        nop                                         ibltz vi10, testNextPlan4
+        nop                                         iaddi vi03, vi03, -1
+        nop                                         ibeq vi01, vi00, testNextPlan3
+        nop                                         lq.xyzw vf20, 0(vi02)
+        nop                                         bal LINK, IntersectWithPlan
+        nop                                         lq.xyzw vf21, 1(vi02)
+testNextPlan3:
+        nop                                         iadd vi09, vi09, vi09
+        nop                                         ibgtz vi03, testNextPlan2
+        nop                                         iaddi vi02, vi02, -2
+testNextPlan4:
+        nop                                         iaddiu vi12, vi13, 0
+        nop                                         lq.xyzw vf20, -4(IN)
+        nop                                         iaddi vi10, vi11, -3
+        nop                                         iaddiu vi13, CLIP_PACKET, 1
+        nop                                         ibgez vi10, TransformAllVerticesInClipBuffer
+        mulaw.xyzw ACC, CLIP3, vf00w                lq.xyzw vf21, -3(IN)
+        maddaz.xyzw ACC, CLIP2, vf20z               div Q, vf00w, vf24w
+        madday.xyzw ACC, CLIP1, vf20y               ilw.z vi10, SAVE_A(vi00)
+        maddx.xyzw vf20, CLIP0, vf20x               ilw.x vi08, SAVE_A(vi00)
+        mulaw.xyzw ACC, CLIP3, vf00w                ilw.y vi09, SAVE_A(vi00)
+        maddaz.xyzw ACC, CLIP2, vf21z               ilw.w vi13, SAVE_A(vi00)
+        madday.xyzw ACC, CLIP1, vf21y               ilw.z vi04, SAVE_B(vi00)
+        maddx.xyzw vf21, CLIP0, vf21x               ilw.w vi03, SAVE_B(vi00)
+        clipw.xyz vf20, vf20w                       b EndClip
+        clipw.xyz vf21, vf21w                       ilw.z vi02, SAVE_C(vi00)
+
+TransformAllVerticesInClipBuffer:
+        nop                                         lq.xyzw vf29, 2(vi12)
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddi vi10, vi11, -1
+        maddaz.xyzw ACC, SCREEN2, vf29z             ilw.z vi04, SAVE_B(vi00)
+        madday.xyzw ACC, SCREEN1, vf29y             ilw.w vi03, SAVE_B(vi00)
+        maddx.xyzw vf26, SCREEN0, vf29x             lq.xyzw vf29, 5(vi12)
+        mulaw.xyzw ACC, SCREEN3, vf00w              div Q, vf00w, vf26w
+        maddaz.xyzw ACC, SCREEN2, vf29z             ilw.z vi02, SAVE_C(vi00)
+        madday.xyzw ACC, SCREEN1, vf29y             nop
+        maddx.xyzw vf21, SCREEN0, vf29x             lq.xyzw vf30, 1(vi12)
+        nop                                         lq.xyzw vf29, 8(vi12)
+        nop                                         waitq
+XFormNextClipVertex:
+        mulq.xyzw vf28, vf26, Q                     lq.xyzw vf31, 0(vi12)
+        mulq.xyz vf27, vf30, Q                      div Q, vf00w, vf21w
+        mulaw.xyzw ACC, SCREEN3, vf00w              move.xyzw vf26, vf21
+        maddaz.xyzw ACC, SCREEN2, vf29z             iaddi vi12, vi12, 3
+        ftoi0.xyzw vf31, vf31                       iaddi vi10, vi10, -1
+        ftoi4.xyzw vf28, vf28                       lq.xyzw vf30, 1(vi12)
+        madday.xyzw ACC, SCREEN1, vf29y             sqi.xyzw vf27, (vi13++)
+        maddx.xyzw vf21, SCREEN0, vf29x             lq.xyzw vf29, 8(vi12)
+        nop                                         sqi.xyzw vf31, (vi13++)
+        nop                                         ibgtz vi10, XFormNextClipVertex
+        nop                                         sqi.xyzw vf28, (vi13++)
+        mulq.xyzw vf28, vf26, Q                     lq.xyzw vf31, 0(vi12)
+        mulq.xyz vf27, vf30, Q                      ilw.z vi10, SAVE_A(vi00)
+        ftoi0.xyzw vf31, vf31                       ilw.x vi08, SAVE_A(vi00)
+        ftoi4.xyzw vf28, vf28                       ilw.y vi09, SAVE_A(vi00)
+        nop                                         lq.xyzw vf20, -4(IN)
+        nop                                         sqi.xyzw vf27, (vi13++)
+        nop                                         sqi.xyzw vf31, (vi13++)
+        mulaw.xyzw ACC, CLIP3, vf00w                sqi.xyzw vf28, (vi13++)
+        maddaz.xyzw ACC, CLIP2, vf20z               lq.xyzw vf21, -3(IN)
+        madday.xyzw ACC, CLIP1, vf20y               ilw.w vi13, SAVE_A(vi00)
+        maddx.xyzw vf20, CLIP0, vf20x               xtop vi12
+        mulaw.xyzw ACC, CLIP3, vf00w                ilwr.y vi01, (vi12)
+        maddaz.xyzw ACC, CLIP2, vf21z               ior vi11, vi11, vi10
+        madday.xyzw ACC, CLIP1, vf21y               isw.x vi11, 0(CLIP_PACKET)
+        maddx.xyzw vf21, CLIP0, vf21x               div Q, vf00w, vf24w
+        clipw.xyz vf20, vf20w                       ibeq vi01, vi00, theEndNoHeader
+        nop                                         iswr.y vi00, (vi12)
+        nop                                         ilw.x vi11, 1(vi12)
+        nop                                         ior vi11, vi11, vi10
+        nop                                         isw.x vi11, 0(vi13)
+        nop                                         iadd vi11, vi00, vi13
+        nop                                         iadd vi13, vi01, vi13
+        nop                                         nop
+        nop                                         xgkick vi11
+theEndNoHeader:
+        nop                                         iaddiu vi12, vi00, CLIP_PACKET_A
+        clipw.xyz vf21, vf21w                       xgkick CLIP_PACKET
+        nop                                         ibeq vi12, CLIP_PACKET, EndClip
+        nop                                         iaddiu CLIP_PACKET, vi00, CLIP_PACKET_B
+        nop                                         iaddiu CLIP_PACKET, vi00, CLIP_PACKET_A
+EndClip:
+        nop                                         jr LINK
+        nop                                         iaddiu vi09, vi00, 1
+
+IntersectWithPlan:
+        nop                                         mfir.xyzw vf31, NUM_IN
+        itof0.xyzw vf31, vf31                       lq.xyzw vf30, COUNT_EFFECTS(vi00)
+        add.z vf30, vf30, vf31                      nop
+        nop                                         sq.xyzw vf30, COUNT_EFFECTS(vi00)
+        nop                                         lq.xyzw PREV_POS, 2(vi14)
+        nop                                         lq.xyzw PREV_ST, 1(vi14)
+        nop                                         lq.xyzw PREV_COLOR, 0(vi14)
+        mulaw.xyzw ACC, WCLIP3, vf00w               iaddiu vi14, vi00, THIS_VERTEX
+        maddaz.xyzw ACC, WCLIP2, PREV_POSz          lq.xyzw THIS_POS, 2(POLY_IN)
+        madday.xyzw ACC, WCLIP1, PREV_POSy          lq.xyzw vf30, 5(POLY_IN)
+        maddx.xyzw vf17, WCLIP0, PREV_POSx          iaddiu NUM_OUT, vi00, 0
+        mulaw.xyzw ACC, WCLIP3, vf00w               isw.x POLY_OUT, SAVE_B(vi00)
+        maddaz.xyzw ACC, WCLIP2, THIS_POSz          isw.y POLY_IN, SAVE_B(vi00)
+        madday.xyzw ACC, WCLIP1, THIS_POSy          nop
+        maddx.xyzw vf13, WCLIP0, THIS_POSx          nop
+        clipw.xyz vf17, vf17w                       nop
+nextVertInBuf:
+        clipw.xyz vf13, vf13w                       lq.xyzw THIS_POS, 2(POLY_IN)
+        mulaw.xyzw ACC, WCLIP3, vf00w               lq.xyzw THIS_ST, 1(POLY_IN)
+        maddaz.xyzw ACC, WCLIP2, vf30z              lq.xyzw THIS_COLOR, 0(POLY_IN)
+        madday.xyzw ACC, WCLIP1, vf30y              iaddi NUM_IN, NUM_IN, -1
+        maddx.xyzw vf13, WCLIP0, vf30x              fcget vi01
+        nop                                         iand vi08, vi01, vi09
+        nop                                         iaddi vi01, NUM_OUT, -8
+        nop                                         ibeq vi08, vi09, moveToNextVertex
+        nop                                         iaddi POLY_IN, POLY_IN, 3
+        nop                                         ibeq vi08, vi00, bothPointVisible
+        nop                                         nop
+        sub.xyzw vf31, THIS_POS, PREV_POS           nop
+        sub.xyzw vf26, PLANE_POINT, PREV_POS        nop
+        sub.xyzw vf28, THIS_ST, PREV_ST             nop
+        sub.xyzw vf27, THIS_COLOR, PREV_COLOR       nop
+        mul.xyzw vf23, vf31, PLANE_NORMAL           nop
+        mul.xyzw vf29, vf26, PLANE_NORMAL           nop
+        addy.x vf23, vf23, vf23y                    nop
+        addy.x vf29, vf29, vf29y                    nop
+        addz.x vf23, vf23, vf23z                    nop
+        addz.x vf29, vf29, vf29z                    nop
+        nop                                         div Q, vf29x, vf23x
+        nop                                         ibgez vi01, moveToNextVertex
+        nop                                         nop
+        nop                                         waitq
+        addax.xyzw ACC, PREV_COLOR, vf00x           nop
+        maddq.xyzw vf27, vf27, Q                    iaddi vi01, NUM_OUT, -7
+        addax.xyzw ACC, PREV_ST, vf00x              iand vi08, vi08, vi14
+        maddq.xyzw vf28, vf28, Q                    nop
+        addax.xyzw ACC, PREV_POS, vf00x             iaddiu NUM_OUT, NUM_OUT, 1
+        maddq.xyzw vf31, vf31, Q                    sqi.xyzw vf27, (POLY_OUT++)
+        nop                                         sqi.xyzw vf28, (POLY_OUT++)
+        nop                                         ibgtz vi08, moveToNextVertex
+        nop                                         sqi.xyzw vf31, (POLY_OUT++)
+bothPointVisible:
+        nop                                         ibgez vi01, moveToNextVertex
+        nop                                         nop
+        nop                                         sqi.xyzw THIS_COLOR, (POLY_OUT++)
+        nop                                         sqi.xyzw THIS_ST, (POLY_OUT++)
+        nop                                         sqi.xyzw THIS_POS, (POLY_OUT++)
+        nop                                         iaddiu NUM_OUT, NUM_OUT, 1
+bothPointClipped:
+moveToNextVertex:
+        addx.xyzw PREV_POS, THIS_POS, vf00x         lq.xyzw vf30, 5(POLY_IN)
+        addx.xyzw PREV_ST, THIS_ST, vf00x           ibgtz NUM_IN, nextVertInBuf
+        addx.xyzw PREV_COLOR, THIS_COLOR, vf00x     nop
+        nop                                         iaddi vi14, POLY_OUT, -3
+        nop                                         ilw.y POLY_OUT, SAVE_B(vi00)
+        nop                                         ilw.x POLY_IN, SAVE_B(vi00)
+        nop                                         iadd NUM_IN, NUM_OUT, vi00
+        nop                                         jr LINK
+        nop                                         ilw.w LINK, SAVE_C(vi00)
+
+Txt_PreLit_FastClip_LdMat:
+        nop                                         bal LINK, LoadMatrixAll
+        nop                                         nop
+ProcessBufferFastC:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS_C, (IN)
+        nop                                         ilwr.x STRIPS_C, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET_C, IN, OUTPUT
+        nop                                         iaddiu vi09, vi00, 1
+        nop                                         iaddiu CLIP_PACKET, vi00, CLIP_PACKET_A
+        nop                                         ibeq HEADERS_C, vi00, StartStripFastC
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineFastC:
+        nop                                         lqi.xyzw vf23, (IN++)
+        nop                                         iaddi HEADERS_C, HEADERS_C, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS_C, NextHdrLineFastC
+        nop                                         sqi.xyzw vf23, (OUT++)
+StartStripFastC:
+        nop                                         lq.xyzw vf23, 1(IN)
+        nop                                         ilwr.x VERTS_C, (IN)
+        nop                                         iaddi STRIPS_C, STRIPS_C, -1
+        mulaw.xyzw ACC, SCREEN3, vf00w              lqi.xyzw vf18, (IN++)
+        maddaz.xyzw ACC, SCREEN2, vf23z             iaddiu vi01, vi00, COUNT_MASK
+        madday.xyzw ACC, SCREEN1, vf23y             iand VERTS_C, vi01, VERTS_C
+        maddx.xyzw vf24, SCREEN0, vf23x             iadd vi02, IN, VERTS_C
+        mulaw.xyzw ACC, CLIP3, vf00w                iadd vi03, vi02, VERTS_C
+        maddaz.xyzw ACC, CLIP2, vf23z               iaddi IN, IN, 1
+        madday.xyzw ACC, CLIP1, vf23y               iaddi vi10, vi01, 1
+        maddx.xyzw vf25, CLIP0, vf23x               div Q, vf00w, vf24w
+        nop                                         lqi.xyzw vf31, (vi03++)
+        nop                                         lqi.xyzw vf23, (IN++)
+        nop                                         sqi.xyzw vf18, (OUT++)
+        nop                                         mfir.xyzw vf26, VERTS_C
+        itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_STRIPS(vi00)
+        add.y vf30, vf30, vf26                      nop
+        nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+        clipw.xyz vf25, vf25w                       iadd vi14, OUT, VERTS_C
+        nop                                         iadd vi14, vi14, VERTS_C
+        nop                                         iadd vi14, vi14, VERTS_C
+NextVertexFastC:
+        mulaw.xyzw ACC, SCREEN3, vf00w              lqi.xyzw vf30, (vi02++)
+        maddaz.xyzw ACC, SCREEN2, vf23z             mtir vi12, vf31z
+        madday.xyzw ACC, SCREEN1, vf23y             sq.xyzw vf31, 1(OUT)
+        mulq.xyzw vf26, vf24, Q                     fcand vi01, LAST_THREE
+        maddx.xyzw vf27, SCREEN0, vf23x             lqi.xyzw vf31, (vi03++)
+        mulq.xyz vf30, vf30, Q                      iand vi12, vi12, vi09
+        mulaw.xyzw ACC, CLIP3, vf00w                isub vi12, vi09, vi12
+        ftoi4.xyz vf26, vf26                        ior vi01, vi12, vi01
+        maddaz.xyzw ACC, CLIP2, vf23z               div Q, vf00w, vf27w
+        madday.xyzw ACC, CLIP1, vf23y               sq.xyzw vf30, 0(OUT)
+        maddx.xyzw vf25, CLIP0, vf23x               isub vi01, vi00, vi01
+        addx.xyzw vf24, vf27, vf00x                 mfir.w vf26, vi01
+        nop                                         iaddi OUT, OUT, 3
+        nop                                         lqi.xyzw vf23, (IN++)
+EndLoopFastC:
+        clipw.xyz vf25, vf25w                       ibne OUT, vi14, NextVertexFastC
+        nop                                         sq.xyzw vf26, -1(OUT)
+        nop                                         ibgtz STRIPS_C, StartStripFastC
+        nop                                         iaddi IN, vi03, -1
+        nop                                         xgkick PACKET_C
+Txt_PreLit_FastClip:
+        nop                                         b ProcessBufferFastC
+        nop                                         nop
+
+Txt_AnimPreLit_LdMat:
+        nop                                         bal LINK, LoadMatrix
+        nop                                         nop
+ProcessBufferAPL:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS, (IN)
+        nop                                         ilwr.x STRIPS, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         lq.x vf14, EFFECT_PARAMS(vi00)
+        nop                                         ibeq HEADERS, vi00, StartStripAPL
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineAPL:
+        nop                                         lqi.xyzw vf29, (IN++)
+        nop                                         iaddi HEADERS, HEADERS, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS, NextHdrLineAPL
+        nop                                         sqi.xyzw vf29, (OUT++)
+StartStripAPL:
+        nop                                         lqi.xyzw ANIM, (IN++)
+        nop                                         lq.xyzw vf29, 1(IN)
+        nop                                         ilwr.x VERTS, (IN)
+        nop                                         lqi.xyzw vf18, (IN++)
+        mulx.xy ANIM, ANIM, vf14x                   iaddiu vi11, vi00, COUNT_MASK
+        mulaw.xyzw ACC, SCREEN3, vf00w              iand VERTS, vi11, VERTS
+        maddaz.xyzw ACC, SCREEN2, vf29z             iadd vi02, IN, VERTS
+        madday.xyzw ACC, SCREEN1, vf29y             iaddi IN, IN, 1
+        ftoi0.xy vf15, ANIM                         iadd vi03, vi02, VERTS
+        maddx.xyzw vf25, SCREEN0, vf29x             lqi.xyzw vf29, (IN++)
+        nop                                         mfir.xyzw vf26, VERTS
+        itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_STRIPS(vi00)
+        add.x vf30, vf30, vf26                      nop
+        nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+        nop                                         iaddi vi08, vi11, 1
+        nop                                         lqi.xyzw vf30, (vi02++)
+        itof0.xy vf15, vf15                         nop
+        mulaw.xyzw ACC, SCREEN3, vf00w              div Q, vf00w, vf25w
+        maddaz.xyzw ACC, SCREEN2, vf29z             nop
+        madday.xyzw ACC, SCREEN1, vf29y             move.xyzw vf26, vf25
+        sub.xy ANIM, ANIM, vf15                     nop
+        maddx.xyzw vf25, SCREEN0, vf29x             sqi.xyzw vf18, (OUT++)
+        mulz.xy ANIM, ANIM, ANIMz                   lqi.xyzw vf29, (IN++)
+        ftoi0.xy ANIM, ANIM                         iadd vi09, OUT, VERTS
+        itof0.xy ANIM, ANIM                         iadd vi09, vi09, VERTS
+        nop                                         lqi.xyzw vf31, (vi03++)
+        mulaw.xy ACC, ANIM, ANIMw                   iadd vi09, vi09, VERTS
+        maddw.xy vf30, vf30, vf00w                  iaddi vi09, vi09, -4
+        maddw.xy ANIM, vf00, vf00w                  iaddi vi01, vi00, 1
+NextVertexAPL:
+        mulq.xyzw vf24, vf26, Q                     mtir vi10, vf31z
+        mulq.xyz vf27, vf30, Q                      lqi.xyzw vf30, (vi02++)
+        addx.xyzw vf26, vf25, vf00x                 div Q, vf00w, vf25w
+        mulaw.xyzw ACC, SCREEN3, vf00w              lqi.xyzw vf28, (IN++)
+        maddaz.xyzw ACC, SCREEN2, vf29z             iand vi10, vi10, vi01
+        ftoi4.xyz vf24, vf24                        isub vi10, vi08, vi10
+        madday.xyzw ACC, SCREEN1, vf29y             sqi.xyzw vf27, (OUT++)
+        maddx.xyzw vf25, SCREEN0, vf29x             mfir.w vf24, vi10
+        addx.xyzw vf29, vf28, vf00x                 sqi.xyzw vf31, (OUT++)
+        add.xy vf30, vf30, ANIM                     lqi.xyzw vf31, (vi03++)
+        nop                                         ibne OUT, vi09, NextVertexAPL
+        nop                                         sqi.xyzw vf24, (OUT++)
+        mulq.xyzw vf24, vf26, Q                     iaddi STRIPS, STRIPS, -1
+        mulq.xyz vf27, vf30, Q                      mtir vi10, vf31z
+        ftoi4.xyz vf24, vf24                        iadd IN, vi00, vi03
+        nop                                         iand vi10, vi10, vi01
+        nop                                         isub vi10, vi08, vi10
+        nop                                         mfir.w vf24, vi10
+        nop                                         sqi.xyzw vf27, (OUT++)
+        nop                                         sqi.xyzw vf31, (OUT++)
+        nop                                         ibgtz STRIPS, StartStripAPL
+        nop                                         sqi.xyzw vf24, (OUT++)
+        nop                                         xgkick PACKET
+Txt_AnimPreLit:
+        nop                                         b ProcessBufferAPL
+        nop                                         nop
+
+Txt_AnimPreLit_Clip_LdMat:
+        nop                                         bal LINK, LoadMatrix
+        nop                                         nop
+ProcessBufferAPLC:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS_C, (IN)
+        nop                                         ilwr.x STRIPS_C, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET_C, IN, OUTPUT
+        nop                                         iaddiu vi09, vi00, 1
+        nop                                         iaddiu CLIP_PACKET, vi00, CLIP_PACKET_A
+        nop                                         ibeq HEADERS_C, vi00, StartStripAPLC
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineAPLC:
+        nop                                         lqi.xyzw vf23, (IN++)
+        nop                                         iaddi HEADERS_C, HEADERS_C, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS_C, NextHdrLineAPLC
+        nop                                         sqi.xyzw vf23, (OUT++)
+StartStripAPLC:
+        nop                                         lq.x vf14, EFFECT_PARAMS(vi00)
+        nop                                         lqi.xyzw ANIM, (IN++)
+        nop                                         lq.xyzw vf23, 1(IN)
+        nop                                         ilwr.x VERTS_C, (IN)
+        nop                                         iaddi STRIPS_C, STRIPS_C, -1
+        mulx.xy ANIM, ANIM, vf14x                   nop
+        mulaw.xyzw ACC, SCREEN3, vf00w              lqi.xyzw vf18, (IN++)
+        maddaz.xyzw ACC, SCREEN2, vf23z             iaddiu vi01, vi00, COUNT_MASK
+        madday.xyzw ACC, SCREEN1, vf23y             iand VERTS_C, vi01, VERTS_C
+        ftoi0.xy vf15, ANIM                         nop
+        maddx.xyzw vf24, SCREEN0, vf23x             iadd vi02, IN, VERTS_C
+        mulaw.xyzw ACC, CLIP3, vf00w                iadd vi03, vi02, VERTS_C
+        maddaz.xyzw ACC, CLIP2, vf23z               iaddi IN, IN, 1
+        itof0.xy vf15, vf15                         iaddi vi10, vi01, 1
+        madday.xyzw ACC, CLIP1, vf23y               div Q, vf00w, vf24w
+        maddx.xyzw vf25, CLIP0, vf23x               sqi.xyzw vf18, (OUT++)
+        sub.xy ANIM, ANIM, vf15                     lqi.xyzw vf23, (IN++)
+        nop                                         mfir.xyzw vf31, VERTS_C
+        itof0.xyzw vf31, vf31                       lq.xyzw vf30, COUNT_STRIPS(vi00)
+        add.y vf30, vf30, vf31                      nop
+        nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+        clipw.xyz vf25, vf25w                       nop
+        mulz.xy ANIM, ANIM, ANIMz                   nop
+        ftoi0.xy ANIM, ANIM                         nop
+        itof0.xy ANIM, ANIM                         lq.xyzw vf30, 0(vi02)
+        mulw.xy ANIM, ANIM, ANIMw                   nop
+NextVertexAPLC:
+        add.xy vf30, vf30, ANIM                     lqi.xyzw vf31, (vi03++)
+        mulaw.xyzw ACC, SCREEN3, vf00w              ilw.z vi12, -1(vi03)
+        maddaz.xyzw ACC, SCREEN2, vf23z             iaddi VERTS_C, VERTS_C, -1
+        madday.xyzw ACC, SCREEN1, vf23y             fcand vi01, LAST_THREE
+        mulq.xyzw vf26, vf24, Q                     sqi.xyzw vf30, (vi02++)
+        maddx.xyzw vf27, SCREEN0, vf23x             sq.xyzw vf31, 1(OUT)
+        mulq.xyz vf14, vf30, Q                      iand vi12, vi12, vi09
+        mulaw.xyzw ACC, CLIP3, vf00w                lq.xyzw vf30, 0(vi02)
+        ftoi4.xyzw vf26, vf26                       lqi.xyzw vf22, (IN++)
+        maddaz.xyzw ACC, CLIP2, vf23z               div Q, vf00w, vf27w
+        madday.xyzw ACC, CLIP1, vf23y               sq.xyzw vf14, 0(OUT)
+        maddx.xyzw vf25, CLIP0, vf23x               ibeq vi12, vi00, PolyClippedAPLC
+        addx.xyzw vf24, vf27, vf00x                 sq.xyzw vf26, 2(OUT)
+        nop                                         ibeq vi01, vi00, EndLoopAPLC
+        nop                                         fcor vi01, NOT_ALL_NEAR
+        nop                                         ibne vi01, vi00, PolyClippedAPLC
+        nop                                         fcor vi01, NOT_ALL_MINUS_Y
+        nop                                         ibne vi01, vi00, PolyClippedAPLC
+        nop                                         fcor vi01, NOT_ALL_PLUS_Y
+        nop                                         ibne vi01, vi00, PolyClippedAPLC
+        nop                                         fcor vi01, NOT_ALL_MINUS_X
+        nop                                         ibne vi01, vi00, PolyClippedAPLC
+        nop                                         fcor vi01, NOT_ALL_PLUS_X
+        nop                                         ibne vi01, vi00, PolyClippedAPLC
+        nop                                         fcand vi01, ANY_FAR
+        nop                                         ibne vi01, vi00, EndLoopAPLC
+        nop                                         sq.xy ANIM, SAVE_C(vi00)
+        nop                                         bal LINK, FullClip
+        nop                                         iaddiu vi09, vi00, 3
+        nop                                         lq.xy ANIM, SAVE_C(vi00)
+        nop                                         lq.xyzw vf30, 0(vi02)
+PolyClippedAPLC:
+        nop                                         isw.w vi10, 2(OUT)
+EndLoopAPLC:
+        addx.xyzw vf23, vf22, vf00x                 ibgtz VERTS_C, NextVertexAPLC
+        clipw.xyz vf25, vf25w                       iaddi OUT, OUT, 3
+        nop                                         ibgtz STRIPS_C, StartStripAPLC
+        nop                                         iadd IN, vi00, vi03
+        nop                                         xgkick PACKET_C
+Txt_AnimPreLit_Clip:
+        nop                                         b ProcessBufferAPLC
+        nop                                         nop
+
+Sld_FlatRect_LdMat:
+        nop                                         bal LINK, LoadMatrix
+        nop                                         nop
+ProcessBufferFlatR:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS_C, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         iaddiu vi10, vi00, COUNT_MASK
+        nop                                         ibeq HEADERS_C, vi00, StartFlatRStrip
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineFlatR:
+        nop                                         lqi.xyzw vf23, (IN++)
+        nop                                         iaddi HEADERS_C, HEADERS_C, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS_C, NextHdrLineFlatR
+        nop                                         sqi.xyzw vf23, (OUT++)
+StartFlatRStrip:
+        nop                                         lq.xyzw vf29, 1(IN)
+        nop                                         ilwr.x POINTS, (IN)
+        nop                                         lq.xyzw vf24, 3(IN)
+        nop                                         lqi.xyzw vf18, (IN++)
+        mulaw.xyzw ACC, SCREEN3, vf00w              lq.xyw vf28, 1(IN)
+        maddaz.xyzw ACC, SCREEN2, vf29z             lq.xyzw RECT_BOX, CLIP_BOX(vi00)
+        madday.xyzw ACC, SCREEN1, vf29y             lq.xyzw PROJ, PROJECTION(vi00)
+        maddx.xyzw vf30, SCREEN0, vf29x             iand POINTS, POINTS, vi10
+        suby.x vf27, vf00, vf28y                    iaddi vi11, vi10, 1
+        addx.y vf27, vf00, vf28x                    iadd vi09, POINTS, POINTS
+        mulz.w vf28, vf28, PROJz                    div Q, vf00w, vf30w
+        ftoi0.xyzw vf24, vf24                       sqi.xyzw vf18, (OUT++)
+        nop                                         iadd vi09, vi09, vi09
+        nop                                         ior vi09, vi09, vi11
+        nop                                         isw.x vi09, -1(OUT)
+        nop                                         mfir.xyzw vf22, POINTS
+        itof0.xyzw vf22, vf22                       lq.xyzw vf29, COUNT_SPRITES(vi00)
+        add.y vf29, vf29, vf22                      nop
+        nop                                         sq.xyzw vf29, COUNT_SPRITES(vi00)
+NextFlatRPrt:
+        subz.w vf12, vf30, RECT_BOXz                move.xyzw vf19, vf00
+        mulx.y vf28, vf28, PROJx                    move.xyzw vf18, vf00
+        mulx.y vf27, vf27, PROJx                    move.z vf28, vf00
+        mulq.w vf28, vf28, Q                        move.xyzw vf17, vf00
+        mulq.xyzw vf31, vf30, Q                     iaddi OUT, OUT, 12
+        addq.z vf19, vf00, Q                        sq.xyzw vf24, -11(OUT)
+        addq.yz vf18, vf00, Q                       sq.xyzw vf24, -8(OUT)
+        mulw.xy vf28, vf28, vf28w                   sq.xyzw vf24, -5(OUT)
+        mulw.xy vf27, vf27, vf28w                   sq.xyzw vf24, -2(OUT)
+        addq.xz vf17, vf00, Q                       sq.xyzw vf19, -3(OUT)
+        addq.xyz vf16, vf00, Q                      iaddiu IN, IN, 3
+        sub.xyz vf23, vf31, vf28                    lq.xyzw vf29, 0(IN)
+        add.xyz vf22, vf31, vf28                    mr32.z vf12, vf12
+        sub.xyz vf21, vf31, vf28                    sq.xyzw vf18, -6(OUT)
+        add.xyz vf20, vf31, vf28                    nop
+        sub.xy vf23, vf23, vf27                     sq.xyzw vf17, -9(OUT)
+        sub.xy vf22, vf22, vf27                     nop
+        add.xy vf21, vf21, vf27                     sq.xyzw vf16, -12(OUT)
+        add.xy vf20, vf20, vf27                     nop
+        sub.xy vf15, vf23, RECT_BOX                 nop
+        sub.xy vf14, vf22, RECT_BOX                 lq.xyzw vf24, 2(IN)
+        sub.xy vf13, vf21, RECT_BOX                 nop
+        sub.xy vf12, vf20, RECT_BOX                 nop
+        ftoi4.xyzw vf23, vf23                       lq.xyw vf28, 1(IN)
+        ftoi4.xyzw vf22, vf22                       nop
+        ftoi4.xyzw vf21, vf21                       lq.xyzw VIEW_CENTER, VIEW_OFFSET(vi00)
+        ftoi4.xyzw vf20, vf20                       nop
+        clipw.xyz vf15, RECT_BOXw                   sq.xyzw vf23, -1(OUT)
+        clipw.xyz vf14, RECT_BOXw                   sq.xyzw vf22, -4(OUT)
+        clipw.xyz vf13, RECT_BOXw                   sq.xyzw vf21, -7(OUT)
+        clipw.xyz vf12, RECT_BOXw                   sq.xyzw vf20, -10(OUT)
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddi POINTS, POINTS, -1
+        maddaz.xyzw ACC, SCREEN2, vf29z             isw.w vi11, -7(OUT)
+        madday.xyzw ACC, SCREEN1, vf29y             nop
+        maddx.xyzw vf30, SCREEN0, vf29x             isw.w vi11, -10(OUT)
+        sub.xy vf15, vf15, VIEW_CENTER              nop
+        sub.xy vf14, vf14, VIEW_CENTER              nop
+        sub.xy vf13, vf13, VIEW_CENTER              nop
+        sub.xy vf12, vf12, VIEW_CENTER              nop
+        muly.y vf15, vf15, PROJy                    fcand vi01, RECT_ANY_OUT
+        muly.y vf14, vf14, PROJy                    nop
+        muly.y vf13, vf13, PROJy                    nop
+        muly.y vf12, vf12, PROJy                    div Q, vf00w, vf30w
+        clipw.xyz vf15, PROJw                       nop
+        clipw.xyz vf14, PROJw                       nop
+        clipw.xyz vf13, PROJw                       nop
+        clipw.xyz vf12, PROJw                       iadd vi07, vi11, vi00
+        suby.x vf27, vf00, vf28y                    nop
+        addx.y vf27, vf00, vf28x                    nop
+        mulz.w vf28, vf28, PROJz                    ibne vi01, vi00, mustClip
+        ftoi0.xyzw vf24, vf24                       fcor vi01, RECT_NOT_ALL_MINUS_Y
+        nop                                         ibne vi01, vi00, mustClip
+        nop                                         fcor vi01, RECT_NOT_ALL_PLUS_Y
+        nop                                         ibne vi01, vi00, mustClip
+        nop                                         fcor vi01, RECT_NOT_ALL_MINUS_X
+        nop                                         ibne vi01, vi00, mustClip
+        nop                                         fcor vi01, RECT_NOT_ALL_PLUS_X
+        nop                                         ibne vi01, vi00, mustClip
+        nop                                         nop
+        nop                                         iaddi vi07, vi00, 0
+mustClip:
+        nop                                         isw.w vi07, -1(OUT)
+        nop                                         ibgtz POINTS, NextFlatRPrt
+        nop                                         isw.w vi07, -4(OUT)
+EndFlatRPipeline:
+        nop                                         xgkick PACKET
+Sld_FlatRect:
+        nop                                         b ProcessBufferFlatR
+        nop                                         nop
+
+Sld_FlatRectFix_LdMat:
+        nop                                         bal LINK, LoadMatrix
+        nop                                         nop
+ProcessBufferFlatRF:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS_C, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         iaddiu vi10, vi00, COUNT_MASK
+        nop                                         ibeq HEADERS_C, vi00, StartFlatRFStrip
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineFlatRF:
+        nop                                         lqi.xyzw vf23, (IN++)
+        nop                                         iaddi HEADERS_C, HEADERS_C, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS_C, NextHdrLineFlatRF
+        nop                                         sqi.xyzw vf23, (OUT++)
+StartFlatRFStrip:
+        nop                                         lq.xyzw vf29, 1(IN)
+        nop                                         ilwr.x POINTS, (IN)
+        nop                                         lq.xyzw vf24, 3(IN)
+        nop                                         lqi.xyzw vf18, (IN++)
+        mulaw.xyzw ACC, SCREEN3, vf00w              lq.xyw vf28, 1(IN)
+        maddaz.xyzw ACC, SCREEN2, vf29z             lq.xyzw RECT_BOX, CLIP_BOX(vi00)
+        madday.xyzw ACC, SCREEN1, vf29y             lq.xyzw PROJ, PROJECTION(vi00)
+        maddx.xyzw vf30, SCREEN0, vf29x             iand POINTS, POINTS, vi10
+        suby.x vf27, vf00, vf28y                    iaddi vi11, vi10, 1
+        addx.y vf27, vf00, vf28x                    iadd vi09, POINTS, POINTS
+        nop                                         div Q, vf00w, vf30w
+        ftoi0.xyzw vf24, vf24                       sqi.xyzw vf18, (OUT++)
+        nop                                         iadd vi09, vi09, vi09
+        nop                                         ior vi09, vi09, vi11
+        nop                                         isw.x vi09, -1(OUT)
+        nop                                         mfir.xyzw vf22, POINTS
+        itof0.xyzw vf22, vf22                       lq.xyzw vf29, COUNT_SPRITES(vi00)
+        add.y vf29, vf29, vf22                      nop
+        nop                                         sq.xyzw vf29, COUNT_SPRITES(vi00)
+NextFlatRFPrt:
+        subz.w vf12, vf30, RECT_BOXz                move.xyzw vf19, vf00
+        mulx.y vf28, vf28, PROJx                    move.xyzw vf18, vf00
+        mulx.y vf27, vf27, PROJx                    move.z vf28, vf00
+        nop                                         move.xyzw vf17, vf00
+        mulq.xyzw vf31, vf30, Q                     iaddi OUT, OUT, 12
+        addq.z vf19, vf00, Q                        sq.xyzw vf24, -11(OUT)
+        addq.yz vf18, vf00, Q                       sq.xyzw vf24, -8(OUT)
+        mulw.xy vf28, vf28, vf28w                   sq.xyzw vf24, -5(OUT)
+        mulw.xy vf27, vf27, vf28w                   sq.xyzw vf24, -2(OUT)
+        addq.xz vf17, vf00, Q                       sq.xyzw vf19, -3(OUT)
+        addq.xyz vf16, vf00, Q                      iaddiu IN, IN, 3
+        sub.xyz vf23, vf31, vf28                    lq.xyzw vf29, 0(IN)
+        add.xyz vf22, vf31, vf28                    mr32.z vf12, vf12
+        sub.xyz vf21, vf31, vf28                    sq.xyzw vf18, -6(OUT)
+        add.xyz vf20, vf31, vf28                    nop
+        sub.xy vf23, vf23, vf27                     sq.xyzw vf17, -9(OUT)
+        sub.xy vf22, vf22, vf27                     nop
+        add.xy vf21, vf21, vf27                     sq.xyzw vf16, -12(OUT)
+        add.xy vf20, vf20, vf27                     nop
+        sub.xy vf15, vf23, RECT_BOX                 nop
+        sub.xy vf14, vf22, RECT_BOX                 lq.xyzw vf24, 2(IN)
+        sub.xy vf13, vf21, RECT_BOX                 nop
+        sub.xy vf12, vf20, RECT_BOX                 nop
+        ftoi4.xyzw vf23, vf23                       lq.xyw vf28, 1(IN)
+        ftoi4.xyzw vf22, vf22                       nop
+        ftoi4.xyzw vf21, vf21                       nop
+        ftoi4.xyzw vf20, vf20                       nop
+        clipw.xyz vf15, RECT_BOXw                   sq.xyzw vf23, -1(OUT)
+        clipw.xyz vf14, RECT_BOXw                   sq.xyzw vf22, -4(OUT)
+        clipw.xyz vf13, RECT_BOXw                   sq.xyzw vf21, -7(OUT)
+        clipw.xyz vf12, RECT_BOXw                   sq.xyzw vf20, -10(OUT)
+        mulaw.xyzw ACC, SCREEN3, vf00w              nop
+        maddaz.xyzw ACC, SCREEN2, vf29z             iaddi POINTS, POINTS, -1
+        madday.xyzw ACC, SCREEN1, vf29y             isw.w vi11, -7(OUT)
+        maddx.xyzw vf30, SCREEN0, vf29x             isw.w vi11, -10(OUT)
+        suby.x vf27, vf00, vf28y                    fcand vi01, RECT_ANY_OUT
+        addx.y vf27, vf00, vf28x                    isub vi01, vi00, vi01
+        nop                                         iand vi01, vi11, vi01
+        ftoi0.xyzw vf24, vf24                       div Q, vf00w, vf30w
+        nop                                         isw.w vi01, -1(OUT)
+        nop                                         ibgtz POINTS, NextFlatRFPrt
+        nop                                         isw.w vi01, -4(OUT)
+EndFlatRFPipeline:
+        nop                                         xgkick PACKET
+Sld_FlatRectFix:
+        nop                                         b ProcessBufferFlatRF
+        nop                                         nop
+
+Sld_FlatCyl_LdMat:
+        nop                                         bal LINK, LoadMatrix
+        nop                                         nop
+ProcessBufferFlatC:
+        nop[e]                                      nop
+        nop                                         nop
+        nop                                         xtop IN
+        nop                                         ilwr.y HEADERS_C, (IN)
+        nop                                         ilwr.x STRIPS, (IN)
+        nop                                         iaddiu OUT, IN, OUTPUT
+        nop                                         iaddiu PACKET, IN, OUTPUT
+        nop                                         iaddiu vi10, vi00, COUNT_MASK
+        nop                                         ibeq HEADERS_C, vi00, StartFlatCStrip
+        nop                                         iaddiu IN, IN, 1
+NextHdrLineFlatC:
+        nop                                         lqi.xyzw vf23, (IN++)
+        nop                                         iaddi HEADERS_C, HEADERS_C, -1
+        nop                                         nop
+        nop                                         ibgtz HEADERS_C, NextHdrLineFlatC
+        nop                                         sqi.xyzw vf23, (OUT++)
+StartFlatCStrip:
+        nop                                         lq.xyzw vf25, 1(IN)
+        nop                                         ilwr.x POINTS, (IN)
+        mulx.xyzw vf26, vf00, vf00x                 lq.xyzw vf24, 3(IN)
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddi vi11, vi10, 1
+        maddaz.xyzw ACC, SCREEN2, vf25z             lq.xyzw vf23, 5(IN)
+        madday.xyzw ACC, SCREEN1, vf25y             iand vi07, POINTS, vi11
+        maddx.xyzw vf21, SCREEN0, vf25x             iaddi STRIPS, STRIPS, -1
+        mulaw.xyzw ACC, SCREEN3, vf00w              lqi.xyzw vf18, (IN++)
+        maddaz.xyzw ACC, SCREEN2, vf24z             iand POINTS, POINTS, vi10
+        madday.xyzw ACC, SCREEN1, vf24y             iadd vi09, POINTS, POINTS
+        maddx.xyzw vf20, SCREEN0, vf24x             ercpr P, vf21w
+        mulaw.xyzw ACC, SCREEN3, vf00w              mr32.z vf24, vf24
+        maddaz.xyzw ACC, SCREEN2, vf23z             sqi.xyzw vf18, (OUT++)
+        madday.xyzw ACC, SCREEN1, vf23y             move.xyzw vf18, vf26
+        maddx.xyzw vf19, SCREEN0, vf23x             div Q, vf00w, vf20w
+        nop                                         ior vi09, vi09, vi07
+        nop                                         iaddiu vi07, vi00, MAC_NOT_POSITIVE_W
+        subz.w vf11, vf21, CYL_BOXz                 waitp
+        mulq.xyzw vf08, vf20, Q                     mfp.y vf09, P
+        addq.z vf09, vf00, Q                        fmand vi03, vi07
+        mulq.z vf22, vf24, Q                        lq.xyzw CYL_BOX, CLIP_BOX(vi00)
+        nop                                         isw.x vi09, -1(OUT)
+        muly.xyzw vf07, vf21, vf09y                 mr32.z vf11, vf11
+        mulw.y vf22, vf09, vf25w                    lq.xyzw PROJ, PROJECTION(vi00)
+        subz.w vf11, vf20, CYL_BOXz                 mr32.w PROJ, vf00
+        sub.xy vf27, vf08, vf07                     move.z vf28, vf00
+        mul.xy vf28, vf27, vf27                     move.yzw vf24, vf00
+        addy.x vf28, vf28, vf28y                    mr32.yz vf11, vf11
+        addw.x PROJ, vf00, vf00w                    rsqrt Q, vf00w, vf28x
+        nop                                         mfir.xyzw vf05, POINTS
+        itof0.xyzw vf05, vf05                       lq.xyzw vf29, COUNT_SPRITES(vi00)
+        add.z vf29, vf29, vf05                      nop
+        nop                                         sq.xyzw vf29, COUNT_SPRITES(vi00)
+        nop                                         waitq
+        mulq.xy vf27, vf27, Q                       nop
+NextFlatCPrt:
+        add.xy vf12, vf26, vf27                     div Q, vf00w, vf19w
+        subz.w vf11, vf19, CYL_BOXz                 move.xyzw vf26, vf27
+        mul.xy vf24, vf12, vf12                     iaddi OUT, OUT, 6
+        addy.x vf24, vf24, vf24y                    iaddi IN, IN, 2
+        mulq.xyzw vf20, vf19, Q                     iaddi POINTS, POINTS, -2
+        mulq.w vf22, vf23, Q                        move.y vf16, vf00
+        addq.w vf09, PROJ, Q                        mfir.w vf31, POINTS
+        suby.x vf24, vf00, vf12y                    rsqrt Q, vf00w, vf24x
+        sub.xy vf28, vf20, vf08                     mr32.xyz vf11, vf11
+        mulx.y vf24, PROJ, vf12x                    lq.xyzw vf12, -1(IN)
+        addy.z vf16, vf00, vf09y                    nop
+        addy.yz vf17, vf00, vf09y                   lq.xyzw vf23, 4(IN)
+        muly.x vf16, vf18, vf09y                    erleng.xyz P, vf28
+        muly.x vf17, vf18, vf09y                    nop
+        ftoi0.xyzw vf12, vf12                       mr32.yz vf09, vf09
+        sub.x vf18, PROJ, vf18                      nop
+        mulz.y vf22, vf22, PROJz                    iaddi POINTS, POINTS, 1
+        itof0.w vf31, vf31                          ibeq vi03, vi00, FlatCPrt0
+        nop                                         nop
+        nop                                         mr32.w vf31, vf00
+FlatCPrt0:
+        muly.xy vf24, vf24, vf22y                   waitq
+        mulq.xy vf24, vf24, Q                       mr32.yz vf22, vf22
+        mini.w vf31, vf31, vf00                     nop
+        add.xyz vf05, vf07, vf24                    sq.xyzw vf16, -6(OUT)
+        sub.xyz vf06, vf07, vf24                    sq.xyzw vf17, -3(OUT)
+        addx.z vf13, vf00, vf11x                    nop
+        sub.xy vf14, vf05, CYL_BOX                  nop
+        sub.xy vf13, vf06, CYL_BOX                  sq.xyzw vf12, -5(OUT)
+        ftoi4.xyzw vf05, vf05                       sq.xyzw vf12, -2(OUT)
+        ftoi4.xyzw vf06, vf06                       move.xyzw vf07, vf08
+        clipw.xyz vf14, CYL_BOXw                    move.xyzw vf08, vf20
+        clipw.xyz vf13, CYL_BOXw                    mfp.w vf28, P
+        mulaw.xyzw ACC, SCREEN3, vf00w              nop
+        maddaz.xyzw ACC, SCREEN2, vf23z             sq.xyzw vf05, -4(OUT)
+        madday.xyzw ACC, SCREEN1, vf23y             sq.xyzw vf06, -1(OUT)
+        mulw.xy vf27, vf28, vf28w                   fcand vi01, CYL_ANY_OUT
+        nop                                         isub vi01, vi00, vi01
+        maddx.xyzw vf19, SCREEN0, vf23x             iand vi01, vi11, vi01
+        nop                                         isw.w vi01, -4(OUT)
+        mulw.xy vf27, vf27, vf31w                   isw.w vi01, -1(OUT)
+        nop                                         ibgtz POINTS, NextFlatCPrt
+        nop                                         fmand vi03, vi07
+        nop                                         ibgtz STRIPS, StartFlatCStrip
+        nop                                         nop
+EndFlatCPipeline:
+        nop                                         xgkick PACKET
+Sld_FlatCyl:
+        nop                                         b ProcessBufferFlatC
+        nop                                         nop
+gVu1_codeEnd:
+        .EndMPG
+        .EndDmaData

@@ -1,0 +1,19 @@
+# Original game data -- copyrighted, never commit.
+/orig/
+
+# Proprietary Metrowerks toolchain -- licensed, never commit.
+/tools/mwcps2-*/
+
+# Build output
+/build/
+
+# Progress pictures (regenerate with `make progress`)
+/progress.png
+/progress.svg
+
+# Generated target assembly (regenerate with `make asm`)
+/asm/
+
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,492 @@
+; This file contains the micro code for vector unit 0 (VU0). The game calls the routines with
+; the VCALLMS instruction and sends all data through registers. The first routines multiply,
+; transpose and invert matrices, and make a rotation matrix from sines and cosines. Other
+; routines calculate the height of a track polygon at a point and find the side of each
+; polygon edge that contains the point. The last routines find the corners of a box and do a
+; collision test between the box and a fence. They also calculate the distances between the
+; corners and the fence.
+
+        .global VU0_Mat1MulMat2
+        .global VU0_Build8Corners
+
+        .equ    MAC_ZERO_Y,         0x04
+        .equ    MAC_SIGN_X,         0x80
+
+        .reg    A0,                 vf01
+        .reg    BOX_COLUMN0,        vf01
+        .reg    INVERSE0,           vf01
+        .reg    A1,                 vf02
+        .reg    BOX_COLUMN1,        vf02
+        .reg    INVERSE1,           vf02
+        .reg    A2,                 vf03
+        .reg    BOX_COLUMN2,        vf03
+        .reg    INVERSE2,           vf03
+        .reg    A3,                 vf04
+        .reg    FENCE_CENTER,       vf04
+        .reg    INVERSE3,           vf04
+        .reg    B0,                 vf05
+        .reg    BOX_AXIS0,          vf05
+        .reg    M_BOX0,             vf05
+        .reg    SINES_A,            vf05
+        .reg    T0,                 vf05
+        .reg    B1,                 vf06
+        .reg    BOX_AXIS1,          vf06
+        .reg    M_BOX1,             vf06
+        .reg    SINES_B,            vf06
+        .reg    T1,                 vf06
+        .reg    B2,                 vf07
+        .reg    BOX_AXIS2,          vf07
+        .reg    M_BOX2,             vf07
+        .reg    SINES_C,            vf07
+        .reg    T2,                 vf07
+        .reg    B3,                 vf08
+        .reg    M_BOX3,             vf08
+        .reg    T3,                 vf08
+        .reg    AB0,                vf09
+        .reg    FENCE_ROW0,         vf09
+        .reg    VEC,                vf09
+        .reg    AB1,                vf10
+        .reg    FENCE_ROW1,         vf10
+        .reg    RESULT,             vf10
+        .reg    VERTEX0,            vf10
+        .reg    AB2,                vf11
+        .reg    FENCE_ROW2,         vf11
+        .reg    VERTEX1,            vf11
+        .reg    AB3,                vf12
+        .reg    FENCE_UP,           vf12
+        .reg    VERTEX2,            vf12
+        .reg    AT,                 vf13
+        .reg    C0,                 vf13
+        .reg    FENCE_ALONG,        vf13
+        .reg    VERTEX3,            vf13
+        .reg    C1,                 vf14
+        .reg    FENCE_NORMAL,       vf14
+        .reg    NORMAL,             vf14
+        .reg    POINT,              vf14
+        .reg    C2,                 vf15
+        .reg    DISTANCES_A,        vf15
+        .reg    M0,                 vf15
+        .reg    SIDE_13,            vf15
+        .reg    C3,                 vf16
+        .reg    M1,                 vf16
+        .reg    SIDE_12,            vf16
+        .reg    AC0,                vf17
+        .reg    DISTANCES_B,        vf17
+        .reg    HEIGHT,             vf17
+        .reg    M2,                 vf17
+        .reg    SIDE_23,            vf17
+        .reg    AC1,                vf18
+        .reg    BOUNDS_MIN,         vf18
+        .reg    BOX_SIZE,           vf18
+        .reg    M3,                 vf18
+        .reg    SIDE_01,            vf18
+        .reg    AC2,                vf19
+        .reg    BOUNDS_MAX,         vf19
+        .reg    INV_SCALE,          vf19
+        .reg    LIMITS,             vf19
+        .reg    SIDE_30,            vf19
+        .reg    AC3,                vf20
+        .reg    CORNER0,            vf20
+        .reg    CORNER1,            vf21
+        .reg    CORNER2,            vf22
+        .reg    CORNER3,            vf23
+        .reg    CORNER4,            vf24
+        .reg    CORNER5,            vf25
+        .reg    ROT0,               vf25
+        .reg    CORNER6,            vf26
+        .reg    ROT1,               vf26
+        .reg    CORNER7,            vf27
+        .reg    ROT2,               vf27
+        .reg    HALF_SIZE,          vf28
+        .reg    OFFSET,             vf29
+
+gVu0_code:
+        DMAend *
+        MPG 0, *
+
+VU0_Mat1MulMat2:
+gVu0_codeBegin:
+        mulax.xyzw ACC, B0, A0x                         nop
+        madday.xyzw ACC, B1, A0y                        nop
+        maddaz.xyzw ACC, B2, A0z                        nop
+        maddw.xyzw AB0, B3, A0w                         nop
+        mulax.xyzw ACC, B0, A1x                         nop
+        madday.xyzw ACC, B1, A1y                        nop
+        maddaz.xyzw ACC, B2, A1z                        nop
+        maddw.xyzw AB1, B3, A1w                         nop
+        mulax.xyzw ACC, B0, A2x                         nop
+        madday.xyzw ACC, B1, A2y                        nop
+        maddaz.xyzw ACC, B2, A2z                        nop
+        maddw.xyzw AB2, B3, A2w                         nop
+        mulax.xyzw ACC, B0, A3x                         nop
+        madday.xyzw ACC, B1, A3y                        nop
+        maddaz.xyzw[e] ACC, B2, A3z                     nop
+        maddw.xyzw AB3, B3, A3w                         nop
+
+VU0_Mat1MulMat4:
+        mulax.xyzw ACC, C0, A0x                         nop
+        madday.xyzw ACC, C1, A0y                        nop
+        maddaz.xyzw ACC, C2, A0z                        nop
+        maddw.xyzw AC0, C3, A0w                         nop
+        mulax.xyzw ACC, C0, A1x                         nop
+        madday.xyzw ACC, C1, A1y                        nop
+        maddaz.xyzw ACC, C2, A1z                        nop
+        maddw.xyzw AC1, C3, A1w                         nop
+        mulax.xyzw ACC, C0, A2x                         nop
+        madday.xyzw ACC, C1, A2y                        nop
+        maddaz.xyzw ACC, C2, A2z                        nop
+        maddw.xyzw AC2, C3, A2w                         nop
+        mulax.xyzw ACC, C0, A3x                         nop
+        madday.xyzw ACC, C1, A3y                        nop
+        maddaz.xyzw[e] ACC, C2, A3z                     nop
+        maddw.xyzw AC3, C3, A3w                         nop
+
+VU0_TransposeMat1InMat2AndMulVec:
+        addx.y T0, vf00, A1x                            mr32.w RESULT, vf00
+        addx.z T0, vf00, A2x                            mr32.z T3, A2
+        addy.z T1, vf00, A2y                            move.x T0, A0
+        addy.w T1, RESULT, A3y                          mr32.w T0, A3
+        addz.w T2, RESULT, A3z                          move.y T1, A1
+        addz.x T2, vf00, A0z                            mr32.x T1, A0
+        addw.x T3, vf00, A0w                            move.z T2, A2
+        addw.y T3, vf00, A1w                            mr32.y T2, A1
+        mulaw.xyzw ACC, T3, VECw                        move.w T3, A3
+        maddaz.xyzw ACC, T2, VECz                       nop
+        madday.xyzw[e] ACC, T1, VECy                    nop
+        maddx.xyzw RESULT, T0, VECx                     nop
+
+VU0_TransposeXYZMat1InMat2AndMulVec:
+        addx.y T0, vf00, A1x                            move.y T1, A1
+        addx.z T0, vf00, A2x                            mr32.x T1, A0
+        addy.z T1, vf00, A2y                            move.x T0, A0
+        addz.x T2, vf00, A0z                            move.w RESULT, VEC
+        nop                                             move.z T2, A2
+        nop                                             mr32.y T2, A1
+        mulax.xyz ACC, T0, VECx                         nop
+        madday.xyz ACC, T1, VECy                        nop
+        maddz.xyz RESULT, T2, VECz                      nop
+
+VU0_GetElevNormal:
+        sub.xyz VERTEX1, VERTEX1, VERTEX0               iaddiu vi02, vi00, MAC_ZERO_Y
+        sub.xyz VERTEX2, VERTEX2, VERTEX0               nop
+        sub.xz AT, AT, VERTEX0                          nop
+        opmula.xyz ACC, VERTEX1, VERTEX2                nop
+        opmsub.xyz NORMAL, VERTEX2, VERTEX1             nop
+        mulaz.x ACC, VERTEX2, ATz                       nop
+        msubz.x vf15, AT, VERTEX2z                      nop
+        mulaz.x ACC, AT, VERTEX1z                       nop
+        msubz.x vf16, VERTEX1, ATz                      fmand vi01, vi02
+        nop                                             div Q, vf00w, NORMALy
+        mulay.x ACC, vf15, VERTEX1y                     ibne vi01, vi00, verticalWall
+        maddy.x HEIGHT, vf16, VERTEX2y                  nop
+        adday.x[e] ACC, vf00, VERTEX0y                  waitq
+        maddq.x HEIGHT, HEIGHT, Q                       nop
+verticalWall:
+        nop[e]                                          mr32.x HEIGHT, VERTEX0
+        nop                                             nop
+
+vu0_IsPointOverTrackPoly:
+        sub.xz vf28, POINT, VERTEX0                     nop
+        sub.xz vf24, POINT, VERTEX1                     nop
+        sub.xz vf27, VERTEX1, VERTEX0                   nop
+        sub.xz vf22, VERTEX2, VERTEX1                   nop
+        sub.xz vf23, VERTEX3, VERTEX1                   nop
+        sub.xz vf25, VERTEX3, VERTEX2                   nop
+        sub.xz vf26, POINT, VERTEX2                     nop
+        sub.xz vf29, VERTEX0, VERTEX3                   nop
+        sub.xz vf30, POINT, VERTEX3                     nop
+        mulaz.x ACC, vf23, vf24z                        nop
+        msubz.x SIDE_13, vf24, vf23z                    nop
+        mulaz.x ACC, vf22, vf24z                        nop
+        msubz.x SIDE_12, vf24, vf22z                    nop
+        mulaz.x ACC, vf25, vf26z                        nop
+        msubz.x SIDE_23, vf26, vf25z                    nop
+        mulaz.x ACC, vf27, vf28z                        nop
+        msubz.x SIDE_01, vf28, vf27z                    nop
+        mulaz.x[e] ACC, vf29, vf30z                     nop
+        msubz.x SIDE_30, vf30, vf29z                    nop
+
+VU0_MatYPR:
+        addw.y vf08, vf00, vf00w                        move.y vf15, vf00
+        addz.x vf15, vf00, SINES_Az                     move.xz vf08, vf00
+        subx.z vf15, vf00, SINES_Ax                     mr32.w ROT0, vf00
+        mulaz.xyz ACC, SINES_A, SINES_Bz                mr32.w ROT2, vf00
+        maddy.xyz vf16, vf08, SINES_By                  mr32.w ROT1, vf00
+        mulay.xyz ACC, SINES_A, SINES_By                nop
+        msubz.xyz ROT2, vf08, SINES_Bz                  nop
+        mulax.xyz ACC, vf15, SINES_Cx                   nop
+        maddy.xyz ROT0, vf16, SINES_Cy                  nop
+        mulax.xyz[e] ACC, vf16, SINES_Cx                nop
+        msuby.xyz ROT1, vf15, SINES_Cy                  nop
+
+VU0_InvertNormalized:
+        sub.xyz vf09, vf00, M3                          move.xw INVERSE0, M0
+        addx.y INVERSE0, vf00, M1x                      move.yw INVERSE1, M1
+        addx.z INVERSE0, vf00, M2x                      move.zw INVERSE2, M2
+        addz.x INVERSE2, vf00, M0z                      mr32.x INVERSE1, M0
+        addy.z INVERSE1, vf00, M2y                      mr32.y INVERSE2, M1
+        mulax.xyz ACC, INVERSE0, vf09x                  move.w INVERSE3, vf00
+        madday.xyz[e] ACC, INVERSE1, vf09y              nop
+        maddz.xyz INVERSE3, INVERSE2, vf09z             nop
+
+VU0_InvertScaled:
+        mul.xyz INV_SCALE, INV_SCALE, INV_SCALE         nop
+        mulx.xyzw M0, M0, INV_SCALEx                    nop
+        muly.xyzw M1, M1, INV_SCALEy                    nop
+        mulz.xyzw M2, M2, INV_SCALEz                    nop
+        sub.xyz vf09, vf00, M3                          move.xw INVERSE0, M0
+        addx.y INVERSE0, vf00, M1x                      move.yw INVERSE1, M1
+        addx.z INVERSE0, vf00, M2x                      move.zw INVERSE2, M2
+        addz.x INVERSE2, vf00, M0z                      mr32.x INVERSE1, M0
+        addy.z INVERSE1, vf00, M2y                      mr32.y INVERSE2, M1
+        mulax.xyz ACC, INVERSE0, vf09x                  move.w INVERSE3, vf00
+        madday.xyz[e] ACC, INVERSE1, vf09y              nop
+        maddz.xyz INVERSE3, INVERSE2, vf09z             nop
+
+VU0_BoxFenceCollision:
+        mulax.xyzw ACC, FENCE_ROW0, FENCE_NORMALx       iaddiu vi02, vi00, MAC_SIGN_X
+        madday.xyzw ACC, FENCE_ROW1, FENCE_NORMALy      nop
+        maddz.xyzw vf31, FENCE_ROW2, FENCE_NORMALz      nop
+        mulax.xyzw ACC, BOX_COLUMN0, FENCE_NORMALx      nop
+        madday.xyzw ACC, BOX_COLUMN1, FENCE_NORMALy     nop
+        maddz.xyzw vf30, BOX_COLUMN2, FENCE_NORMALz     nop
+        abs.xyzw vf31, vf31                             nop
+        opmula.xyz ACC, FENCE_UP, BOX_AXIS0             nop
+        opmsub.xyz vf15, BOX_AXIS0, FENCE_UP            nop
+        abs.xyzw vf30, vf30                             nop
+        sub.z vf31, LIMITS, vf31                        nop
+        mulax.xyzw ACC, FENCE_ROW0, BOX_AXIS0x          nop
+        madday.xyzw ACC, FENCE_ROW1, BOX_AXIS0y         nop
+        maddz.xyzw vf29, FENCE_ROW2, BOX_AXIS0z         nop
+        add.xyz vf30, vf30, vf31                        nop
+        mulax.xyzw ACC, BOX_COLUMN0, BOX_AXIS0x         nop
+        madday.xyzw ACC, BOX_COLUMN1, BOX_AXIS0y        nop
+        maddz.xyzw vf28, BOX_COLUMN2, BOX_AXIS0z        nop
+        adday.x ACC, vf30, vf30y                        nop
+        maddz.x vf30, LIMITS, vf30z                     nop
+        abs.xyzw vf29, vf29                             nop
+        opmula.xyz ACC, FENCE_UP, BOX_AXIS1             nop
+        opmsub.xyz vf16, BOX_AXIS1, FENCE_UP            nop
+        abs.xyzw vf28, vf28                             fmand vi01, vi02
+        sub.z vf29, LIMITS, vf29                        ibne vi01, vi00, noCollision
+        mulax.xyzw ACC, FENCE_ROW0, BOX_AXIS1x          nop
+        madday.xyzw ACC, FENCE_ROW1, BOX_AXIS1y         nop
+        maddz.xyzw vf31, FENCE_ROW2, BOX_AXIS1z         nop
+        add.xyz vf28, vf28, vf29                        nop
+        mulax.xyzw ACC, BOX_COLUMN0, BOX_AXIS1x         nop
+        madday.xyzw ACC, BOX_COLUMN1, BOX_AXIS1y        nop
+        maddz.xyzw vf30, BOX_COLUMN2, BOX_AXIS1z        nop
+        adday.x ACC, vf28, vf28y                        nop
+        maddz.x vf28, LIMITS, vf28z                     nop
+        abs.xyzw vf31, vf31                             nop
+        opmula.xyz ACC, FENCE_UP, BOX_AXIS2             nop
+        opmsub.xyz vf17, BOX_AXIS2, FENCE_UP            nop
+        abs.xyzw vf30, vf30                             fmand vi01, vi02
+        sub.z vf31, LIMITS, vf31                        ibne vi01, vi00, noCollision
+        mulax.xyzw ACC, FENCE_ROW0, BOX_AXIS2x          nop
+        madday.xyzw ACC, FENCE_ROW1, BOX_AXIS2y         nop
+        maddz.xyzw vf29, FENCE_ROW2, BOX_AXIS2z         nop
+        add.xyz vf30, vf30, vf31                        nop
+        mulax.xyzw ACC, BOX_COLUMN0, BOX_AXIS2x         nop
+        madday.xyzw ACC, BOX_COLUMN1, BOX_AXIS2y        nop
+        maddz.xyzw vf28, BOX_COLUMN2, BOX_AXIS2z        nop
+        adday.x ACC, vf30, vf30y                        nop
+        maddz.x vf30, LIMITS, vf30z                     nop
+        abs.xyzw vf29, vf29                             nop
+        opmula.xyz ACC, FENCE_ALONG, BOX_AXIS0          nop
+        opmsub.xyz vf18, BOX_AXIS0, FENCE_ALONG         nop
+        abs.xyzw vf28, vf28                             fmand vi01, vi02
+        sub.z vf29, LIMITS, vf29                        ibne vi01, vi00, noCollision
+        mulax.xyzw ACC, FENCE_ROW0, vf15x               nop
+        madday.xyzw ACC, FENCE_ROW1, vf15y              nop
+        maddz.xyzw vf31, FENCE_ROW2, vf15z              nop
+        add.xyz vf28, vf28, vf29                        nop
+        mulax.xyzw ACC, BOX_COLUMN0, vf15x              nop
+        madday.xyzw ACC, BOX_COLUMN1, vf15y             nop
+        maddz.xyzw vf30, BOX_COLUMN2, vf15z             nop
+        adday.x ACC, vf28, vf28y                        nop
+        maddz.x vf28, LIMITS, vf28z                     nop
+        abs.xyzw vf31, vf31                             nop
+        opmula.xyz ACC, FENCE_ALONG, BOX_AXIS1          nop
+        opmsub.xyz vf15, BOX_AXIS1, FENCE_ALONG         nop
+        abs.xyzw vf30, vf30                             fmand vi01, vi02
+        sub.z vf31, LIMITS, vf31                        ibne vi01, vi00, noCollision
+        mulax.xyzw ACC, FENCE_ROW0, vf16x               nop
+        madday.xyzw ACC, FENCE_ROW1, vf16y              nop
+        maddz.xyzw vf29, FENCE_ROW2, vf16z              nop
+        add.xyz vf30, vf30, vf31                        nop
+        mulax.xyzw ACC, BOX_COLUMN0, vf16x              nop
+        madday.xyzw ACC, BOX_COLUMN1, vf16y             nop
+        maddz.xyzw vf28, BOX_COLUMN2, vf16z             nop
+        adday.x ACC, vf30, vf30y                        nop
+        maddz.x vf30, LIMITS, vf30z                     nop
+        abs.xyzw vf29, vf29                             nop
+        opmula.xyz ACC, FENCE_ALONG, BOX_AXIS2          nop
+        opmsub.xyz vf16, BOX_AXIS2, FENCE_ALONG         nop
+        abs.xyzw vf28, vf28                             fmand vi01, vi02
+        sub.z vf29, LIMITS, vf29                        ibne vi01, vi00, noCollision
+        mulax.xyzw ACC, FENCE_ROW0, vf17x               nop
+        madday.xyzw ACC, FENCE_ROW1, vf17y              nop
+        maddz.xyzw vf31, FENCE_ROW2, vf17z              nop
+        add.xyz vf28, vf28, vf29                        nop
+        mulax.xyzw ACC, BOX_COLUMN0, vf17x              nop
+        madday.xyzw ACC, BOX_COLUMN1, vf17y             nop
+        maddz.xyzw vf30, BOX_COLUMN2, vf17z             nop
+        adday.x ACC, vf28, vf28y                        nop
+        maddz.x vf28, LIMITS, vf28z                     nop
+        abs.xyzw vf31, vf31                             nop
+        abs.xyzw vf30, vf30                             nop
+        nop                                             nop
+        sub.z vf31, LIMITS, vf31                        fmand vi01, vi02
+        mulax.xyzw ACC, FENCE_ROW0, vf18x               ibne vi01, vi00, noCollision
+        madday.xyzw ACC, FENCE_ROW1, vf18y              nop
+        maddz.xyzw vf29, FENCE_ROW2, vf18z              nop
+        add.xyz vf30, vf30, vf31                        nop
+        mulax.xyzw ACC, BOX_COLUMN0, vf18x              nop
+        madday.xyzw ACC, BOX_COLUMN1, vf18y             nop
+        maddz.xyzw vf28, BOX_COLUMN2, vf18z             nop
+        adday.x ACC, vf30, vf30y                        nop
+        maddz.x vf30, LIMITS, vf30z                     nop
+        abs.xyzw vf29, vf29                             nop
+        abs.xyzw vf28, vf28                             nop
+        nop                                             nop
+        sub.z vf29, LIMITS, vf29                        fmand vi01, vi02
+        mulax.xyzw ACC, FENCE_ROW0, vf15x               ibne vi01, vi00, noCollision
+        madday.xyzw ACC, FENCE_ROW1, vf15y              nop
+        maddz.xyzw vf31, FENCE_ROW2, vf15z              nop
+        add.xyz vf28, vf28, vf29                        nop
+        mulax.xyzw ACC, BOX_COLUMN0, vf15x              nop
+        madday.xyzw ACC, BOX_COLUMN1, vf15y             nop
+        maddz.xyzw vf30, BOX_COLUMN2, vf15z             nop
+        adday.x ACC, vf28, vf28y                        nop
+        maddz.x vf28, LIMITS, vf28z                     nop
+        abs.xyzw vf31, vf31                             nop
+        abs.xyzw vf30, vf30                             nop
+        nop                                             nop
+        sub.z vf31, LIMITS, vf31                        fmand vi01, vi02
+        mulax.xyzw ACC, FENCE_ROW0, vf16x               ibne vi01, vi00, noCollision
+        madday.xyzw ACC, FENCE_ROW1, vf16y              nop
+        maddz.xyzw vf29, FENCE_ROW2, vf16z              nop
+        add.xyz vf30, vf30, vf31                        nop
+        mulax.xyzw ACC, BOX_COLUMN0, vf16x              nop
+        madday.xyzw ACC, BOX_COLUMN1, vf16y             nop
+        maddz.xyzw vf28, BOX_COLUMN2, vf16z             nop
+        adday.x ACC, vf30, vf30y                        nop
+        maddz.x vf30, LIMITS, vf30z                     nop
+        abs.xyzw vf29, vf29                             nop
+        abs.xyzw vf28, vf28                             nop
+        nop                                             nop
+        sub.z vf29, LIMITS, vf29                        fmand vi01, vi02
+        add.xyz vf28, vf28, vf29                        ibne vi01, vi00, noCollision
+        adday.x ACC, vf28, vf28y                        nop
+        maddz.x vf28, LIMITS, vf28z                     nop
+        nop                                             nop
+        nop                                             nop
+        nop                                             nop
+        nop                                             fmand vi01, vi02
+        nop                                             ibne vi01, vi00, noCollision
+        nop                                             nop
+collision:
+        nop[e]                                          iaddiu vi01, vi00, 1
+        nop                                             nop
+noCollision:
+        nop[e]                                          iaddiu vi01, vi00, 0
+        nop                                             nop
+
+VU0_Build8Corners:
+        sub.xyz CORNER7, OFFSET, HALF_SIZE              nop
+        add.xyz CORNER0, OFFSET, HALF_SIZE              nop
+        add.xy CORNER1, OFFSET, HALF_SIZE               nop
+        add.xz CORNER2, OFFSET, HALF_SIZE               nop
+        add.x CORNER3, OFFSET, HALF_SIZE                move.z CORNER1, CORNER7
+        add.yz CORNER4, OFFSET, HALF_SIZE               move.y CORNER2, CORNER7
+        add.y CORNER5, OFFSET, HALF_SIZE                move.yz CORNER3, CORNER7
+        add.z CORNER6, OFFSET, HALF_SIZE                move.x CORNER4, CORNER7
+        mulax.xyzw ACC, M_BOX0, CORNER0x                move.xz CORNER5, CORNER7
+        madday.xyzw ACC, M_BOX1, CORNER0y               move.xy CORNER6, CORNER7
+        maddaz.xyzw ACC, M_BOX2, CORNER0z               nop
+        maddw.xyzw CORNER0, M_BOX3, vf00w               nop
+        mulax.xyzw ACC, M_BOX0, CORNER1x                nop
+        madday.xyzw ACC, M_BOX1, CORNER1y               nop
+        maddaz.xyzw ACC, M_BOX2, CORNER1z               nop
+        maddw.xyzw CORNER1, M_BOX3, vf00w               nop
+        mulax.xyzw ACC, M_BOX0, CORNER2x                nop
+        madday.xyzw ACC, M_BOX1, CORNER2y               nop
+        maddaz.xyzw ACC, M_BOX2, CORNER2z               nop
+        mini.xyz BOUNDS_MIN, CORNER0, CORNER1           nop
+        max.xyz BOUNDS_MAX, CORNER0, CORNER1            nop
+        maddw.xyzw CORNER2, M_BOX3, vf00w               nop
+        mulax.xyzw ACC, M_BOX0, CORNER3x                nop
+        madday.xyzw ACC, M_BOX1, CORNER3y               nop
+        maddaz.xyzw ACC, M_BOX2, CORNER3z               nop
+        mini.xyz BOUNDS_MIN, BOUNDS_MIN, CORNER2        nop
+        max.xyz BOUNDS_MAX, BOUNDS_MAX, CORNER2         nop
+        maddw.xyzw CORNER3, M_BOX3, vf00w               nop
+        mulax.xyzw ACC, M_BOX0, CORNER4x                nop
+        madday.xyzw ACC, M_BOX1, CORNER4y               nop
+        maddaz.xyzw ACC, M_BOX2, CORNER4z               nop
+        mini.xyz BOUNDS_MIN, BOUNDS_MIN, CORNER3        nop
+        max.xyz BOUNDS_MAX, BOUNDS_MAX, CORNER3         nop
+        maddw.xyzw CORNER4, M_BOX3, vf00w               nop
+        mulax.xyzw ACC, M_BOX0, CORNER5x                nop
+        madday.xyzw ACC, M_BOX1, CORNER5y               nop
+        maddaz.xyzw ACC, M_BOX2, CORNER5z               nop
+        mini.xyz BOUNDS_MIN, BOUNDS_MIN, CORNER4        nop
+        max.xyz BOUNDS_MAX, BOUNDS_MAX, CORNER4         nop
+        maddw.xyzw CORNER5, M_BOX3, vf00w               nop
+        mulax.xyzw ACC, M_BOX0, CORNER6x                nop
+        madday.xyzw ACC, M_BOX1, CORNER6y               nop
+        maddaz.xyzw ACC, M_BOX2, CORNER6z               nop
+        mini.xyz BOUNDS_MIN, BOUNDS_MIN, CORNER5        nop
+        max.xyz BOUNDS_MAX, BOUNDS_MAX, CORNER5         nop
+        maddw.xyzw CORNER6, M_BOX3, vf00w               nop
+        mulax.xyzw ACC, M_BOX0, CORNER7x                nop
+        madday.xyzw ACC, M_BOX1, CORNER7y               nop
+        maddaz.xyzw ACC, M_BOX2, CORNER7z               nop
+        mini.xyz BOUNDS_MIN, BOUNDS_MIN, CORNER6        nop
+        max.xyz BOUNDS_MAX, BOUNDS_MAX, CORNER6         nop
+        maddw.xyzw CORNER7, M_BOX3, vf00w               nop
+        mini.xyz BOUNDS_MIN, BOUNDS_MIN, CORNER7        nop
+        max.xyz[e] BOUNDS_MAX, BOUNDS_MAX, CORNER7      nop
+        nop                                             nop
+
+VU0_ComputeFencePenetration:
+        sub.xyz vf11, CORNER1, FENCE_CENTER             nop
+        sub.xyz vf13, CORNER3, FENCE_CENTER             nop
+        sub.xyz vf10, CORNER0, FENCE_CENTER             nop
+        sub.xyz vf12, CORNER2, FENCE_CENTER             nop
+        mul.xyz vf11, vf11, FENCE_NORMAL                nop
+        mul.xyz vf13, vf13, FENCE_NORMAL                nop
+        mul.xyz vf10, vf10, FENCE_NORMAL                nop
+        mul.xyz vf12, vf12, FENCE_NORMAL                nop
+        addx.z vf16, vf11, vf11x                        nop
+        addz.x vf16, vf13, vf13z                        nop
+        addz.x DISTANCES_A, vf10, vf10z                 nop
+        addx.z DISTANCES_A, vf12, vf12x                 nop
+        sub.xyz vf11, CORNER5, FENCE_CENTER             mr32.y DISTANCES_A, vf16
+        sub.xyz vf13, CORNER7, FENCE_CENTER             mr32.w DISTANCES_A, vf16
+        sub.xyz vf10, CORNER4, FENCE_CENTER             nop
+        sub.xyz vf12, CORNER6, FENCE_CENTER             nop
+        mul.xyz vf11, vf11, FENCE_NORMAL                nop
+        mul.xyz vf13, vf13, FENCE_NORMAL                nop
+        mul.xyz vf10, vf10, FENCE_NORMAL                nop
+        mul.xyz vf12, vf12, FENCE_NORMAL                nop
+        addx.z vf18, vf11, vf11x                        nop
+        addz.x vf18, vf13, vf13z                        nop
+        addz.x DISTANCES_B, vf10, vf10z                 nop
+        addx.z DISTANCES_B, vf12, vf12x                 nop
+        nop[e]                                          mr32.y DISTANCES_B, vf18
+        nop                                             mr32.w DISTANCES_B, vf18
+
+VU0_ScaleB2WandTranspose:
+        mulx.xyz BOX_AXIS0, BOX_AXIS0, BOX_SIZEx        nop
+        muly.xyz BOX_AXIS1, BOX_AXIS1, BOX_SIZEy        nop
+        mulz.xyz BOX_AXIS2, BOX_AXIS2, BOX_SIZEz        nop
+        nop                                             move.xw BOX_COLUMN0, BOX_AXIS0
+        addx.y BOX_COLUMN0, vf00, BOX_AXIS1x            move.yw BOX_COLUMN1, BOX_AXIS1
+        addx.z BOX_COLUMN0, vf00, BOX_AXIS2x            move.zw BOX_COLUMN2, BOX_AXIS2
+        addz.x BOX_COLUMN2, vf00, BOX_AXIS0z            mr32.x BOX_COLUMN1, BOX_AXIS0
+        addy.z BOX_COLUMN1, vf00, BOX_AXIS2y            mr32.y BOX_COLUMN2, BOX_AXIS1
+gVu0_codeEnd:
+        .EndMPG
+        .EndDmaData

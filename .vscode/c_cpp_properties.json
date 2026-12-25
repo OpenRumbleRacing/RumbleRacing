@@ -1,0 +1,16 @@
+{
+    "version": 4,
+    "configurations": [
+        {
+            "name": "PS2",
+            "includePath": ["${workspaceFolder}/include"],
+            "browse": {
+                "path": ["${workspaceFolder}/include", "${workspaceFolder}/src"],
+                "limitSymbolsToIncludedHeaders": true
+            },
+            "compilerPath": "",
+            "intelliSenseMode": "linux-clang-x86",
+            "cStandard": "gnu99"
+        }
+    ]
+}
