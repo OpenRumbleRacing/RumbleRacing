@@ -130,6 +130,10 @@ STATIC s32 UAudioDMA_SendDataWork(s32 command, s32 data, s32 size, s32 inInterru
     if (!gAudDMAEnabled) {
         return 1;
     }
+#ifdef VERSION_RELEASE
+    while (gAudDMACnt == AUDIO_PACKETS) {
+    }
+#endif
     if (gAudDMACnt == AUDIO_PACKETS) {
         return 1;
     }

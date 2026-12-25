@@ -97,7 +97,7 @@ class Func:
         self.bag = collections.Counter(self.shape)
 
 
-def split(prog):
+def split(prog, known=()):
     """The functions of an image without a map, in order.
 
     One ends at the first `jr $ra` that no branch jumps past.  A branch over the next function
@@ -107,8 +107,10 @@ def split(prog):
     def ended(t):                               # the code before t is over: padding, a return or a jump
         return not prog.word(t - 4) or prog.word(t - 8) >> 26 == 2 or prog.word(t - 8) == 0x03E00008
 
-    # One lone word may be data that looks like a call.
-    starts = {t for t, n in prog.callers.items() if n > 1 or t - 8 < a or ended(t)}
+    # A lone word behind the code may be data that looks like a call.
+    code_end = max(t for t, n in prog.callers.items() if n > 1 and a <= t < end and ended(t))
+    early = {(w & 0x3FFFFFF) << 2 for w in map(prog.word, range(a, code_end, 4)) if w >> 26 == 3}
+    starts = {t for t in prog.callers if t in early or t - 8 < a or ended(t)} | set(known)
     for t, _ in references(prog, a, [prog.word(b) for b in range(a, end, 4)]).values():
         if a < t < end and t % 8 == 0:              # a function whose address is taken
             back = next((c for c in range(t - 4, max(t - 20, a), -4) if prog.word(c)), t - 4)
@@ -241,19 +243,19 @@ def main():
     pelf, pmap, _ = versions.paths(versions.VERSIONS['proto'])
     P, X, Q = Program(Elf32(pelf)), Xmap(pmap), Program(Elf32(versions.ELF))
     old = [Func(P, a, z, n, f) for a, (z, n, f) in sorted(X.functions().items())]
-    new = split(Q)
-    iold, inew = {f.start: i for i, f in enumerate(old)}, {f.start: i for i, f in enumerate(new)}
     fixed, extra, path = {}, {}, os.path.join(os.path.dirname(versions.SYMBOLS), 'fixed.txt')
-    if os.path.exists(path):
-        named, inew = {(f.name, f.file): i for i, f in enumerate(old)}, {f.start: j for j, f in enumerate(new)}
-        for m in re.finditer(r'^\s*(\w+)\s+(\S+)\s+\((.+?)\)', open(path).read(), re.M):
-            j = inew.get(int(m[1], 16))
-            if j is None:
-                sys.exit('%s: no function starts at %s' % (path, m[1]))
-            if (m[2], m[3]) in named:
-                fixed[named[m[2], m[3]]] = j
-            else:
-                extra[j] = m[2], m[3]           # only in this version
+    lines = re.findall(r'^\s*(\w+)\s+(\S+)\s+\((.+?)\)', open(path).read(), re.M) if os.path.exists(path) else []
+    new = split(Q, [int(m[0], 16) for m in lines])
+    iold, inew = {f.start: i for i, f in enumerate(old)}, {f.start: i for i, f in enumerate(new)}
+    named, starts = {(f.name, f.file): i for i, f in enumerate(old)}, {f.start: j for j, f in enumerate(new)}
+    for at, name, file in lines:
+        j = starts.get(int(at, 16))
+        if j is None:
+            sys.exit('%s: no function starts at %s' % (path, at))
+        if (name, file) in named:
+            fixed[named[name, file]] = j
+        else:
+            extra[j] = name, file               # only in this version
     got = pair(old, new, fixed)
 
     # Calls: pairs must call pairs.  Equal code counts three times as much as changed code.

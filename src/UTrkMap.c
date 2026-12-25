@@ -200,7 +200,11 @@ static inline void TM_SetTriangleColors(Vec4 *c)
     c[2].w = 0.0f;
 }
 
-#define TM_START_SIZE (6.0e-5f * TM_spCurrentTrackMapMgr_g->size3)
+#ifdef VERSION_RELEASE
+#define TM_START_LENGTH 0.04f
+#else
+#define TM_START_LENGTH (2.0f * (6.0e-5f * TM_spCurrentTrackMapMgr_g->size3))
+#endif
 STATIC void TM_vBuildStartEndLineData(TM_Viewport *vp)
 {
     Vec4 p;
@@ -220,40 +224,40 @@ STATIC void TM_vBuildStartEndLineData(TM_Viewport *vp)
         CopyQuad(&v[0], &p);
         CopyQuad(&v[1], &p);
         CopyQuad(&v[2], &p);
-        v[1].x += dx * (2.0f * TM_START_SIZE);
-        v[1].y += dy * (2.0f * TM_START_SIZE);
-        v[2].x += dy * (2.0f * TM_START_SIZE);
-        v[2].y -= dx * (2.0f * TM_START_SIZE);
+        v[1].x += dx * TM_START_LENGTH;
+        v[1].y += dy * TM_START_LENGTH;
+        v[2].x += dy * TM_START_LENGTH;
+        v[2].y -= dx * TM_START_LENGTH;
         TM_SetTriangleColors(c);
         v += 3;
         c += 3;
         CopyQuad(&v[0], &p);
         CopyQuad(&v[1], &p);
         CopyQuad(&v[2], &p);
-        v[1].x -= dx * (2.0f * TM_START_SIZE);
-        v[1].y -= dy * (2.0f * TM_START_SIZE);
-        v[2].x += dy * (2.0f * TM_START_SIZE);
-        v[2].y -= dx * (2.0f * TM_START_SIZE);
+        v[1].x -= dx * TM_START_LENGTH;
+        v[1].y -= dy * TM_START_LENGTH;
+        v[2].x += dy * TM_START_LENGTH;
+        v[2].y -= dx * TM_START_LENGTH;
         TM_SetTriangleColors(c);
         v += 3;
         c += 3;
         CopyQuad(&v[0], &p);
         CopyQuad(&v[1], &p);
         CopyQuad(&v[2], &p);
-        v[1].x += dx * (2.0f * TM_START_SIZE);
-        v[1].y += dy * (2.0f * TM_START_SIZE);
-        v[2].x -= dy * (2.0f * TM_START_SIZE);
-        v[2].y += dx * (2.0f * TM_START_SIZE);
+        v[1].x += dx * TM_START_LENGTH;
+        v[1].y += dy * TM_START_LENGTH;
+        v[2].x -= dy * TM_START_LENGTH;
+        v[2].y += dx * TM_START_LENGTH;
         TM_SetTriangleColors(c);
         v += 3;
         c += 3;
         CopyQuad(&v[0], &p);
         CopyQuad(&v[1], &p);
         CopyQuad(&v[2], &p);
-        v[1].x -= dx * (2.0f * TM_START_SIZE);
-        v[1].y -= dy * (2.0f * TM_START_SIZE);
-        v[2].x -= dy * (2.0f * TM_START_SIZE);
-        v[2].y += dx * (2.0f * TM_START_SIZE);
+        v[1].x -= dx * TM_START_LENGTH;
+        v[1].y -= dy * TM_START_LENGTH;
+        v[2].x -= dy * TM_START_LENGTH;
+        v[2].y += dx * TM_START_LENGTH;
         TM_SetTriangleColors(c);
         p.x += 0.003f;
         p.y += 0.003f;

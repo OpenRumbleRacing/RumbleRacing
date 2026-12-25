@@ -10,6 +10,10 @@
 #include "lllist.h"
 #include "dsregs.h"
 
+#ifdef VERSION_RELEASE
+extern u32 gCpuLoadMonitoring[20];
+#endif
+
 s32  OL_eTestElementBoundingSphereWithViewingFrustumRatio(OL_Element *element, Camera *camera, f32 *depth,
                                                           u8 frustum, f32 ratio);
 
@@ -177,6 +181,12 @@ void TK_vSetTrackVisibilityClipping(TK_TrackVisibility *vis, Camera *camera, OL_
     f32 depth;
     s32 clip;
     s32 flags;
+#ifdef VERSION_RELEASE
+    f32 load;
+    u32 cpuLoad;
+    f32 overload;
+    f32 farLimit;
+#endif
 
     root = track->elements;
     maxDepth = 0.0f;
@@ -217,6 +227,48 @@ void TK_vSetTrackVisibilityClipping(TK_TrackVisibility *vis, Camera *camera, OL_
             }
         }
     }
+#ifdef VERSION_RELEASE
+    load = gTimingOfDMAtoVIF1.load;
+    cpuLoad = gCpuLoadMonitoring[0x13];
+    if (cpuLoad > 90) {
+        if (cpuLoad > 100) {
+            cpuLoad = 100;
+        }
+        overload = 0.05f * (f32)(cpuLoad - 90);
+        if (overload > load) {
+            load = overload;
+        }
+    }
+    if (load > 0.0f) {
+        limit = maxDepth - load * (maxDepth - sumDepth / numVisible);
+        if (load < 0.25f) {
+            farLimit = maxDepth;
+        } else {
+            load -= 0.25f;
+            if (load > 0.75f) {
+                load = 0.75f;
+            }
+            load *= 1.3333334f;
+            farLimit = maxDepth * (1.0f - load) + limit * load;
+        }
+        if (farLimit < 50.0f) {
+            farLimit = 50.0f;
+        }
+        if (limit < 40.0f) {
+            limit = 40.0f;
+        }
+        for (i = 0; i < vis->count; i++) {
+            flags = vis->entries[i].flags;
+            if (flags & TK_IN_VIEW) {
+                if (vis->entries[i].depth > farLimit) {
+                    vis->entries[i].flags = flags & ~(TK_IN_VIEW | TK_CLIPPED);
+                } else if (vis->entries[i].depth > limit) {
+                    vis->entries[i].flags = flags | TK_TOO_FAR;
+                }
+            }
+        }
+    }
+#else
     if (gTimingOfDMAtoVIF1.load > 0.0f) {
         limit = maxDepth - gTimingOfDMAtoVIF1.load * (maxDepth - sumDepth / numVisible);
         if (limit < 40.0f) {
@@ -231,6 +283,7 @@ void TK_vSetTrackVisibilityClipping(TK_TrackVisibility *vis, Camera *camera, OL_
             }
         }
     }
+#endif
 }
 
 void TK_vAddVisibleTrackToDisplayList(TK_TrackVisibility *vis, Camera *camera, OL_Object *track)
@@ -257,22 +310,28 @@ void TK_vAddVisibleTrackToDisplayList(TK_TrackVisibility *vis, Camera *camera, O
     Camera_SetupTransformation(camera, NULL);
     TK_vBuildStateBatches(batches, camera);
     for (i = 0; i < vis->count; i++) {
+#ifndef VERSION_RELEASE
         if (vis->entries[i].flags & TK_SELECTED) {
             CO_vIncrementCommandDataOBJCNT(0, 2);
         }
+#endif
         if (vis->entries[i].flags & TK_IN_VIEW) {
             if (vis->entries[i].flags & TK_CLIPPED) {
                 drawBatch = batches[TK_BATCH_DRAW_CLIP];
                 layerBatch = batches[TK_BATCH_DRAW_LAYER_CLIP];
                 envMapBatch = batches[TK_BATCH_ENV_MAP_CLIP];
                 DS_SetNoClip(0);
+#ifndef VERSION_RELEASE
                 CO_vIncrementCommandDataOBJCNT(0, 1);
+#endif
             } else {
                 drawBatch = batches[TK_BATCH_DRAW];
                 layerBatch = batches[TK_BATCH_DRAW_LAYER];
                 envMapBatch = batches[TK_BATCH_ENV_MAP];
                 DS_SetNoClip(1);
+#ifndef VERSION_RELEASE
                 CO_vIncrementCommandDataOBJCNT(0, 0);
+#endif
             }
             DS_ClearChanges();
             section = root->sons[i];
@@ -296,7 +355,9 @@ void TK_vAddVisibleTrackToDisplayList(TK_TrackVisibility *vis, Camera *camera, O
                 if (group->header->dataWords) {
                     DL_vAddDataToDisplayList(group->data, group->header->dataWords >> 2);
                 }
+#ifndef VERSION_RELEASE
                 OL_vUpdateCounters(group);
+#endif
                 numSons = group->header->numSons;
                 if (numSons) {
                     son = group->sons[0];
@@ -318,7 +379,9 @@ void TK_vAddVisibleTrackToDisplayList(TK_TrackVisibility *vis, Camera *camera, O
                         if (son->header->dataWords) {
                             DL_vAddDataToDisplayList(son->data, son->header->dataWords >> 2);
                         }
+#ifndef VERSION_RELEASE
                         OL_vUpdateCounters(son);
+#endif
                         son = son->next;
                     }
                 }

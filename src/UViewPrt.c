@@ -17,11 +17,17 @@ VM_ViewportMgr *VM_gspCurrentViewportMgr;
 #include "vu0extra.h"
 #include "usimpleshad.h"
 #include "utrkvis.h"
+#ifdef VERSION_RELEASE
+#include "lllist.h"
+#endif
 
 #define VM_MAX_OBJECTS 300
 
 extern u8    gSkipSecondViewPort;
 extern u8    gDrawingMirror[2];
+#ifdef VERSION_RELEASE
+extern u32   gCpuLoadMonitoring[20];
+#endif
 extern char  gMissionName[0x40];
 extern char (*gSpecialInfoBuffer)[80];
 extern s32   gSpecialInfoBufferLineNumber;
@@ -140,8 +146,13 @@ void VM_vAddAllActorsToAllViewportsRenderList(Actor *actor)
                 first = lists[index];
                 lists[index] = actor;
                 actor->nextCollider = first;
+#ifndef VERSION_RELEASE
                 section = actor->terrain->section;
+#endif
             }
+#ifdef VERSION_RELEASE
+            section = actor->terrain->section;
+#endif
             for (vp = viewports, n = count; n > 0; n--, vp++) {
                 u8 flags = vp->visibility.entries[section].flags;
 
@@ -154,14 +165,18 @@ void VM_vAddAllActorsToAllViewportsRenderList(Actor *actor)
                         }
                     }
                 }
+#ifdef VERSION_RELEASE
+                if (((flags & TK_IN_VIEW) && !(flags & TK_TOO_FAR)) || (actor->flags & ACTOR_FLAG_ALWAYS_DRAWN)) {
+#else
                 if ((flags & TK_IN_VIEW) || (actor->flags & ACTOR_FLAG_ALWAYS_DRAWN)) {
+#endif
                     vp->actors[vp->numActors] = actor;
                     vp->numActors++;
                 }
             }
             if (nearest < 1600.0f) {
                 if (!(actor->flags & ACTOR_FLAG_SOUND)) {
-                    actor->soundID = (s8)UAudio_AddTravelSound(actor->travelSound, &actor->position, 1.0f, 1.0f);
+                    actor->soundID = (s8)UAudio_AddTravelSound((u16)actor->travelSound, &actor->position, 1.0f, 1.0f);
                     if (actor->soundID >= 0) {
                         actor->flags |= ACTOR_FLAG_SOUND;
                     }
@@ -254,11 +269,41 @@ void VM_vSetCurrentViewportAssociatedCamera(Camera *camera)
 {
     s32 i;
     VM_Viewport *vp;
+#ifdef VERSION_RELEASE
+    u32 load;
+    f32 scale;
+#endif
     f32 distance;
+#ifdef VERSION_RELEASE
+    f32 dmaLoad;
+    f32 limit;
+#endif
 
     VM_gspCurrentViewportMgr->spCurrent->camera = camera;
     vp = VM_gspCurrentViewportMgr->spCurrent;
     distance = 0.015f * vp->camera->distance;
+#ifdef VERSION_RELEASE
+    load = gCpuLoadMonitoring[0x13];
+    if (load > 75) {
+        if (load > 100) {
+            load = 100;
+        }
+        scale = 1.0f - 0.024f * (f32)(load - 75);
+    } else {
+        scale = 1.0f;
+    }
+    dmaLoad = gTimingOfDMAtoVIF1.load;
+    if (dmaLoad > 0.0f) {
+        if (dmaLoad > 1.0f) {
+            dmaLoad = 1.0f;
+        }
+        limit = 1.0f - 0.6f * dmaLoad;
+        if (limit < scale) {
+            scale = limit;
+        }
+    }
+    distance *= scale;
+#endif
     vp->lodDistances[0] = distance;
     vp->invLodDistance = 1.0f / distance;
     for (i = 1; i < 3; i++) {
@@ -280,15 +325,18 @@ void VM_vComputeAllViewportsTrackVisibility(void)
 {
     s32 i;
     VM_Viewport *vp;
-    s32 n;
     TK_VisEntry *entry;
     s32 j;
     u8 *visible;
+#ifndef VERSION_RELEASE
+    s32 n;
     char lines[5][80];
+#endif
 
     for (i = 0; i < VM_gspCurrentViewportMgr->numUsed; i++) {
         vp = &VM_gspCurrentViewportMgr->viewports[i];
         Camera_SetupTransformation(vp->camera, NULL);
+#ifndef VERSION_RELEASE
         if (!vp->camera->terrain) {
             n = 0;
             sprintf(lines[n++], "No polyinfo in the camera\n");
@@ -299,6 +347,7 @@ void VM_vComputeAllViewportsTrackVisibility(void)
             gSpecialInfoBufferLineNumber = n;
             ExceptionAlert();
         }
+#endif
         TK_vClearTrackVisibility(&vp->visibility);
         visible = TrkInfo_GetVisibilityTable(vp->camera->terrain->section);
         entry = vp->visibility.entries;

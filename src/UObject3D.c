@@ -180,6 +180,9 @@ void Object3D_vSetFragmentsDisplayStatesAndDisplayListPosition(Camera *camera, V
     DS_gspCurrentDisplayState->changed |= DS_CHANGED_PRMODECONT;
     DS_SetVuProgram(VU_EXPLOSION_FACES);
     DS_SetNoClip(0);
+#ifdef VERSION_RELEASE
+    DS_SetAlpha(ALPHA_BLEND);
+#endif
     DS_gspCurrentDisplayState->changed |= DS_RESTART_PROGRAM;
     DS_vAddChangingStates();
     DS_FlushStates();
@@ -391,18 +394,26 @@ void Object3D_DownloadData(Resource *res)
             if (gDiscardComingCarData)
             {
             refuse:
+#ifndef VERSION_RELEASE
                 if (TG_spGetTextureGroup(gFEndVRAMLoc + 2))
                 {
                     TG_vFreeTextureGroupID(gFEndVRAMLoc + 2);
                 }
+#endif
                 Circular_MemFreeFunc(res);
                 return;
             }
+#ifdef VERSION_RELEASE
+            if (FE_AcceptCarObject() < 0)
+#else
             if (!FE_AcceptCarObject())
+#endif
             {
                 goto refuse;
             }
+#ifndef VERSION_RELEASE
             TG_vSetTextureGroupIDOffset(CAR_TEXTURE_GROUP, gFEndVRAMLoc);
+#endif
             data = res->data;
             id = res->key2;
             size = res->size;
@@ -604,7 +615,9 @@ s32 Object3D_boAddObjectToDisplayList(Object3D *object, Camera *camera, Mat44 *m
     s32 noClip;
     f32 radius;
 
+#ifndef VERSION_RELEASE
     CO_vIncrementCommandDataOBJCNT(2, 2);
+#endif
     element = object->lods[0];
     env = &gDefaultLightEnv;
     DS_ClearChanges();
@@ -667,6 +680,7 @@ s32 Object3D_boAddObjectToDisplayList(Object3D *object, Camera *camera, Mat44 *m
     }
     for (i = 0; i < numGroups; i++)
     {
+#ifndef VERSION_RELEASE
         if (clip)
         {
             CO_vIncrementCommandDataOBJCNT(2, 1);
@@ -675,6 +689,7 @@ s32 Object3D_boAddObjectToDisplayList(Object3D *object, Camera *camera, Mat44 *m
         {
             CO_vIncrementCommandDataOBJCNT(2, 0);
         }
+#endif
         numSons = group->header->numSons;
         son = group->sons[0];
         for (j = 0; j < numSons; j++)
@@ -697,7 +712,9 @@ s32 Object3D_boAddObjectToDisplayList(Object3D *object, Camera *camera, Mat44 *m
             {
                 DL_vAddDataToDisplayList(son->data, son->header->dataWords >> 2);
             }
+#ifndef VERSION_RELEASE
             OL_vUpdateCounters(son);
+#endif
             son = son->next;
         }
         group = group->next;

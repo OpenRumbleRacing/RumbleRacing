@@ -55,6 +55,7 @@ s32       TrkInfo_GetGridInfo(TrkCell **cells, s32 unused, Vec4 *position, f32 r
 f32       TrkInfo_GetTerrainInfoFunc(TrkPoly **poly, Vec4 *position, Vec4 *normal);
 f32       TrkInfo_GetFloorElevationFunc(TrkPoly **poly, Vec4 *position, s32 mode);
 TrkFence *TrkInfo_CollideWithFenceFunc(Vec4 *from, Vec4 *to, Vec4 *normal);
+s32       TrkInfo_CollideWithMultipleFencesFunc(Vec4 *from, Vec4 *to, TrkFence **hits, Vec4 *normals);
 s32       TrkInfo_CollideBBoxWithFencesFunc(Mat44 *matrix, Vec4 *offset, Vec4 *size, TrkFenceHit *hits);
 #define TrkInfo_GetTerrainInfoFunc(poly, position, normal, file, line) (TrkInfo_GetTerrainInfoFunc)(poly, position, normal)
 #define TrkInfo_GetFloorElevationFunc(poly, position, mode, id, file, line) \

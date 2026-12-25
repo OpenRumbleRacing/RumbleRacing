@@ -38,6 +38,9 @@ ASSERT_SIZE(Object, 0x90);
 #define OBJECT_HAS_LODS      0x04
 #define OBJECT_SIMPLE_SHADOW 0x10
 #define OBJECT_MOVES         0x20
+#ifdef VERSION_RELEASE
+#define OBJECT_NO_REFLECTION 0x100
+#endif
 
 void Object_InitModule(void);
 void Object_CloseModule(void);

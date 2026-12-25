@@ -19,6 +19,9 @@ typedef struct {
 #define TK_SELECTED 1
 #define TK_IN_VIEW  2
 #define TK_CLIPPED  4
+#ifdef VERSION_RELEASE
+#define TK_TOO_FAR  8
+#endif
 
 enum {
     TK_BATCH_DRAW,

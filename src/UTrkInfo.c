@@ -1063,7 +1063,9 @@ STATIC void TrkInfo_DrawPanoramaObj(Camera *camera, OL_Element *element, f32 dep
         if (group->header->dataWords) {
             DL_vAddDataToDisplayList(group->data, group->header->dataWords >> 2);
         }
+#ifndef VERSION_RELEASE
         OL_vUpdateCounters(group);
+#endif
         numSons = group->header->numSons;
         if (numSons) {
             son = group->sons[0];
@@ -1085,7 +1087,9 @@ STATIC void TrkInfo_DrawPanoramaObj(Camera *camera, OL_Element *element, f32 dep
                 if (son->header->dataWords) {
                     DL_vAddDataToDisplayList(son->data, son->header->dataWords >> 2);
                 }
+#ifndef VERSION_RELEASE
                 OL_vUpdateCounters(son);
+#endif
                 DL_AddBatch(spTrkInfo_RestoreEnvironmentStatesBatch_s);
                 son = son->next;
             }
@@ -1111,6 +1115,25 @@ void TrkInfo_SetSkyLayersAdditionalRotationSpeed(f32 speed)
 
 void TrkInfo_DisplayPanorama(VM_Viewport *viewport, Camera *self)
 {
+#ifdef VERSION_RELEASE
+    s32 count;
+    u32 shown;
+    DS_Batch *environment;
+    s32 lod;
+    s32 i;
+    s32 alpha;
+    TrkSkyObject *object;
+    Vec4 center;
+    DS_Batch **states;
+    u8 clip;
+    u8 visible;
+    u32 mask;
+    s32 rotation;
+    OL_Element *element;
+    u32 flags;
+    Camera *camera = self;
+    f32 ratio;
+#else
     DS_Batch **states;
     s32 count;
     f32 ratio;
@@ -1128,6 +1151,7 @@ void TrkInfo_DisplayPanorama(VM_Viewport *viewport, Camera *self)
     u32 shown;
     u32 flags;
     DS_Batch *environment;
+#endif
 
     if (!gpPanoramaMesh) {
         return;
@@ -1145,7 +1169,9 @@ void TrkInfo_DisplayPanorama(VM_Viewport *viewport, Camera *self)
         if (!(1 << object->group & mask)) {
             continue;
         }
+#ifndef VERSION_RELEASE
         CO_vIncrementCommandDataOBJCNT(1, 2);
+#endif
         element = gpPanoramaMesh->elements->sons[i];
         if (element->header->flags & OL_SKY_LAYER) {
             ipLayerTable_s[element->header->skyLayer] = i;
@@ -1188,12 +1214,16 @@ void TrkInfo_DisplayPanorama(VM_Viewport *viewport, Camera *self)
                 environment = spClippedEnvironmentStatesBatch_s;
                 states = sppClippedRenderingStatesBatch_s;
                 DS_SetNoClip(0);
+#ifndef VERSION_RELEASE
                 CO_vIncrementCommandDataOBJCNT(1, 1);
+#endif
             } else {
                 environment = spNonClippedEnvironmentStatesBatch_s;
                 states = sppNonClippedRenderingStatesBatch_s;
                 DS_SetNoClip(1);
+#ifndef VERSION_RELEASE
                 CO_vIncrementCommandDataOBJCNT(1, 0);
+#endif
             }
             rotation = TrkInfo_GetSkyRotation(element);
             TrkInfo_DrawPanoramaObj(camera, element, center.z + object->radius, states[rotation], environment, SKY_SORTED);
@@ -1205,8 +1235,8 @@ void TrkInfo_DisplayPanorama(VM_Viewport *viewport, Camera *self)
             element = gpPanoramaMesh->elements->sons[ipLayerTable_s[i]];
             Mat_Load(&camera->toView);
             Vec_TransformLoaded(&center, &gpTrack->skyObjects[ipLayerTable_s[i]].center);
-            environment = spClippedEnvironmentStatesBatch_s;
             states = sppClippedRenderingStatesBatch_s;
+            environment = spClippedEnvironmentStatesBatch_s;
             DS_SetNoClip(0);
             rotation = TrkInfo_GetSkyRotation(element);
             flags = SKY_BLENDED;
@@ -1614,12 +1644,12 @@ TrkFence *TrkInfo_CollideWithFenceFunc(Vec4 *from, Vec4 *to, Vec4 *normal, const
     z1 = to->z;
     grid = gpTrack->grid;
     vertices = grid->vertices;
+#ifndef VERSION_RELEASE
     bad = 0;
     CLAMP_TO_TRACK(x0, x, 1);
     CLAMP_TO_TRACK(x1, x, 2);
     CLAMP_TO_TRACK(z0, z, 1);
     CLAMP_TO_TRACK(z1, z, 2);
-#ifndef VERSION_RELEASE
     if (bad) {
         numLines = 0;
         sprintf(lines[numLines++], "CollideWithFence received bad data\n");
@@ -1720,6 +1750,114 @@ s32 TrkInfo_IsPointOutOfWorld(Vec4 *position)
 }
 
 #ifdef VERSION_RELEASE
+s32 TrkInfo_CollideWithMultipleFencesFunc(Vec4 *from, Vec4 *to, TrkFence **hits, Vec4 *normals)
+{
+    TrkGrid *grid;
+    Vec4 *vertices;
+    Vec4 *a;
+    Vec4 *b;
+    TrkFence *fences;
+    TrkFence *fence;
+    TrkCell *cell;
+    s32 *p;
+    u16 *index;
+    s32 n;
+    s32 steps;
+    s32 stepX, stepZ;
+    s32 cellX, cellZ;
+    s32 endX, endZ;
+    s32 distX, distZ;
+    s32 count;
+    s32 isNew;
+    f32 dx, dz;
+    f32 error;
+    f32 x0, z0, x1, z1;
+    f32 fracX, fracZ;
+    Vec4 *normal;
+
+    x0 = from->x;
+    z0 = from->z;
+    x1 = to->x;
+    z1 = to->z;
+    grid = gpTrack->grid;
+    vertices = grid->vertices;
+    x0 -= grid->boxMin.x;
+    x1 -= grid->boxMin.x;
+    z0 -= grid->boxMin.z;
+    z1 -= grid->boxMin.z;
+    cellX = FloatToInt(x0);
+    cellZ = FloatToInt(z0);
+    endX = FloatToInt(x1);
+    endZ = FloatToInt(z1);
+    distX = endX - cellX;
+    distZ = endZ - cellZ;
+    steps = Abs(distX) + Abs(distZ);
+    if (steps) {
+        fracX = Fraction(x0);
+        fracZ = Fraction(z0);
+        stepZ = grid->width;
+        stepX = 1;
+        dx = x1 - x0;
+        dz = z1 - z0;
+        if (dx < 0.0f) {
+            stepX = -1;
+            fracX = 1.0f - fracX;
+            dx = -dx;
+        }
+        if (dz < 0.0f) {
+            dz = -dz;
+            fracZ = 1.0f - fracZ;
+            stepZ = -stepZ;
+        }
+        error = (1.0f - fracX) * dz - (1.0f - fracZ) * dx;
+    }
+    count = 0;
+    fences = grid->fences;
+    p = &grid->cells[cellX + grid->width * cellZ];
+    while (steps-- >= 0) {
+        cell = (TrkCell *)*p;
+        if (cell) {
+            index = &cell->indices[cell->numPolygons];
+            n = cell->numFences;
+            while (n-- > 0) {
+                fence = &fences[*index++];
+                if (TrkInfo_IsFenceCrossed(fence, vertices, from, to)) {
+                    isNew = 1;
+                    if (count && hits[0] == fence) {
+                        isNew = 0;
+                    }
+                    if (isNew) {
+                        if (normals) {
+                            normal = &normals[count];
+                            a = &vertices[fence->vertices[0]];
+                            b = &vertices[fence->vertices[1]];
+                            normal->x = b->z - a->z;
+                            normal->y = 0.0f;
+                            normal->z = a->x - b->x;
+                            normal->w = 0.0f;
+                            Vec_Normalize3(normal, normal);
+                        }
+                        hits[count++] = fence;
+                        if (count == 2) {
+                            return count;
+                        }
+                    }
+                }
+            }
+        }
+        if (error > 0.0f) {
+            error -= dx;
+            p += stepZ;
+        } else {
+            error += dz;
+            p += stepX;
+        }
+    }
+    return count;
+}
+#endif
+
+#ifdef VERSION_RELEASE
 s32 (TrkInfo_CollideBBoxWithFencesFunc)(Mat44 *matrix, Vec4 *offset, Vec4 *size, TrkFenceHit *contact)
 #else
 s32 TrkInfo_CollideBBoxWithFencesFunc(Mat44 *matrix, Vec4 *offset, Vec4 *size, TrkFenceHit *contact,
@@ -1757,12 +1895,12 @@ s32 TrkInfo_CollideBBoxWithFencesFunc(Mat44 *matrix, Vec4 *offset, Vec4 *size, T
     z0 = bounds[0].z;
     x1 = bounds[1].x;
     z1 = bounds[1].z;
+#ifndef VERSION_RELEASE
     bad = 0;
     CLAMP_TO_TRACK(x0, x, 1);
     CLAMP_TO_TRACK(x1, x, 2);
     CLAMP_TO_TRACK(z0, z, 1);
     CLAMP_TO_TRACK(z1, z, 2);
-#ifndef VERSION_RELEASE
     if (bad) {
         numLines = 0;
         sprintf(lines[numLines++], "CollideBBoxWithFences received bad data\n");

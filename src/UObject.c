@@ -36,6 +36,21 @@ void Object3D_vSetLightingEnvironmentDisplayStates(Camera *camera, Mat44 *matrix
                                                    f32 w);
 void Object_vAddObjectAloneToDisplayList(Object *self, Camera *camera);
 
+#ifdef VERSION_RELEASE
+extern s32 gNumPlayers;
+
+#ifdef __MWERKS__
+static inline void Object_Prefetch(Object *self)
+{
+    asm {
+        pref 0, 0(self)
+    }
+}
+#else
+#define Object_Prefetch(self)
+#endif
+#endif
+
 static inline void Object_SetTex1First(s32 mxl, s32 l, f32 k, s32 filter)
 {
     s32 i = FloatToInt(16.0f * k);
@@ -178,13 +193,17 @@ void Object_vAddObjectAloneToDisplayList(Object *self, Camera *camera)
     OL_Element *layer;
     s32 noClip;
     DS_Batch *batch;
-    f32 reflect;
     f32 radius;
     f32 eye;
+    f32 reflect;
     f32 fade;
     f32 distance;
 
+#ifdef VERSION_RELEASE
+    Object_Prefetch(self);
+#else
     CO_vIncrementCommandDataOBJCNT(2, 2);
+#endif
     envBuilt = 0;
     env = self->lightEnv;
     if (!env) {
@@ -207,8 +226,16 @@ void Object_vAddObjectAloneToDisplayList(Object *self, Camera *camera)
         if (gTimingOfDMAtoVIF1.load > 0.5f) {
             reflect *= gTimingOfDMAtoVIF1.load > 0.75f ? 0.0f : 4.0f * (0.75f - gTimingOfDMAtoVIF1.load);
         }
-        eye = 0.5f * reflect;
-        if (eye > 0.0f) {
+#ifdef VERSION_RELEASE
+        if (gNumPlayers > 1) {
+            useEye = 0;
+            if (self->flags & OBJECT_NO_REFLECTION) {
+                reflect = 0.0f;
+            }
+            alpha = 0x80;
+        } else
+#endif
+        if ((eye = 0.5f * reflect) > 0.0f) {
             useEye = 1;
         } else {
             useEye = 0;
@@ -243,6 +270,11 @@ void Object_vAddObjectAloneToDisplayList(Object *self, Camera *camera)
         DS_SetTransform(DS_TO_GS_CLIP, &camera->toGSClip);
         DS_EnableTransform(DS_TO_GS_CLIP, 1);
     } else {
+#ifdef VERSION_RELEASE
+        if (camera->unk_4B4 * center.z > radius) {
+            return;
+        }
+#endif
         Camera_SetupTransformation_ToScreen(camera);
         noClip = 1;
     }
@@ -266,11 +298,13 @@ void Object_vAddObjectAloneToDisplayList(Object *self, Camera *camera)
         group = element;
     }
     for (i = 0; i < numGroups; i++) {
+#ifndef VERSION_RELEASE
         if (clip) {
             CO_vIncrementCommandDataOBJCNT(2, 1);
         } else {
             CO_vIncrementCommandDataOBJCNT(2, 0);
         }
+#endif
         numSons = group->header->numSons;
         son = group->sons[0];
         for (j = 0; j < numSons; j++) {
@@ -293,7 +327,9 @@ void Object_vAddObjectAloneToDisplayList(Object *self, Camera *camera)
             if (son->header->dataWords) {
                 DL_vAddDataToDisplayList(son->data, son->header->dataWords >> 2);
             }
+#ifndef VERSION_RELEASE
             OL_vUpdateCounters(son);
+#endif
             if (reflect > 0.0f) {
                 numLayers = son->header->numSons;
                 if (numLayers) {
@@ -352,7 +388,9 @@ void Object_vAddObjectAloneToDisplayList(Object *self, Camera *camera)
                         if (layer->header->dataWords) {
                             DL_vAddDataToDisplayList(layer->data, layer->header->dataWords >> 2);
                         }
+#ifndef VERSION_RELEASE
                         OL_vUpdateCounters(layer);
+#endif
                         if (spO3D_RestoreEnvironmentStatesBatch_s->poolMark) {
                             DL_vAddDataToDisplayList(spO3D_RestoreEnvironmentStatesBatch_s,
                                                      spO3D_RestoreEnvironmentStatesBatch_s->poolMark);

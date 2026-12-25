@@ -282,6 +282,7 @@ extern s32          giSavedReplayCamera[2];
 extern CarActor    *gCarList[8];
 extern s32          gNumCarsInRace;
 extern u8           gGameStatus;
+extern s32          gNumPlayers;
 #define REPLAY_SAVED_CAMERA giSavedReplayCamera
 #define COCKPIT_SOUND_CHANNEL(player) -1
 #define IS_REPLAY_OVER() (gGameStatus == 13)
@@ -308,8 +309,14 @@ extern Variables   *gGlobalsBuffer;
 extern AINetwork   *gAICarNetwork;
 extern u8          *LT_spCurrentLightTrailMgr_g;
 
+#ifdef VERSION_RELEASE
+void Collide_CollideBBoxWithFences(FenceContact *contact, TrkFenceHit *fences, s32 count, Vec4 *position, Vec4 *last,
+                                   Vec4 *velocity, Vec4 *middle, f32 ground);
+s32  TrkInfo_CollideWithMultipleFencesFunc(Vec4 *from, Vec4 *to, TrkFence **fence, Vec4 *normal);
+#else
 void Collide_CollideBBoxWithFences(FenceContact *contact, TrkFenceHit *fences, s32 count, Vec4 *position, Vec4 *velocity,
                                    Vec4 *middle, f32 ground);
+#endif
 void Interface_GetNearestValidTerrainInfo(TrkPoly **poly, Vec4 *position, f32 *height, Vec4 *normal);
 #ifdef VERSION_RELEASE
 void PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *normal, Vec4 *point, Vec4 *unknown, s32 *hit);
@@ -320,6 +327,9 @@ void PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *normal, Vec4 *po
                                     const char *file, s32 line);
 #endif
 void Collider_RegainWorldPosition(s32 unknown, VehicleCollision *collision, Physics *body);
+#ifdef VERSION_RELEASE
+s32  PhysicsInterface_GetTrackDirection(Vec4 *position, Vec4 *direction);
+#endif
 VehicleCollision *VectorClusterCollider_Create(VectorClusterColliderInit *init);
 void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
 void BL_vAddBluringSpriteToViewport(s32 buffer, s32 unknown, f32 x, f32 z);
@@ -630,7 +640,7 @@ STATIC Actor *CameraDummyTarget_FindActor(CameraDummyTarget *target, Vec4 *posit
         Actor *car = (Actor *)gCarList[i];
 
         if (car != target->saved) {
-            Vec_Sub(&delta, &car->position, position);
+            Vec_SubTo(&delta, &car->position, position);
             distance = Vec_Length3(&delta);
             if (distance < best) {
                 best = distance;
@@ -647,13 +657,15 @@ STATIC void CameraDummyTarget_Update(s32 player, f32 dt)
 
     if (gDummyCameraTarget[player].actor) {
         if (gDummyCameraTarget[player].actor->id == 0) {
+            Actor *actor;
+
             actor = CameraDummyTarget_FindActor(&gDummyCameraTarget[player], &gDummyCameraTarget[player].actor->position);
             gDummyCameraTarget[player].resetTime = gDummyCameraTarget[player].time;
             if (actor) {
                 CameraDummyTarget_Set(player, actor, 0.0f);
-            } else {
-                gDummyCameraTarget[player].actor = NULL;
+                return;
             }
+            gDummyCameraTarget[player].actor = NULL;
             return;
         }
         Mat_CopyTo(gDummyCameraTarget[player].actor->axes, &gDummyCameraTarget[player].object->body->matrix);
@@ -805,6 +817,150 @@ STATIC s32 CameraAI_CalculateSoftCollisionVector(CameraActor *actor, Actor *othe
     return 0;
 }
 
+#ifdef VERSION_RELEASE
+#define FENCE_VERTEX(fence) &gpDrivableVertices[(fence)->vertices[0]]
+
+STATIC s32 Camera_KeepOnTrack(CameraAI *ai, Vec4 *target, s32 useCeiling, f32 height)
+{
+    s32 moved, i, count, kind;
+    Vehicle *vehicle;
+    FenceContact contact;
+    FenceContact *hit;
+    Vec4 middle;
+    Vec4 halfSize;
+    TrkFenceHit fences[MAX_FENCE_HITS];
+    Vec4 push;
+    Vec4 delta;
+    Vec4 normal;
+    f32 d, length;
+    TrkFence *hitFences[2];
+    Vec4 point;
+
+    if (0) {
+        Vec_SetOrigin(&point);
+    }
+    moved = 0;
+    vehicle = gCameraTarget[ai->target].vehicle;
+    if (vehicle && ai->camera->CAMERA_MATRIX.row[3].y < ai->ground + height) {
+        ai->camera->CAMERA_MATRIX.row[3].y = ai->ground + height;
+    }
+    hit = &contact;
+    hit->hit = 0;
+    hit->depth = 0.0f;
+    hit->unk_22 = 0;
+    hit->flags = 0;
+    ClearQuad(&hit->force);
+    ClearQuad(&hit->normal);
+    halfSize.x = 0.1875f;
+    halfSize.y = 0.1875f;
+    halfSize.z = 0.1875f;
+    Vec_SetOrigin(&middle);
+    count = TrkInfo_CollideBBoxWithFencesFunc(&ai->camera->CAMERA_MATRIX, &middle, &halfSize, fences, "UCamAI.c", 722);
+    if (count) {
+        Collide_CollideBBoxWithFences(hit, fences, count, &ai->camera->CAMERA_MATRIX.row[3],
+                                      &ai->camera->CAMERA_MATRIX.row[3], &ai->velocity, &middle, ai->ground);
+        if (contact.hit > 0) {
+            Vec_Scale(&push, &contact.normal, contact.depth);
+            Vec_Add(&ai->camera->CAMERA_MATRIX.row[3], &push, &ai->camera->CAMERA_MATRIX.row[3]);
+            moved = 1;
+        }
+    }
+    if (vehicle && vehicle->collision && vehicle->body) {
+        if (target) {
+            Vec_SubTo(&delta, target, &ai->camera->CAMERA_MATRIX.row[3]);
+            VEC_NORMALIZE_SAFELY(delta, length);
+            if (length > 4.6875f) {
+                Vec_AddScaledTo(&delta, &ai->camera->CAMERA_MATRIX.row[3], &delta, 4.6875f);
+                kind = TrkInfo_CollideWithMultipleFencesFunc(&ai->camera->CAMERA_MATRIX.row[3], &delta, hitFences, &normal);
+            } else {
+                kind = TrkInfo_CollideWithMultipleFencesFunc(target, &ai->camera->CAMERA_MATRIX.row[3], hitFences, &normal);
+            }
+            if (kind) {
+                if (kind != 1) {
+                    d = TrkInfo_GetTerrainInfoFunc(&ai->camera->terrain, &ai->camera->CAMERA_MATRIX.row[3], NULL,
+                                                   "UCamAI.c", 0);
+                    if (ai->camera->terrain) {
+                        if (gCameraTarget[ai->target].vehicle) {
+                            VehicleCollision *collision = gCameraTarget[ai->target].vehicle->collision;
+
+                            if (collision) {
+                                d -= collision->ground;
+                                goto check;
+                            }
+                            if (gCameraTarget[ai->target].vehicle->body) {
+                                d -= gCameraTarget[ai->target].vehicle->body->matrix.row[3].y;
+                                goto check;
+                            }
+                        }
+                        if (!gCameraTarget[ai->target].actor) {
+                            goto push;
+                        }
+                        d -= gCameraTarget[ai->target].actor->position.y;
+check:
+                        if (d <= 0.625f) {
+                            if (ai->fenceTimer == 0.0f) {
+                                ai->fenceTimer = 0.1f;
+                                goto find;
+                            }
+                            ai->fenceTimer -= 1.0f / 60.0f;
+                            if (ai->fenceTimer > 0.0f) {
+                                goto find;
+                            }
+                        }
+                    }
+                }
+push:
+                Vec_SubTo(&delta, target, FENCE_VERTEX(hitFences[0]));
+                if (Vec_Dot3(&normal, &delta) < 0.0f) {
+                    normal.x = -normal.x;
+                    normal.y = -normal.y;
+                    normal.z = -normal.z;
+                    normal.w = normal.w;
+                }
+                Vec_SubTo(&delta, FENCE_VERTEX(hitFences[0]), &ai->camera->CAMERA_MATRIX.row[3]);
+                d = 0.1875f + Vec_Dot(&delta, &normal);
+                Vec_Scale(&delta, &normal, d);
+                Vec_Add(&ai->camera->CAMERA_MATRIX.row[3], &delta, &ai->camera->CAMERA_MATRIX.row[3]);
+                moved = 1;
+                ai->fenceTimer = 0.0f;
+            } else {
+                ai->fenceTimer = 0.0f;
+            }
+find:
+            CAMERA_FIND_TERRAIN(ai, 816);
+            if (ai->camera->terrain) {
+                goto place;
+            } else {
+                Vec_SubTo(&delta, target, &ai->camera->CAMERA_MATRIX.row[3]);
+                Vec_Normalize(&delta, &delta);
+                Vec_Scale(&delta, &delta, 0.046875f);
+                for (i = 0; i < 16; i++) {
+                    Vec_AddTo(&ai->camera->CAMERA_MATRIX.row[3], &delta, &ai->camera->CAMERA_MATRIX.row[3]);
+                    CAMERA_FIND_TERRAIN(ai, 825);
+                    if (ai->camera->terrain) {
+                        moved = 1;
+                        goto found;
+                    }
+                }
+            }
+        } else {
+            CAMERA_FIND_TERRAIN(ai, 836);
+        }
+        if (!ai->camera->terrain) {
+            CopyQuadTo(target, &ai->camera->CAMERA_MATRIX.row[3]);
+            CAMERA_FIND_TERRAIN(ai, 841);
+            moved = 1;
+        }
+    }
+place:
+    CAMERA_FIND_TERRAIN(ai, 846);
+found:
+    if (useCeiling) {
+        CameraAI_UpdateCeiling(ai, &ai->camera->CAMERA_MATRIX.row[3]);
+    }
+    return moved;
+}
+#else
 STATIC s32 Camera_KeepOnTrack(CameraAI *ai, Vec4 *target, s32 useCeiling, f32 height)
 {
     s32 moved, i, count, hit;
@@ -894,6 +1050,7 @@ found:
     }
     return moved;
 }
+#endif
 
 STATIC void CameraAI_Init(CameraAI *ai, s32 player)
 {
@@ -906,7 +1063,7 @@ STATIC void CameraAI_Init(CameraAI *ai, s32 player)
     ai->ceiling = 0.0f;
     ai->unk_50 = 0;
 #ifdef VERSION_RELEASE
-    ai->unk_80 = 0;
+    ai->fenceTimer = 0.0f;
 #endif
     if (ai->init) {
         ai->init(ai, player);
@@ -992,9 +1149,15 @@ STATIC void CameraAI_SimulateZoneCamera(ZoneCameraAI *ai, s32 player, f32 dt)
     }
     CAMERA_FULL_BLUR(ai);
     ClearQuad(&ai->velocity);
+#ifdef VERSION_RELEASE
+    if (ai->camera->actor) {
+        ai->camera->actor->touching = NULL;
+    }
+#else
     if (ai->camera->actor) {
         CameraActor_SetTouching(ai->camera->actor, NULL);
     }
+#endif
 }
 
 void CameraAI_SetZoneCamera(s32 player, CameraZone *zone)
@@ -1149,6 +1312,26 @@ STATIC void CameraAI_InitFlyerCamera(FlyerCameraAI *ai, s32 player)
                 }
             }
             Camera_LookAtTarget(&ai->body->matrix.row[3], &gCameraTarget[ai->target].matrix->row[3], &ai->body->matrix);
+#ifdef VERSION_RELEASE
+            right = left = 1073741824.0f;
+            Vec_AddScaledInto(&gCameraTarget[ai->target].matrix->row[3], &gCameraTarget[ai->target].matrix->row[0], 4.6875f, &side);
+            fence = TrkInfo_CollideWithFenceFunc(&gCameraTarget[ai->target].matrix->row[3], &side, &normal, "UCamAI.c", 0);
+            if (fence) {
+                Vec_SubTo3(&way, &gCameraTarget[ai->target].matrix->row[3], &gpDrivableVertices[fence->vertices[0]]);
+                left = AbsFloat(Vec_Dot3(&way, &normal));
+            }
+            Vec_AddScaledInto(&gCameraTarget[ai->target].matrix->row[3], &gCameraTarget[ai->target].matrix->row[0], -4.6875f, &side);
+            fence = TrkInfo_CollideWithFenceFunc(&gCameraTarget[ai->target].matrix->row[3], &side, &normal, "UCamAI.c", 0);
+            if (fence) {
+                Vec_SubTo3(&way, &gCameraTarget[ai->target].matrix->row[3], &gpDrivableVertices[fence->vertices[0]]);
+                right = AbsFloat(Vec_Dot3(&way, &normal));
+            }
+            if (left > right) {
+                ai->flyerFlags &= ~FLYER_LEFT;
+            } else {
+                ai->flyerFlags |= FLYER_LEFT;
+            }
+#else
             right = 0.0f;
             left = 0.0f;
             body = ai->body;
@@ -1170,6 +1353,7 @@ STATIC void CameraAI_InitFlyerCamera(FlyerCameraAI *ai, s32 player)
             } else {
                 ai->flyerFlags &= ~FLYER_LEFT;
             }
+#endif
         } else {
             Camera_LookAtTarget(&ai->body->matrix.row[3], &gCameraTarget[ai->target].matrix->row[3], &ai->body->matrix);
         }
@@ -1184,6 +1368,9 @@ STATIC void CameraAI_InitFlyerCamera(FlyerCameraAI *ai, s32 player)
         kind = CeilingPoly_GetKind(poly, NULL);
         ai->ceiling = collision->ground + gCeilingMax[kind];
     }
+#ifdef VERSION_RELEASE
+    CopyQuadTo(&ai->body->matrix.row[3], &ai->collision->position);
+#endif
     ai->inFront = 1;
     ai->endTimer = 0.0f;
     ai->heightTimer = 0.0f;
@@ -1216,8 +1403,15 @@ STATIC void CameraAI_SimulateFlyerCamera(FlyerCameraAI *ai, s32 player, f32 dt)
 {
     Physics *body;
     VehicleCollision *collision;
+#ifdef VERSION_RELEASE
+    s32 covered;
+    Vehicle *vehicle;
+    s32 avoid, hit;
+    TrkPoly *otherPoly, *poly;
+#else
     s32 covered, avoid, hit;
     TrkPoly *poly, *otherPoly;
+#endif
     CameraAI *saved;
     AICameraList *list;
     Vec4 *velocity;
@@ -1237,6 +1431,10 @@ STATIC void CameraAI_SimulateFlyerCamera(FlyerCameraAI *ai, s32 player, f32 dt)
 
     body = ai->body;
     collision = ai->collision;
+#ifdef VERSION_RELEASE
+    vehicle = gCameraTarget[ai->target].vehicle;
+    CopyQuadTo(&body->matrix.row[3], &collision->position);
+#endif
     Physics_UpdatePositionAndOrientationAndDisplace(body, dt);
     if (collision->update) {
         collision->update(collision, &body->matrix);
@@ -1246,8 +1444,12 @@ STATIC void CameraAI_SimulateFlyerCamera(FlyerCameraAI *ai, s32 player, f32 dt)
     }
     PhysicalObject_UpdateCeiling(0.0f, dt, ai->body, ai->collision, &ai->ceiling, 0);
     poly = *collision->poly;
+#ifdef VERSION_RELEASE
+    if (poly && vehicle && vehicle->collision && (otherPoly = *vehicle->collision->poly) != NULL) {
+#else
     if (poly && gCameraTarget[ai->target].vehicle->collision &&
         (otherPoly = *gCameraTarget[ai->target].vehicle->collision->poly) != NULL) {
+#endif
         if (((poly->flags >> 7) & 0xF) > 8 || ((otherPoly->flags >> 7) & 0xF) > 8) {
             covered = 1;
         } else {
@@ -1272,7 +1474,15 @@ STATIC void CameraAI_SimulateFlyerCamera(FlyerCameraAI *ai, s32 player, f32 dt)
     }
     ((ColliderSimulate *)collision)->simulate(0, collision, body, dt);
     if (!(ai->flyerFlags & FLYER_JOINED)) {
+#ifdef VERSION_RELEASE
+        if (vehicle) {
+            above = body->matrix.row[3].y - vehicle->body->matrix.row[3].y;
+        } else {
+            above = body->matrix.row[3].y - gCameraTarget[ai->target].actor->position.y;
+        }
+#else
         above = body->matrix.row[3].y - gCameraTarget[ai->target].vehicle->body->matrix.row[3].y;
+#endif
         if (!covered && !(ai->flyerFlags & FLYER_START)) {
             ai->endTimer -= dt;
             if (ai->endTimer < 0.0f) {
@@ -1363,8 +1573,17 @@ STATIC void CameraAI_SimulateFlyerCamera(FlyerCameraAI *ai, s32 player, f32 dt)
             }
         }
         avoid = 0;
+#ifdef VERSION_RELEASE
+        if (Vec_Length3(&way) > 1.875f) {
+            Vec_Scale(&v, &way, 1.875f);
+            Vec_Add(&v, &v, &body->matrix.row[3]);
+        } else {
+            CopyQuadTo(&gCameraTarget[ai->target].matrix->row[3], &v);
+        }
+#else
         Vec_ScaleBy(&v, 1.875f, &way);
         Vec_Add(&v, &v, &body->matrix.row[3]);
+#endif
         PhysicsInterface_FenceTestFunc(&body->matrix.row[3], &v, &normal, &point, &torque, &hit, "UCamAI.c", 1422);
         if (hit >= 0) {
             hit = ActCar_FindNearestPoint(&body->matrix.row[3], 0);
@@ -1390,7 +1609,15 @@ STATIC void CameraAI_SimulateFlyerCamera(FlyerCameraAI *ai, s32 player, f32 dt)
             damping = ai->nearDamping;
         }
         if (!avoid) {
+#ifdef VERSION_RELEASE
+            if (vehicle) {
+                force1 = vehicle->body->speed;
+            } else {
+                force1 = gCameraTarget[ai->target].actor->speed;
+            }
+#else
             force1 = gCameraTarget[ai->target].vehicle->body->speed;
+#endif
             if (!covered && force1 < 1.877332f && !(ai->flyerFlags & FLYER_START)) {
                 force1 = ai->stillForce;
             } else {
@@ -1685,6 +1912,49 @@ STATIC void CameraAI_GetFollowerInfo(FollowerCameraAI *ai, f32 *back, f32 *up, f
     *up = ai->up;
     *lookUp = ai->lookUp;
     if (vehicle->flags & OBJECT_VEHICLE) {
+#ifdef VERSION_RELEASE
+        switch (gCarSetup.cars[vehicle->car->selection].carType) {
+        case CAR_TYPE_BAGO:
+            *back -= 0.3125f;
+            *up += 0.40625f;
+            *lookUp += 0.09375f;
+            break;
+        case CAR_TYPE_THOR:
+            *back -= 0.3125f;
+            *up += 0.15625f;
+            *lookUp += 0.03125f;
+            break;
+        case CAR_TYPE_ROAD_CAPTAIN:
+            if (gNumPlayers > 1) {
+                *up += 0.046875f;
+                *lookUp += 0.03125f;
+            } else {
+                *lookUp += 0.03125f;
+            }
+            break;
+        case CAR_TYPE_HOG_EN_ATOR:
+        case CAR_TYPE_SPORTICUS:
+            if (gNumPlayers > 1) {
+                *up += 0.109375f;
+                *lookUp += 0.0625f;
+            } else {
+                *up += 0.0625f;
+                *lookUp += 0.0625f;
+            }
+            break;
+        case CAR_TYPE_VAN_GO:
+        case CAR_TYPE_VAN_ITTY:
+            if (gNumPlayers > 1) {
+                *up += 0.09375f;
+                *lookUp += 0.046875f;
+            } else {
+                *up += 0.046875f;
+                *lookUp += 0.03125f;
+            }
+            break;
+        }
+    }
+#else
         switch (gCarSetup.cars[vehicle->car->selection].carType) {
         case CAR_TYPE_BAGO:
             *back -= 0.3125f;
@@ -1697,9 +1967,165 @@ STATIC void CameraAI_GetFollowerInfo(FollowerCameraAI *ai, f32 *back, f32 *up, f
             break;
         }
     }
+#endif
     ai->distance = sqrtf(*back * *back + *up * *up);
 }
 
+#ifdef VERSION_RELEASE
+STATIC void CameraAI_SimulateFollower(FollowerCameraAI *ai, s32 player, f32 dt)
+{
+    Vehicle *vehicle;
+    s32 rigid;
+    f32 back, up, lookUp, stiffness, distance, dot, damping, force, scale, speed;
+    Vehicle *object;
+    Vec4 way;
+    Vec4 goal;
+    Vec4 v;
+    Vec4 error;
+    Vec4 change;
+    Vec4 drag;
+    Vec4 position;
+    Vec4 last;
+    Vec4 push;
+    Vec4 *pushed;
+    Vec4 part;
+    f32 depth;
+
+    if (ai->camera && gCameraTarget[ai->target].matrix) {
+        vehicle = gCameraTarget[ai->target].vehicle;
+        rigid = ai->followFlags & 1 ? 1 : 0;
+        back = ai->carBack;
+        up = ai->carUp;
+        lookUp = ai->carLookUp;
+        CopyQuadTo(&ai->camera->CAMERA_MATRIX.row[3], &last);
+        if (vehicle->flags & OBJECT_TUMBLING) {
+            stiffness = ai->stiffness;
+            ai->strength = 0.0f;
+        } else if (ai->strength != 1.0f) {
+            if (rigid) {
+                stiffness = ai->strength * ai->stiffness;
+            } else {
+                stiffness = ai->stiffness;
+            }
+            ai->strength += 0.5f * dt;
+            if (ai->strength > 1.0f) {
+                ai->strength = 1.0f;
+            }
+        } else {
+            stiffness = ai->stiffness;
+        }
+        if (!rigid && (vehicle->flags & OBJECT_TUMBLING)) {
+            object = gCameraTarget[ai->target].vehicle;
+            if (!object) {
+                goto normalize;
+            }
+            speed = sqrtf(object->body->velocity.x * object->body->velocity.x +
+                          object->body->velocity.z * object->body->velocity.z);
+            CopyQuad(&goal, &gCameraTarget[ai->target].matrix->row[3]);
+            if (speed > 0.625f) {
+normalize:
+                Vec_Normalize(&v, gCameraTarget[ai->target].velocity);
+            } else if (PhysicsInterface_GetTrackDirection(&object->body->matrix.row[3], &v)) {
+                goto normalize;
+            }
+            Vec_AddScaled(&goal, &v, &goal, back);
+            goal.y += up;
+        } else {
+            Vec_AddScaledTo(&goal, &gCameraTarget[ai->target].matrix->row[3], &gCameraTarget[ai->target].matrix->row[ai->axis], back);
+            Vec_AddScaledTo(&goal, &goal, &gCameraTarget[ai->target].matrix->row[1], up);
+            goal.w = 1.0f;
+            if (!(vehicle->flags & OBJECT_TUMBLING) && Vec_Length3(gCameraTarget[ai->target].velocity) < 1.5018656f) {
+                Vec_AddScaledTo(&v, &gCameraTarget[ai->target].matrix->row[3], &gCameraTarget[ai->target].matrix->row[ai->axis], back);
+                if (TrkInfo_CollideWithFenceFunc(&gCameraTarget[ai->target].matrix->row[3], &v, NULL, "UCamAI.c",
+                                                 1944)) {
+                    stiffness = 0.0f;
+                }
+            }
+        }
+        Vec_SubTo(&way, &ai->camera->CAMERA_MATRIX.row[3], &gCameraTarget[ai->target].matrix->row[3]);
+        VEC_NORMALIZE_SAFELY(way, distance);
+        if (rigid) {
+            Vec_Scale(&v, &way, ai->distance);
+            Vec_AddInto(&gCameraTarget[ai->target].matrix->row[3], &v, &ai->camera->CAMERA_MATRIX.row[3]);
+        } else if (distance < 0.9375f) {
+            Vec_Scale(&v, &way, 0.9375f);
+            Vec_AddInto(&gCameraTarget[ai->target].matrix->row[3], &v, &ai->camera->CAMERA_MATRIX.row[3]);
+        }
+        Vec_Sub(&error, &ai->camera->CAMERA_MATRIX.row[3], &goal);
+        distance = Vec_Length3(&error);
+        if (distance > 3.125f) {
+            Vec_Scale3(&error, &error, 1.25f / distance);
+        }
+        Vec_Scale(&change, &error, stiffness);
+        damping = ai->damping;
+        if (ai->camera->actor && ai->camera->actor->touching &&
+            (ai->camera->actor->touching->type == ACTOR_PLAYER_CAR || ai->camera->actor->touching->type == ACTOR_AI_CAR)) {
+            s32 carType = gCarSetup.cars[((Vehicle *)ai->camera->actor->touching->vehicle)->car->selection].carType;
+
+            if (carType == CAR_TYPE_THOR) {
+                force = 100.0f;
+                scale = 1.0f;
+            } else if (carType == CAR_TYPE_BAGO) {
+                force = 2000.0f;
+                scale = 3.5f;
+            } else {
+                goto pushed;
+            }
+            if (CameraAI_CalculateSoftCollisionVector(ai->camera->actor, ai->camera->actor->touching, &push, &depth)) {
+                pushed = &push;
+                Vec_Scale(pushed, pushed, force);
+                Vec_Add(&change, &push, &change);
+                damping *= scale;
+            }
+        }
+pushed:
+        if (!rigid) {
+            Vec_Sub(&v, &ai->speed, gCameraTarget[ai->target].velocity);
+            Vec_AddScaledInto(&change, &v, 1.0f, &change);
+        }
+        Vec_Scale(&v, &ai->speed, dt);
+        Vec_Add(&position, &v, &ai->camera->CAMERA_MATRIX.row[3]);
+        Vec_Scale(&change, &change, dt);
+        Vec_Sub(&drag, &position, &ai->camera->CAMERA_MATRIX.row[3]);
+        Vec_Scale(&drag, &drag, damping);
+        Vec_Add(&change, &drag, &change);
+        Vec_Add(&ai->speed, &change, &ai->speed);
+        Vec_Scale(&v, &ai->speed, dt);
+        if (!(gCameraTarget[ai->target].vehicle->flags & OBJECT_TUMBLING) || !rigid) {
+            Vec_Add(&ai->camera->CAMERA_MATRIX.row[3], &v, &position);
+        }
+        Vec_SubTo(&way, &ai->camera->CAMERA_MATRIX.row[3], &gCameraTarget[ai->target].matrix->row[3]);
+        VEC_NORMALIZE_SAFELY(way, distance);
+        if (rigid) {
+            if (ai->axis == 2 && gCameraTarget[ai->target].matrix &&
+                (!gCameraTarget[ai->target].vehicle ||
+                 !(gCameraTarget[ai->target].vehicle->flags & OBJECT_TUMBLING))) {
+                dot = Vec_Dot(&way, &gCameraTarget[ai->target].matrix->row[2]);
+                if ((ai->followFlags & 2) && dot > -0.8125f) {
+                    Vec_Scale(&part, &gCameraTarget[ai->target].matrix->row[2], dot);
+                    Vec_Sub(&way, &part, &way);
+                    Vec_Scale(&part, &gCameraTarget[ai->target].matrix->row[2], -0.8125f);
+                    Vec_Add(&way, &part, &way);
+                    Vec_Normalize(&way, &way);
+                }
+            }
+            Vec_Scale(&v, &way, ai->distance);
+            Vec_AddInto(&gCameraTarget[ai->target].matrix->row[3], &v, &ai->camera->CAMERA_MATRIX.row[3]);
+        } else if (distance < 0.9375f) {
+            Vec_Scale(&v, &way, 0.9375f);
+            Vec_AddInto(&gCameraTarget[ai->target].matrix->row[3], &v, &ai->camera->CAMERA_MATRIX.row[3]);
+        } else if (distance > 3.75f) {
+            Vec_AddScaledInto(&gCameraTarget[ai->target].matrix->row[3], &way, 3.75f, &ai->camera->CAMERA_MATRIX.row[3]);
+        }
+        Camera_KeepOnTrack((CameraAI *)ai, &gCameraTarget[ai->target].matrix->row[3], 1, up);
+        CopyQuadTo(&gCameraTarget[ai->target].matrix->row[3], &v);
+        v.y += lookUp;
+        Camera_LookAtTarget(&ai->camera->CAMERA_MATRIX.row[3], &v, &ai->camera->CAMERA_MATRIX);
+        CopyQuadTo(gCameraTarget[ai->target].velocity, &ai->velocity);
+    }
+    CAMERA_FULL_BLUR(ai);
+}
+#else
 STATIC void CameraAI_SimulateFollower(FollowerCameraAI *ai, s32 player, f32 dt)
 {
     Vehicle *vehicle;
@@ -1816,6 +2242,7 @@ STATIC void CameraAI_SimulateFollower(FollowerCameraAI *ai, s32 player, f32 dt)
     }
     CAMERA_FULL_BLUR(ai);
 }
+#endif
 
 STATIC s32 CameraAI_GetIdealMatrix(FollowerCameraAI *ai, s32 player, Mat44 *matrix)
 {
@@ -2264,7 +2691,18 @@ void ReplayAICameraList_SetupLists(void)
         front.offsets[0].y = 0.0f;
         front.offsets[0].z = 0.78125f;
         front.offsets[0].w = 1.0f;
+#ifdef VERSION_RELEASE
+        front.a[1] = 3.6651917f;
+        front.b[1] = 0.31415927f;
+        front.c[1] = 0.0f;
+        front.offsets[1].x = 0.4375f;
+        front.offsets[1].y = 0.25f;
+        front.offsets[1].z = 0.625f;
+        front.offsets[1].w = 1.0f;
+        front.numWatchPoints = 2;
+#else
         front.numWatchPoints = 1;
+#endif
         front.onWheel = 0;
         ai = CameraAI_CreateMountedWatchCamera(&front);
         CameraAI_SetCamera(ai, gpPlayerCamera[i]);
@@ -2363,6 +2801,9 @@ void ReplayAICameraList_SetupLists(void)
         sides.offsets[0].y = -0.05f;
         sides.offsets[0].z = 0.9375f;
         sides.offsets[0].w = 1.0f;
+#ifdef VERSION_RELEASE
+        sides.numWatchPoints = 1;
+#else
         sides.a[1] = 3.6651917f;
         sides.b[1] = 0.31415927f;
         sides.c[1] = 0.0f;
@@ -2371,6 +2812,7 @@ void ReplayAICameraList_SetupLists(void)
         sides.offsets[1].z = 0.625f;
         sides.offsets[1].w = 1.0f;
         sides.numWatchPoints = 2;
+#endif
         sides.onWheel = 0;
         ai = CameraAI_CreateMountedWatchCamera(&sides);
         CameraAI_SetCamera(ai, gpPlayerCamera[i]);
@@ -2810,7 +3252,7 @@ STATIC s32 CameraAI_InsideZone(Vec4 *position, CameraZone *zone)
 }
 
 #ifdef VERSION_RELEASE
-#define CAMERA_USE_ZONE() ((Misc_Rand2() & 0xFF) >= 0x55)
+#define CAMERA_USE_ZONE() ((u8)Misc_Rand2() >= 0x55u)
 #else
 #define CAMERA_USE_ZONE() !(Misc_Rand2() & 1)
 #endif

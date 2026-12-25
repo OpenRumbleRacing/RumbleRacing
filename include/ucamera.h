@@ -123,7 +123,7 @@ typedef void (*CameraAIInitFunc)(struct CameraAI *ai, s32 player);
 typedef s32  (*CameraAIMatrixFunc)(struct CameraAI *ai, s32 player, Mat44 *matrix);
 
 #ifdef VERSION_RELEASE
-#define CAMERA_AI_NEW_FIELD s32 unk_80;
+#define CAMERA_AI_NEW_FIELD f32 fenceTimer;
 #else
 #define CAMERA_AI_NEW_FIELD
 #endif

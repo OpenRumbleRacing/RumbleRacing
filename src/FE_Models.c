@@ -34,6 +34,9 @@
 
 typedef struct {
     f32 timer;
+#ifdef VERSION_RELEASE
+    s32 mode;
+#endif
     s32 flags;
 } FE_VehicleState;
 
@@ -84,6 +87,12 @@ void     Object_Init(VehicleObject *object, void *model, s32 flags);
 void     Object_vAddObjectToDisplayList(VehicleObject *object, Camera *camera);
 void     mat44flt_EulerAngles(Mat44 *matrix, f32 a, f32 b, f32 c);
 void     ColGlow_RenderAllGlowInCurrentList(VM_Viewport *viewport);
+
+#ifdef VERSION_RELEASE
+extern u32 gCpuLoadMonitoring[20];
+
+void     UAudio_ResendCarData(s32 player);
+#endif
 
 #define FE_VEHICLE(player) ((Vehicle *)pFEndData->vehicles[player])
 
@@ -388,6 +397,11 @@ void FE_PrepareTrack(s32 numViewports, s32 carsPerViewport, s32 what, f32 yaw, f
         SET_VEC4(gFE_LightEnv2.colors.row[LIGHT_AMBIENT], 1.0f, 1.0f, 1.0f, 1.0f);
         FO_vSetCurrentScaleFactor(1.0f, gScrnY_ModScale);
         gDropCar = numViewports * carsPerViewport;
+#ifdef VERSION_RELEASE
+        if (numViewports == 1 && carsPerViewport == 1) {
+            pFEndData->vehicles[1] = NULL;
+        }
+#endif
         if (pFEndData->screen == FE_SCREEN_FEATURES_UNLOCKED) {
             FE_PLACE_CARS(0.125f, 0.15625f, 0.0f, 0.0f);
         } else if (pFEndData->screen == FE_SCREEN_CHAMP_AWARDS) {
@@ -416,12 +430,22 @@ void FE_PrepareTrack(s32 numViewports, s32 carsPerViewport, s32 what, f32 yaw, f
         gScrnY_ModScale = numViewports;
         FO_vSetCurrentScaleFactor(1.0f, gScrnY_ModScale);
         gDropCar = numViewports * carsPerViewport;
+#ifdef VERSION_RELEASE
+        if (numViewports == 1 && carsPerViewport == 1) {
+            pFEndData->vehicles[1] = NULL;
+        }
+#endif
         if (carsPerViewport == 2) {
             FE_PLACE_CARS(0.3125f, 0.0f, -0.3125f, 0.0f);
         } else {
             FE_PLACE_CARS(0.0f, 0.0f, 0.0f, 0.0f);
         }
     } else if (what == 1) {
+#ifdef VERSION_RELEASE
+        for (i = 0; i < 2; i++) {
+            pFEndData->vehicles[i] = NULL;
+        }
+#endif
         for (i = 0; i < 3; i++) {
             FE_PrepareCar(i, 1);
         }
@@ -435,6 +459,52 @@ void FE_PrepareTrack(s32 numViewports, s32 carsPerViewport, s32 what, f32 yaw, f
     }
 }
 
+#ifdef VERSION_RELEASE
+STATIC void FE_SimulateVehicleControls(s32 player, s32 numViewports)
+{
+    f32 range;
+
+    FE_VEHICLE(player)->control.flags = 0;
+    gVehicleControl[player].timer -= FE_FRAME_TIME;
+    if (gVehicleControl[player].timer < 0.0f) {
+        if (gVehicleControl[player].flags & 1) {
+            gVehicleControl[player].flags &= ~1;
+            if (gVehicleControl[player].mode == 2) {
+                gVehicleControl[player].timer = 0.2f;
+            } else {
+                gVehicleControl[player].timer = 3.0f + 2.0f * Misc_Rand2Float();
+            }
+        } else {
+            if (gVehicleControl[player].mode == 2) {
+                gVehicleControl[player].timer = 0.2f + 0.5f * Misc_Rand2Float();
+                gVehicleControl[player].mode = 0;
+            } else if (gVehicleControl[player].mode == 1 || (u32)Misc_Rand2() % 101 > 60) {
+                FE_VEHICLE(player)->control.engine.gear = 1;
+                if (numViewports == 1) {
+                    range = 2.75f;
+                } else {
+                    range = 0.25f;
+                }
+                gVehicleControl[player].timer = 0.45f + range * Misc_Rand2Float();
+                gVehicleControl[player].mode = 0;
+            } else {
+                gVehicleControl[player].timer = 0.2f + 0.5f * Misc_Rand2Float();
+                if ((u32)Misc_Rand2() % 101 > 50) {
+                    gVehicleControl[player].mode = 2;
+                }
+            }
+            gVehicleControl[player].flags |= 1;
+        }
+    }
+    if (gVehicleControl[player].flags & 1) {
+        FE_VEHICLE(player)->control.flags |= CONTROL_THROTTLE;
+        FE_VEHICLE(player)->control.throttle = 1.0f;
+    } else {
+        FE_VEHICLE(player)->control.flags |= CONTROL_HANDBRAKE;
+        FE_VEHICLE(player)->control.brake = 1.0f;
+    }
+}
+#else
 STATIC void FE_SimulateVehicleControls(s32 player)
 {
     FE_VEHICLE(player)->control.flags = 0;
@@ -456,17 +526,26 @@ STATIC void FE_SimulateVehicleControls(s32 player)
         FE_VEHICLE(player)->control.throttle = 1.0f;
     }
 }
+#endif
 
 void FE_CarInit(s32 player)
 {
     FE_VEHICLE(player)->car->driver->number = player;
     FE_InitVehicleControls(player);
+#ifdef VERSION_RELEASE
+    UAudio_ResendCarData(player);
+#endif
 }
 
 STATIC void FE_InitVehicleControls(s32 player)
 {
     FE_VEHICLE(player)->control.flags = 0;
+#ifdef VERSION_RELEASE
+    gVehicleControl[player].timer = 2.0f;
+    gVehicleControl[player].mode = 1;
+#else
     gVehicleControl[player].timer = 4.0f;
+#endif
     gVehicleControl[player].flags = 0;
 }
 
@@ -485,15 +564,28 @@ void FE_SimulateTrack(s32 numViewports)
     VM_vPrepareViewportMgr();
     VM_vComputeAllViewportsTrackVisibility();
     TrkInfo_UpdateAnimationCounter(gSimuTickLastFrameDuration);
+#ifdef VERSION_RELEASE
+    Sfx_SimulateAllEffects(FE_FRAME_TIME);
+#else
     if (gDisplayMask & 8) {
         Sfx_SimulateAllEffects(FE_FRAME_TIME);
     }
+#endif
     for (i = 0; i < numViewports; i++) {
         s32 count = 1;
 
         if (i == 0 && gCarsPerViewport > 1) {
             count += gCarsPerViewport - 1;
         }
+#ifdef VERSION_RELEASE
+        while (count) {
+            count--;
+            if (FE_VEHICLE(i + count)) {
+                FE_SimulateVehicleControls(i + count, numViewports);
+                FE_VEHICLE(i + count)->update(FE_VEHICLE(i + count), FE_FRAME_TIME);
+            }
+        }
+#else
         if (gDisplayMask & 4) {
             while (count) {
                 count--;
@@ -503,6 +595,7 @@ void FE_SimulateTrack(s32 numViewports)
                 }
             }
         }
+#endif
         if (numViewports == 1) {
             gCameraBehavior[i].distance = FE_SlideTo(1.6875f, pFEndData->slide[i], 600.0f);
             gCameraBehavior[i].height = FE_SlideTo(0.875f, pFEndData->slide[i], 600.0f);
@@ -652,6 +745,141 @@ void FE_RenderSplineMap(s32 group, s32 track, f32 x, f32 y)
     pFEndData->splineMap->matrix.row[3].w = 1.0f;
 }
 
+#ifdef VERSION_RELEASE
+void FE_RenderCarModel(s32 player, s32 numPlayers, s32 reflection)
+{
+    s32 count = 1;
+
+    if (player == 0 && gCarsPerViewport > 1) {
+        count += gCarsPerViewport - 1;
+    }
+    while (count) {
+        if (!FE_VEHICLE(player)) {
+            break;
+        }
+        if (reflection) {
+            FE_SetCarCameraPosition(player, numPlayers, 2);
+            if (gCarsPerViewport > 1) {
+                VM_vSetCurrentViewport(0);
+            } else {
+                VM_vSetCurrentViewport(player);
+            }
+            FE_VEHICLE(player)->assembly->body->flags |= 1;
+            Vehicle_Draw(FE_VEHICLE(player));
+            FE_VEHICLE(player)->assembly->body->flags |= 1;
+            VM_vAddCurrentViewportObjectsToDisplayList();
+            FE_SetCarCameraPosition(player, numPlayers, 0);
+        } else {
+            if (gCarsPerViewport > 1) {
+                VM_vSetCurrentViewport(0);
+            } else {
+                VM_vSetCurrentViewport(player);
+            }
+            gFE_LightEnv2.directions[0].x = gFE_LightEnv2.directions[0].y = gFE_LightEnv2.directions[0].z = 1.0f;
+            Vec_Normalize3(&gFE_LightEnv2.directions[0], &gFE_LightEnv2.directions[0]);
+            SET_VEC3(gFE_LightEnv2.colors.row[0], 0.9f, 0.9f, 0.7f);
+            gFE_LightEnv2.colors.row[LIGHT_AMBIENT].x = gFE_LightEnv2.colors.row[LIGHT_AMBIENT].y = gFE_LightEnv2.colors.row[LIGHT_AMBIENT].z = 0.35f;
+            FE_VEHICLE(player)->car->lighting = &gFE_LightEnv2;
+            Vehicle_Draw(FE_VEHICLE(player));
+            VM_vAddCurrentViewportObjectsToDisplayList();
+        }
+        count--;
+        player++;
+    }
+}
+
+static inline void FE_SetLodDistances(VM_Viewport *viewport)
+{
+    s32 i;
+    f32 distance;
+    f32 scale;
+    f32 load;
+    u32 cpu;
+
+    distance = 0.015f * viewport->camera->distance;
+    cpu = gCpuLoadMonitoring[19];
+    if (cpu > 75) {
+        if (cpu > 100) {
+            cpu = 100;
+        }
+        scale = 1.0f - 0.024f * (cpu - 75);
+    } else {
+        scale = 1.0f;
+    }
+    load = gTimingOfDMAtoVIF1.load;
+    if (load > 0.0f) {
+        if (load > 1.0f) {
+            load = 1.0f;
+        }
+        load = 1.0f - 0.6f * load;
+        if (load < scale) {
+            scale = load;
+        }
+    }
+    distance *= scale;
+    viewport->lodDistances[0] = distance;
+    viewport->invLodDistance = 1.0f / distance;
+    for (i = 1; i < 3; i++) {
+        viewport->lodDistances[i] = 2.0f * viewport->lodDistances[i - 1];
+    }
+}
+
+void FE_RenderTrack(s32 player, s32 numPlayers, s32 start)
+{
+    VM_Viewport *viewport;
+    s32 i;
+
+    if (start) {
+        VM_vSetCurrentViewport(player);
+        Camera_SelectCamera(pFEndData->camera[player]);
+        viewport = &VM_gspCurrentViewportMgr->viewports[player];
+        for (i = 0; i < 3; i++) {
+            if (pFEndData->slots[i].res) {
+                if (pFEndData->slots[i].vehicle == FE_VEHICLE(player)) {
+                    Vehicle_PauseSfx(pFEndData->slots[i].vehicle, 0);
+                } else {
+                    Vehicle_PauseSfx(pFEndData->slots[i].vehicle, 1);
+                }
+            }
+        }
+        FE_SetLodDistances(VM_gspCurrentViewportMgr->spCurrent);
+        gCurrentGlowDefsThisFrame = &gGlowDefsThisFrame;
+        gCurrentGlowDefsThisFrame->count = 0;
+        Camera_SetupTransformation(pFEndData->camera[player], NULL);
+        DL_vSetCurrentDisplayList(0);
+        DL_vSetCurrentDisplayListOffset(VM_gspCurrentViewportMgr->spCurrent->displayListOffset);
+        FE_SetGenericViewportStates(pFEndData->camera[player]);
+        DL_vSetCurrentDisplayList(0);
+        DL_vSetDisplayListPosition(DL_FIRST, 0.0f);
+        FE_SetViewportScissor(viewport->camera);
+        DS_vAddChangingStates();
+        DS_FlushStates();
+        FO_vSetCurrentViewportFromCamera(viewport->camera);
+        PR_vSetCurrentViewportFromCamera(viewport->camera);
+    } else {
+        viewport = &VM_gspCurrentViewportMgr->viewports[player];
+        FE_SetCarCameraPosition(player, numPlayers, 2);
+        VM_vSetCurrentViewport(player);
+        Sfx_RenderAllEffects(viewport);
+        Sfx_RenderAllEffectsAfterRoadLayers(viewport);
+        FE_SetCarCameraPosition(player, numPlayers, 0);
+        Sfx_RenderAllEffects(viewport);
+        Sfx_RenderAllEffectsAfterRoadLayers(viewport);
+        TrkInfo_DisplayPanorama(viewport, viewport->camera);
+        TK_vAddVisibleTrackToDisplayList(&viewport->visibility, viewport->camera, VM_gspCurrentViewportMgr->trackObject);
+        LT_SetCurrentViewport(player);
+        LT_spCurrentLightTrailMgr_g->current->first = NULL;
+        TrkInfo_DrawLightGlows(&viewport->visibility);
+        LT_vManageAllLightTrails(viewport->camera, gSimuTickLastFrameDuration);
+        LT_SetCurrentViewport(player);
+        LT_vRenderAllLightTrails(viewport->camera);
+        ColGlow_RenderAllGlowInCurrentList(viewport);
+        gCurrentGlowDefsThisFrame->count = 0;
+        SF_vUpdateSunFlare();
+        SF_vAddSunFlareToDisplayList();
+    }
+}
+#else
 void FE_RenderCarModel(s32 player, s32 numPlayers, s32 reflection)
 {
     s32 count = 1;
@@ -775,6 +1003,7 @@ void FE_RenderTrack(s32 player, s32 numPlayers, s32 start)
         }
     }
 }
+#endif
 
 GLOBAL(u8 gCarsPerViewport[0x4]);
 GLOBAL(u8 gCameraCircleRate[0x4]);
