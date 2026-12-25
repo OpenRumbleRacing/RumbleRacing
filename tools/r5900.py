@@ -1,7 +1,7 @@
 """R5900 (PS2 Emotion Engine) disassembly.
 
 Capstone's MIPS backend stops dead on R5900-only opcodes -- about 23.8k of the
-253k words in orig/SLUS_201.74 -- so this module decodes word by word and
+253k words in orig/proto/SLUS_201.74 -- so this module decodes word by word and
 restarts after each failure, filling the gaps with a small supplemental
 decoder for the encodings that actually show up in compiler output:
 

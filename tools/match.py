@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Byte-match every function in src/ against orig/SLUS_201.74.
+"""Byte-match every function in src/ against orig/<version>/SLUS_201.74.
 
-    tools/match.py [Function ...]
+    [VERSION=release] tools/match.py [Function ...]
 
 Compiles each needed translation unit with tools/mwcc.sh, applies the object's
 relocations using the prototype's real addresses, and compares the resulting
@@ -26,7 +26,8 @@ from elf32 import (Elf32, R_MIPS_26, R_MIPS_CALL16, R_MIPS_GPREL16,
 from r5900 import Program
 from xmap import Xmap
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from versions import BUILD, CURRENT, DEFINES, ELF, ROOT, SYMBOLS
+
 FLAGS = ['-O4,p', '-sdatathreshold', '2048', '-str', 'readonly']
 STT_FUNC = 2
 
@@ -40,12 +41,12 @@ def dropped_by_linker(path):
     return set(re.findall(r'^\t([A-Za-z_]\w*)\t\((\w+\.c) \)$', open(path, errors='replace').read(), re.M))
 
 
-def compile_unit(unit, flags=FLAGS, out='build'):
+def compile_unit(unit, flags=FLAGS, out=BUILD):
     """-> (unit, object path or None, compiler output)"""
     obj = os.path.join(ROOT, out, unit[:-2] + '.o')
     if os.path.exists(obj):
         os.remove(obj)          # never compare against a stale object
-    r = subprocess.run([os.path.join(ROOT, 'tools', 'mwcc.sh'), '-c', *flags,
+    r = subprocess.run([os.path.join(ROOT, 'tools', 'mwcc.sh'), '-c', *flags, *DEFINES,
                         '-i', os.path.join(ROOT, 'include'), '-o', obj,
                         os.path.join(ROOT, 'src', unit)],
                        capture_output=True, text=True)
@@ -153,12 +154,12 @@ def main():
     ap.add_argument('names', nargs='*')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--flags', default=' '.join(FLAGS))
-    ap.add_argument('--out', default='build', help='object directory, relative to the root')
+    ap.add_argument('--out', default=BUILD, help='object directory, relative to the root')
     ap.add_argument('-q', '--quiet', action='store_true', help='only print failures')
     args = ap.parse_args()
 
-    prog = Program(Elf32(os.path.join(ROOT, 'orig', 'SLUS_201.74')))
-    xmap = Xmap(os.path.join(ROOT, 'orig', 'XMAP.TXT'))
+    prog = Program(Elf32(ELF))
+    xmap = Xmap(SYMBOLS)
     where = {(n, f): a for a, (n, f) in xmap.names(prog).items()}
 
     units = sorted(f for f in os.listdir(os.path.join(ROOT, 'src')) if f.endswith('.c'))
@@ -169,8 +170,8 @@ def main():
     with ThreadPoolExecutor(args.jobs) as ex:
         built = list(ex.map(lambda u: compile_unit(u, args.flags.split(), args.out), units))
 
-    dropped = dropped_by_linker(os.path.join(ROOT, 'orig', 'XMAP.TXT'))
-    ok = total = 0
+    dropped = dropped_by_linker(SYMBOLS)
+    ok = total = absent = 0
     failed = False
     found = set()
     for unit, path, log in built:
@@ -194,8 +195,13 @@ def main():
             if (n, unit) in dropped and not where.get((n, unit)):
                 print('--   %-36s %s: dropped by the linker, not in the image, not counted' % (n, unit))
                 continue
-            total += 1
             a = where.get((n, unit))
+            if a is None and CURRENT.name != 'proto':
+                absent += 1
+                if args.names:
+                    print('--   %-36s %s: no address known in this version' % (n, unit))
+                continue
+            total += 1
             size = a and (prog.funcs.get(a) or prog.analyze(a) or {}).get('size')
             if not size:
                 print('FAIL %-36s %s: no such function in the image' % (n, unit))
@@ -217,7 +223,8 @@ def main():
         if n not in found:
             failed = True
             print('FAIL %s is not defined in src/' % n)
-    print('\n%d of %d functions byte-match' % (ok, total))
+    print('\n%d of %d functions byte-match%s' % (
+        ok, total, '; %d have no known address in the %s' % (absent, CURRENT.title) if absent else ''))
     return 1 if failed or ok != total else 0
 
 

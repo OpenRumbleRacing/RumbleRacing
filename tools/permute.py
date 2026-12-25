@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from match import ROOT, FLAGS, Unit
+from versions import BUILD, DEFINES
 from quick import image
 
 DECL = re.compile(r'^ {4,}(?!return\b|goto\b|else\b)(?:const |struct |volatile |static )*[A-Za-z_]\w*[ *]+[\w\[\]]+(?:(?:, \*?[\w\[\]]+)*| = [^;]*);$')
@@ -85,7 +86,7 @@ def main():
     ap.add_argument('-b', '--best', action='store_true')
     args = ap.parse_args()
     prog, xmap, names = image()
-    tmp = tempfile.mkdtemp(dir=os.path.join(ROOT, 'build'))
+    tmp = tempfile.mkdtemp(dir=BUILD)
     jobs = []
     for want in args.names:
         a, unit = next((a, f) for a, (n, f) in names.items() if n == want
@@ -101,7 +102,7 @@ def main():
             os.remove(o)
         # what follows cannot change this function; the pointer keeps a static one from being dropped
         open(c, 'w').write(parts[0] + '\n'.join(body) + '\n}\nvoid *permute_keep = (void *)%s;\n' % want)
-        subprocess.run([os.path.join(ROOT, 'tools', 'mwcc.sh'), '-c', *FLAGS, '-i',
+        subprocess.run([os.path.join(ROOT, 'tools', 'mwcc.sh'), '-c', *FLAGS, *DEFINES, '-i',
                         os.path.join(ROOT, 'include'), '-o', o, c], capture_output=True)
         if not os.path.exists(o):
             return None

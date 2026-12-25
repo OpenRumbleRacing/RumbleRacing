@@ -6,10 +6,16 @@ PYTHON ?= python3
 CFLAGS ?= -O4,p -sdatathreshold 2048 -str readonly
 FUNC   ?=
 
-ORIG  := orig/SLUS_201.74 orig/XMAP.TXT
+# proto (2001-02-07) or release (2001-03-21): see tools/versions.py
+VERSION ?= proto
+export VERSION
+
+ORIG_proto   := orig/proto/SLUS_201.74 orig/proto/XMAP.TXT
+ORIG_release := orig/release/SLUS_201.74 config/release/symbols.txt
+ORIG  := $(or $(ORIG_$(VERSION)),$(error VERSION=$(VERSION): use proto or release))
 TOOLS := tools/mwcps2-2.4-001213/mwccps2.exe
 
-.PHONY: help vu quick permute asm list verify equiv diff match progress names threshold clean check-orig check-tools
+.PHONY: help symbols vu quick permute asm list verify equiv diff match progress names threshold clean check-orig check-tools proto-only
 
 help:
 	@echo 'Targets:'
@@ -23,15 +29,20 @@ help:
 	@echo '  make permute FUNC=<Name>      reorder a function for 45 s, keep the closest version'
 	@echo '  make progress                 run the match check and draw progress.svg / .png'
 	@echo '  make equiv [FUNC=<Name>]      behavioural check of src/ (clang + interpreter; not a match)'
+	@echo '  make symbols VERSION=release  find the release functions by comparison with the prototype'
 	@echo '  make names                    summary of the image and its link map'
 	@echo '  make threshold                re-derive the -sdatathreshold value'
 	@echo '  make clean                    remove build/ and asm/'
 	@echo
+	@echo 'VERSION=release selects the release for every target but vu, equiv and threshold (now: $(VERSION))'
 	@echo 'Compiler flags: $(CFLAGS)'
 
 check-orig:
 	@for f in $(ORIG); do test -f $$f || { \
 	  echo "missing $$f -- see README.md, section \"What you need to supply\""; exit 1; }; done
+
+proto-only:
+	@test "$(VERSION)" = proto || { echo "this target is only for the prototype"; exit 1; }
 
 check-tools:
 	@test -f $(TOOLS) || { \
@@ -46,7 +57,7 @@ asm: check-orig
 verify: check-orig
 	@$(PYTHON) tools/verify_asm.py
 
-equiv: check-orig
+equiv: proto-only check-orig
 	@$(PYTHON) tools/equiv.py $(FUNC)
 
 diff: check-orig check-tools
@@ -59,7 +70,7 @@ match: check-orig check-tools
 quick: check-orig check-tools
 	@$(PYTHON) tools/quick.py $(FUNC)
 
-vu: check-orig
+vu: proto-only check-orig
 	@$(PYTHON) tools/vu.py
 
 permute: check-orig check-tools
@@ -69,10 +80,13 @@ permute: check-orig check-tools
 progress: check-orig check-tools
 	@$(PYTHON) tools/progress.py
 
+symbols:
+	@$(PYTHON) tools/findsyms.py -v
+
 names: check-orig
 	@$(PYTHON) tools/names.py
 
-threshold: check-orig
+threshold: proto-only check-orig
 	@$(PYTHON) tools/names.py --threshold
 
 clean:

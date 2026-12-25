@@ -8,8 +8,8 @@
 /build/
 
 # Progress pictures (regenerate with `make progress`)
-/progress.png
-/progress.svg
+/progress*.png
+/progress*.svg
 
 # Generated target assembly (regenerate with `make asm`)
 /asm/

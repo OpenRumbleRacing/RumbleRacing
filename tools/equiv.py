@@ -4,7 +4,7 @@
     tools/equiv.py [Name ...] [--trials N]
 
 Compiles src/*.c for MIPS with clang (NOT with the real compiler), then runs
-the original function out of orig/SLUS_201.74 and the recompiled one in the
+the original function out of orig/proto/SLUS_201.74 and the recompiled one in the
 same interpreter from identical randomised memory, comparing the return value
 and every byte either side changed.
 
@@ -2870,9 +2870,9 @@ def main():
 
     if not os.path.exists(CLANG):
         sys.exit('%s not found; set EQUIV_CLANG to a clang with the mipsel target' % CLANG)
-    elf = Elf32(os.path.join(ROOT, 'orig', 'SLUS_201.74'))
+    elf = Elf32(os.path.join(ROOT, 'orig', 'proto', 'SLUS_201.74'))
     prog = Program(elf)
-    xmap = Xmap(os.path.join(ROOT, 'orig', 'XMAP.TXT'))
+    xmap = Xmap(os.path.join(ROOT, 'orig', 'proto', 'XMAP.TXT'))
     xmap.names(prog)                # gives prog.funcs the map's sizes
     addrs, where = xmap.function_addresses(), xmap.data_addresses()
 

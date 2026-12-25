@@ -22,7 +22,7 @@ FUNC = re.compile(r'((?:^/\*(?:(?!\*/).)*?\*/\n)?)^((?![\s#/}])[^\n;={]*?\b(\w+)
 def main():
     text = open(sys.argv[1]).read()
     replace = '--replace' in sys.argv
-    xmap = Xmap(os.path.join(gen_src.ROOT, 'orig', 'XMAP.TXT'))
+    xmap = Xmap(os.path.join(gen_src.ROOT, 'orig', 'proto', 'XMAP.TXT'))
     order = {}
     for s in sorted(xmap.text, key=lambda s: s.addr):
         order.setdefault(s.file, []).append(s.name)

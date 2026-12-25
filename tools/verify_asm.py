@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check every asm/*.s line against orig/SLUS_201.74.
+"""Check every asm/*.s line against orig/<version>/SLUS_201.74.
 
 Each generated line carries /* ADDR WORD */.  This re-reads those words out of
 the image and confirms they match and that addresses run consecutively, so a
@@ -14,13 +14,13 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from elf32 import Elf32
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from versions import CURRENT, ELF, ROOT
 LINE = re.compile(r'/\* ([0-9A-F]{6}) ([0-9A-F]{8}) \*/')
 
 
 def main():
-    elf = Elf32(os.path.join(ROOT, 'orig', 'SLUS_201.74'))
-    files = sorted(glob.glob(os.path.join(ROOT, 'asm', '*.s')))
+    elf = Elf32(ELF)
+    files = sorted(glob.glob(os.path.join(ROOT, 'asm', CURRENT.name, '*.s')))
     if not files:
         sys.exit('no asm/*.s yet -- run `make asm`')
     bad = 0

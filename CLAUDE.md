@@ -1,13 +1,13 @@
 # Rumble Racing PS2 prototype — decompilation
 
-Matching decompilation of the 2001-02-07 prototype (`orig/SLUS_201.74`) against
+Matching decompilation of the 2001-02-07 prototype (`orig/proto/SLUS_201.74`) against
 the original executable. Sibling to `../rumble-racing-re`, which handles asset
 formats rather than code.
 
 ## The target changed on 2026-12-24: read this first
 
-`orig/SLUS_201.74` (1,013,992 bytes, SHA-1 `a8801838291768c3f14e2c173aec9b9bf21615ab`)
-replaced `SLES_501.20`, the 2001-03-27 build. **`orig/XMAP.TXT` is this
+`orig/proto/SLUS_201.74` (1,013,992 bytes, SHA-1 `a8801838291768c3f14e2c173aec9b9bf21615ab`)
+replaced `SLES_501.20`, the 2001-03-27 build. **`orig/proto/XMAP.TXT` is this
 executable's own link map**, so its addresses, names and sizes are exact, for
 code and data alike. Checked:
 
@@ -25,6 +25,22 @@ The tools, Makefile and README are converted. **The C was written against
 `SLES_501.20`, the later build, then corrected**, so when a function differs, suspect
 code that changed between the builds before register tricks. The old executable is at
 `../rumble-racing-re/DATA-MAR/SLES_501.20`.
+
+## Two versions, one source
+
+`VERSION=proto` (default) or `VERSION=release` selects the image, symbols and object directory
+(`tools/versions.py`). The release is the US one of 2001-03-21 (`orig/release/SLUS_201.74`, 979,560 bytes, SHA-1
+`877be26612f103fb7b9a42ec9329753c3f23921b`, `_gp` `0x1F16F0`), built with the same compiler.
+
+- The release compiles with `-d VERSION_RELEASE`, the prototype with no define. Write `#ifdef VERSION_RELEASE`.
+- **A change is good only if both `make match` and `make match VERSION=release` keep every match they had.**
+- Put structure differences in the headers. Give a function that was mostly rewritten two whole copies.
+- The release has no link map. `make symbols VERSION=release` writes `config/release/symbols.txt` by comparison, so
+  **its addresses are inferred, not exact**; the last column says how, and `?` means no call confirms it. If a
+  function differs by one address, suspect the list first. Do not edit it: put a correction in
+  `config/release/fixed.txt` (`address name (file.c)`) and run it again.
+- `vu` and `equiv` are only for the prototype. The release has the same VU0 micro code but different VU1 micro code.
+- Everything below was learned on the prototype.
 
 ## Build configuration — all of this is derived, not guessed
 
@@ -46,6 +62,7 @@ Do not change these without evidence, and do not touch mwcc's
 make list                      # candidates, smallest first
 make asm                       # regenerate asm/ for all named functions
 make verify                    # asm/*.s vs the image, byte for byte
+make symbols VERSION=release   # find the release functions; writes config/release/symbols.txt
 make quick [FUNC=<Name>]       # match check in seconds, diffs for named functions; the working loop
 make permute FUNC=<Name>       # reorder declarations for 45 s, keep the closest; run one at a time
 make match [FUNC=<Name>]       # the full match check, the one to report
@@ -175,7 +192,7 @@ from the map itself.
   ones), and keep a pool of different results, not only the best. Those blocks are fitted, not evidence of the original.
 - **The size of the source text and the length of the checkout path** can change constant order in `FE_Menus.c` (rarely elsewhere).
   If one of its functions fails after an unrelated edit, add blank lines to test for this before you touch the C.
-- **Functions the linker dropped** are named in `orig/XMAP.TXT` and did influence their neighbours. Write one only if it
+- **Functions the linker dropped** are named in `orig/proto/XMAP.TXT` and did influence their neighbours. Write one only if it
   makes another function match. `Hud_DrawLine` is the only one: its body is a guess, and nine functions of `UHud.c` need it.
 - **Empty delay slots in the target**: one `x = c ? a : b` turned into `movn` sets off a clean-up pass over the whole
   function. Write it as `if/else`. `else { rest }` in place of an early return can do it too.
@@ -185,7 +202,10 @@ from the map itself.
 
 ## State
 
-`make match`: 1,745 of 1,745, every function of the game's own C (`Hud_DrawLine` is not in the image and not counted). `make vu`: both
+Release: 1,006 of the 1,488 functions with a known address match, with no change to the C yet; 257 have no address.
+Of the 482 that fail, 97 differ by 1 to 3 words, mostly structure offsets.
+
+Prototype, `make match`: 1,745 of 1,745, every function of the game's own C (`Hud_DrawLine` is not in the image and not counted). `make vu`: both
 micro code files. The raw-file path is `UStream.c` (blocks, chunks, decompression, queues),
 then one `*_DownLoad*` / `*_Parse*` function per resource type.
 

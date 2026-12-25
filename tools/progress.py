@@ -15,7 +15,7 @@ from html import escape
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from xmap import Xmap
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from versions import CURRENT, ROOT, SYMBOLS
 MATCH, WIP, TODO = '#257de0', '#f47230', '#dcdcdc'
 INK, MUTED, SURFACE = '#191919', '#666666', '#ffffff'
 W, H, PAD = 1600, 1130, 40
@@ -72,7 +72,7 @@ def squarify(items, x, y, w, h):
 def main():
     done = run_match()
     files = {}
-    for size, name, f in Xmap(os.path.join(ROOT, 'orig', 'XMAP.TXT')).game_functions().values():
+    for size, name, f in Xmap(SYMBOLS).game_functions().values():
         files.setdefault(f, {})[name] = (TODO, size)
     for f, d in done.items():
         files.setdefault(f, {}).update(d)
@@ -92,7 +92,7 @@ def main():
         o.append('<text x="%.1f" y="%.1f" font-size="%g" fill="%s" font-weight="%d" '
                  'text-anchor="%s">%s</text>' % (x, y, size, fill, weight, anchor, escape(s)))
 
-    text(PAD, 58, 'Rumble Racing prototype: byte-matching progress', 28, INK, 600)
+    text(PAD, 58, 'Rumble Racing, %s: byte-matching progress' % CURRENT.title, 28, INK, 600)
     # headline numbers
     cw = (W - 2 * PAD - 2 * 40) / 3
     for i, (label, a, b, fmt) in enumerate((
@@ -156,10 +156,10 @@ def main():
         text(lx, top + len(rows) * step + 18, 'and %d more files started' % more, 14, MUTED)
 
     text(PAD, H - 26, 'Matched means compiled with the original compiler and identical to '
-         'SLUS_201.74. Function names and sizes are from its link map. '
+         'SLUS_201.74. Function names and sizes are from %s. ' % ('its link map' if CURRENT.name == 'proto' else CURRENT.symbols) +
          'Libraries and assembly files are not counted.', 13, MUTED)
 
-    svg = os.path.join(ROOT, 'progress.svg')
+    svg = os.path.join(ROOT, 'progress.svg' if CURRENT.name == 'proto' else 'progress-%s.svg' % CURRENT.name)
     with open(svg, 'w') as fh:
         fh.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
                  'font-family="Helvetica Neue, Helvetica, Arial, sans-serif">\n' % (W, H, W, H))
@@ -169,9 +169,9 @@ def main():
           % (nm, nf, len(full), len(files), ', '.join(sorted(full)), bm, bt))
     if shutil.which('rsvg-convert'):
         subprocess.run(['rsvg-convert', '-z', '2', '-o', svg[:-3] + 'png', svg], check=True)
-        print('wrote progress.svg, progress.png')
+        print('wrote %s and its .png' % os.path.basename(svg))
     else:
-        print('wrote progress.svg (install librsvg for a PNG)')
+        print('wrote ' + os.path.basename(svg) + ' (install librsvg for a PNG)')
 
 
 if __name__ == '__main__':

@@ -5,7 +5,7 @@
 
 Compiles src/<Name>.c with tools/mwcc.sh, disassembles the <Name> symbol out of
 the resulting object, and lines it up against the same function in
-orig/SLUS_201.74.
+orig/<version>/SLUS_201.74.
 
 Both sides are symbolised before comparing, so an address that the target
 reaches as `addiu $v0, $gp, -0x24d4` and the fresh object reaches as a
@@ -26,7 +26,7 @@ from elf32 import (Elf32, RELOC_NAMES, R_MIPS_26, R_MIPS_CALL16, R_MIPS_HI16,
 from r5900 import BRANCHES, Program, decode
 from xmap import Xmap
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from versions import BUILD, DEFINES, ELF, ROOT, SYMBOLS
 GP_RE = re.compile(r'(-?0x[0-9a-fA-F]+)\(\$gp\)|\$gp, (-?0x[0-9a-fA-F]+)')
 # The immediate, never the digit inside a register name ($v0, $f12).
 IMM_RE = re.compile(r'(?<![\w$])-?(?:0x[0-9a-fA-F]+|\d+)(?=$|\()')
@@ -159,8 +159,8 @@ def main():
     ap.add_argument('--flags', default='-O4,p -sdatathreshold 2048 -str readonly')
     args = ap.parse_args()
 
-    prog = Program(Elf32(os.path.join(ROOT, 'orig', 'SLUS_201.74')))
-    xmap = Xmap(os.path.join(ROOT, 'orig', 'XMAP.TXT'))
+    prog = Program(Elf32(ELF))
+    xmap = Xmap(SYMBOLS)
     names = xmap.names(prog)
     addr = next((a for a, (n, _f) in names.items() if n == args.func), None)
     if addr is None:
@@ -168,15 +168,15 @@ def main():
     unit = names[addr][1]
 
     src = os.path.join(ROOT, 'src', unit)
-    obj = os.path.join(ROOT, 'build', unit[:-2] + '.o')
+    obj = os.path.join(BUILD, unit[:-2] + '.o')
     if not os.path.exists(src):
         sys.exit('%s does not exist yet -- %s lives in %s'
                  % (os.path.relpath(src, ROOT), args.func, unit))
 
     if not args.no_compile:
-        os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
+        os.makedirs(BUILD, exist_ok=True)
         cmd = [os.path.join(ROOT, 'tools', 'mwcc.sh'), '-c',
-               *args.flags.split(), '-i', os.path.join(ROOT, 'include'),
+               *args.flags.split(), *DEFINES, '-i', os.path.join(ROOT, 'include'),
                '-o', obj, src]
         print(DIM + '$ ' + ' '.join(cmd) + RESET)
         r = subprocess.run(cmd, capture_output=True, text=True)

@@ -1,7 +1,8 @@
-"""Names, addresses and sizes from orig/XMAP.TXT, the Metrowerks link map.
+"""Names, addresses and sizes from orig/proto/XMAP.TXT, the Metrowerks link map.
 
-The map is orig/SLUS_201.74's own (its .symtab is empty), so everything in it is
-exact: code and data, with the source file each symbol came from.
+The map is the prototype's own (its .symtab is empty), so everything in it is
+exact: code and data, with the source file each symbol came from.  The list for
+the release, config/release/symbols.txt, has the same rows but is inferred.
 """
 import re
 from bisect import bisect_right
@@ -21,7 +22,7 @@ class Xmap:
         self.data = []
         self.scope = {}          # name -> 'global' | 'local'
         for line in open(path, errors='replace'):
-            m = ROW_RE.match(line)
+            m = ROW_RE.match(line.split('\t;')[0])
             if m:
                 a, z, sec, name, f = int(m[1], 16), int(m[2], 16), m[3], m[4], m[5].strip()
                 if name.startswith('.') or sec == 'vutext' and '$' in name:

@@ -2,7 +2,7 @@
 """VU micro code: assembler, disassembler, and the check of src/*.dsm against the image.
 
     tools/vu.py                       assemble src/LLVU0_A.dsm and src/LLVU1_A.dsm, compare every byte
-                                      with orig/SLUS_201.74 and every label with orig/XMAP.TXT
+                                      with orig/proto/SLUS_201.74, labels with orig/proto/XMAP.TXT
     tools/vu.py LLVU0_A.dsm           the same for one file
     tools/vu.py -d LLVU0_A.dsm        disassemble that file's part of the image, labels from the map
     tools/vu.py -l LLVU0_A.dsm        assemble src/LLVU0_A.dsm and list micro address, words and source
@@ -435,7 +435,7 @@ class Assembly:
 def map_labels(unit):
     """[(address, name)] of the unit in the map, without its `_$`, and its global names."""
     rows, glob = [], []
-    path = os.path.join(ROOT, 'orig', 'XMAP.TXT')
+    path = os.path.join(ROOT, 'orig', 'proto', 'XMAP.TXT')
     for line in open(path, errors='replace'):
         m = re.match(r'\s+([0-9A-F]{8}) [0-9A-F]{8} \.vutext (?:_\$)?(\w\S*)\s+\((.+?)\s*\)', line)
         if m and m[3] == unit:
@@ -450,7 +450,7 @@ def image_part(unit):
     """(address, bytes): from the DMA tag as far as its count says."""
     rows, _ = map_labels(unit)
     base = dict((n, a) for a, n in rows)[UNITS[unit]]
-    for va, blob in Elf32(os.path.join(ROOT, 'orig', 'SLUS_201.74')).loadable():
+    for va, blob in Elf32(os.path.join(ROOT, 'orig', 'proto', 'SLUS_201.74')).loadable():
         if va <= base < va + len(blob):
             tag, _ = struct.unpack_from('<II', blob, base - va)
             if tag >> 28 != 7:

@@ -13,7 +13,7 @@ from elf32 import Elf32
 from r5900 import Program
 from xmap import Xmap
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from versions import ELF, ROOT, SYMBOLS
 
 
 def main():
@@ -22,8 +22,8 @@ def main():
     ap.add_argument('--files', type=int, default=20)
     args = ap.parse_args()
 
-    elf = Elf32(os.path.join(ROOT, 'orig', 'SLUS_201.74'))
-    xmap = Xmap(os.path.join(ROOT, 'orig', 'XMAP.TXT'))
+    elf = Elf32(ELF)
+    xmap = Xmap(SYMBOLS)
 
     if args.threshold:
         small, large = xmap.sdata_threshold_bracket()
@@ -37,7 +37,7 @@ def main():
             print('=> the only round value in that window is %d' % rounds[0])
         return
 
-    prog = Program(Elf32(os.path.join(ROOT, 'orig', 'SLUS_201.74')))
+    prog = Program(Elf32(ELF))
     names = xmap.names(prog)
     files = {}
     for a, (n, f) in names.items():

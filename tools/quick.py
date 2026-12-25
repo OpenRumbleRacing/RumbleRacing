@@ -18,19 +18,20 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import diff
+from versions import BUILD, ELF, SYMBOLS
 from match import ROOT, FLAGS, Elf32, Program, Unit, Xmap, compile_unit
 
-SRC, INC, OUT = (os.path.join(ROOT, d) for d in ('src', 'include', 'build'))
+SRC, INC, OUT = os.path.join(ROOT, 'src'), os.path.join(ROOT, 'include'), BUILD
 
 
 def image():
     """The decoded image, kept in build/ because decoding takes seconds."""
-    elf, cache = os.path.join(ROOT, 'orig', 'SLUS_201.74'), os.path.join(OUT, 'image.pickle')
-    deps = [elf] + [os.path.join(ROOT, 'tools', f) for f in ('r5900.py', 'elf32.py', 'xmap.py')]
+    elf, cache = ELF, os.path.join(OUT, 'image.pickle')
+    deps = [elf, SYMBOLS] + [os.path.join(ROOT, 'tools', f) for f in ('r5900.py', 'elf32.py', 'xmap.py')]
     if os.path.exists(cache) and all(os.path.getmtime(cache) > os.path.getmtime(d) for d in deps):
         with open(cache, 'rb') as f:
             return pickle.load(f)
-    prog, xmap = Program(Elf32(elf)), Xmap(os.path.join(ROOT, 'orig', 'XMAP.TXT'))
+    prog, xmap = Program(Elf32(elf)), Xmap(SYMBOLS)
     got = prog, xmap, xmap.names(prog)
     sys.setrecursionlimit(10000)
     with open(cache, 'wb') as f:

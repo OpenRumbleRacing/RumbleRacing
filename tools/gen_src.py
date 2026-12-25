@@ -158,7 +158,7 @@ def globals_block(body, data):
 
 
 def main():
-    path = os.path.join(ROOT, 'orig', 'XMAP.TXT')
+    path = os.path.join(ROOT, 'orig', 'proto', 'XMAP.TXT')
     x = Xmap(path)
     files, vu = set(), defaultdict(list)
     for line in open(path, errors='replace'):

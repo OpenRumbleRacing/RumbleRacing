@@ -3,12 +3,22 @@
 This repository contains C source code for a prototype of the PlayStation 2 game Rumble Racing.
 The date of the prototype is 7 February 2001. We made the source code from the game executable.
 The aim is source code that compiles to the original machine code, byte for byte.
+Work on the US release of 21 March 2001 has started in the same source code.
 
 ## Status
 
+Prototype:
+
 - All 1,745 functions in the C files of the game have source code, and all of them agree with the original machine code.
 - The micro code for the two vector units (VU0 and VU1) also agrees with the original, byte for byte.
-- The project compares each function with the original. It does not make a full game executable.
+
+Release:
+
+- Without changes to the source code, 1,006 functions agree with the release.
+- 482 functions do not agree, and 257 functions of the prototype have no known address in the release.
+- The micro code for VU0 is the same as in the prototype. The micro code for VU1 is different.
+
+The project compares each function with the original. It does not make a full game executable.
 
 ## What you need to supply
 
@@ -16,8 +26,9 @@ This repository does not contain the game or the compiler. Put these files in po
 
 | Path | Item |
 | --- | --- |
-| `orig/SLUS_201.74` | The prototype executable. Its SHA-1 value is `a8801838291768c3f14e2c173aec9b9bf21615ab`. |
-| `orig/XMAP.TXT` | The link map of the executable. |
+| `orig/proto/SLUS_201.74` | The prototype executable. Its SHA-1 value is `a8801838291768c3f14e2c173aec9b9bf21615ab`. |
+| `orig/proto/XMAP.TXT` | The link map of the prototype executable. |
+| `orig/release/SLUS_201.74` | The release executable, only for work on the release. Its SHA-1 value is `877be26612f103fb7b9a42ec9329753c3f23921b`. |
 | `tools/mwcps2-2.4-001213/` | The Metrowerks CodeWarrior compiler for PS2, version 2.4. You must have a licence for it. |
 
 Install `python3`, the Python package `capstone`, and `wine`.
@@ -31,6 +42,9 @@ Install `python3`, the Python package `capstone`, and `wine`.
 5. To make sure that the assembly code is correct, run `make verify`.
 6. To compare the micro code with the original, run `make vu`.
 
+These commands use the prototype. To use the release, add `VERSION=release` to the command, for example
+`make match VERSION=release`. The command `make vu` is only for the prototype.
+
 `make match` does not count `Hud_DrawLine`, because this function is not in the executable.
 
 ## Directories
@@ -39,10 +53,19 @@ Install `python3`, the Python package `capstone`, and `wine`.
 | --- | --- |
 | `src/` | One source file for each source file of the original game. |
 | `include/` | The header files. |
+| `config/` | The symbol list of the release. |
 | `tools/` | The scripts that compare, disassemble and examine the code. |
 | `docs/` | Notes about the micro code. |
 | `orig/` | The original files. You supply them. |
 | `asm/`, `build/` | Files that the tools make. |
+
+## Two versions
+
+The two versions use the same source files. Code that is only in the release is in `#ifdef VERSION_RELEASE`.
+The release has no link map. The command `make symbols VERSION=release` compares the release with the prototype
+and writes the addresses that it finds to `config/release/symbols.txt`.
+
+After each change to the source code, run `make match` for the two versions.
 
 ## Names
 
