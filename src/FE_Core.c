@@ -1967,7 +1967,7 @@ again1:
                     } else if (class > 6) {
                         gCarSetup.cars[i].carType = FE_GetCar((Misc_Rand2() & 1) + 3, -1);
                     } else {
-                        gCarSetup.cars[i].carType = FE_GetCar(class, -1);
+                        gCarSetup.cars[i].carType = FE_GetCar((u32)class, -1);
                     }
                     k = FE_CountUnlockedCars(pDriverID[gCarSetup.cars[i].carType].class, maxSkin);
                     for (j = 0; j < i; j++) {
