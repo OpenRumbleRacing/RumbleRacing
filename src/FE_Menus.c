@@ -3983,7 +3983,11 @@ prev:
             }
             PR_vSetCurrentViewportFromCamera(fe->camera[0]);
             FE_DecorateString(1, FE_FindTextRes(4011), 88, 350);
-            FE_RenderInterfaceModel(0, 88.0f, 344.0f, 3.3124f, 0.017453292f * (fe->angle % 360), 0.0f, 0.0f, 0);
+            {
+                f32 posX = 88.0f;
+
+                FE_RenderInterfaceModel(0, posX, 344.0f, 3.3124f, 0.017453292f * (fe->angle % 360), 0.0f, 0.0f, 0);
+            }
         } else {
             opacity = fe->screenVar / 10000.0f;
             if (gFEData.teamRace) {

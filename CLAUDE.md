@@ -111,8 +111,10 @@ from the map itself.
 - **Invented names.** The map annotates objects
   `(object,global)` / `(object,local)`; `local` means file-`static`. Every type, field, macro
   and local name is ours; a field whose purpose is not known stays `unk_XX`.
-- **No comments in `src/` and `include/`**, except one at the top of each file that says in ASD-STE100
-  Simplified Technical English what the file does. `gen_src.py` and `addfuncs.py` write comments: remove them.
+- **Comments in `src/` and `include/`**: one at the top of each file that says in ASD-STE100 Simplified Technical English
+  what the file does, and one above each known bug of the original game: `/* BUG: ... */` for a bug that the release has,
+  `/* FIXED BUG: ... */` for a prototype bug that the release corrects. No others. `gen_src.py` and `addfuncs.py` write comments:
+  remove them.
 
 - **mwcc emits one `.text` section per function**, all with the same name. Find a
   function's code by its symbol's section number, never by section name.
@@ -199,8 +201,9 @@ from the map itself.
   prototype more (`umisc.h` in `FE_Menus.c`) have fixed it. What always worked in the end: from the first wrong call on, put a
   subset of that call's own float arguments in `f32` locals in a block around it, try all subsets (and orders of the computed
   ones), and keep a pool of different results, not only the best. Those blocks are fitted, not evidence of the original.
-- **The size of the source text and the length of the checkout path** can change constant order in `FE_Menus.c` (rarely elsewhere).
-  If one of its functions fails after an unrelated edit, add blank lines to test for this before you touch the C.
+- **The size of the source text** can change constant order in `FE_Menus.c` (rarely elsewhere), and so can the length of the paths and
+  the size of the environment. Because of that `match.py` and `diff.py` give mwcc relative paths, and `mwcc.sh` a small fixed
+  environment: keep it so. If a function fails after an unrelated edit or a comment, add text to test for this before you touch the C.
 - **Functions the linker dropped** are named in `orig/proto/XMAP.TXT` and did influence their neighbours. Write one only if it
   makes another function match. `Hud_DrawLine` is the only one: its body is a guess, and nine functions of `UHud.c` need it.
 - **Empty delay slots in the target**: one `x = c ? a : b` turned into `movn` sets off a clean-up pass over the whole
@@ -222,8 +225,8 @@ from the map itself.
   `Tumbler_CreateFragmentedActors`. A copy that is merged with its source always gets 16 bytes.
 - **Print the register of each named value** for every variant instead of counting wrong words; it shows which declaration
   moves which register, and a few directed orders then do.
-- **The output can depend on the length of the source path and the size of the environment** (`UHud.c`, `FE_Menus.c`). Before
-  calling a file finished, run the match check from a folder with a much longer path and with a large environment variable.
+- Before calling a file finished, run the match check from a folder with a much longer path and with 100 to 5,000 extra characters
+  in a comment at the top of the file.
 - **A check that hangs with every object built** is waiting for a pipe that a leftover wine process holds: stop it, run again.
 
 ## State
