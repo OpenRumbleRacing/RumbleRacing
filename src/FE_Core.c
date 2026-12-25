@@ -90,6 +90,9 @@ char *pCtrlActions[23] = {
     "Brake", "Accelerate", "Brake/Reverse", "Shift Up", "Shift Down", "Horn/Gauges", "Mirror/Horn", "Hand Brake/Horn",
     "Accelerate/", "Reverse", "Stunt|", "|Use left analog stick or directional buttons to control stunts", "Not Used", "",
 };
+#ifdef VERSION_RELEASE
+char **pCurrentCtrlActions = pCtrlActions;
+#endif
 u8 pCtrlLayoutVis_Dual[3][19] = {
     { 0, 5, 4, 7, 3, 22, 8, 22, 8, 22, 19, 6, 1, 9, 10, 11, 22, 17, 18 },
     { 0, 19, 6, 7, 3, 22, 8, 22, 8, 22, 5, 4, 1, 9, 10, 11, 22, 17, 18 },
@@ -143,9 +146,17 @@ s16 pCupCars[13][3] = {
     { 0, 0, 0 },
     { 0, 0, 0 },
 };
+#ifdef VERSION_RELEASE
+f32 pCupKnob[3][13] = {
+    { 0.1f, 0.3f, 0.5f, 0.45f, 0.55f, 0.65f, 0.75f, 0.65f, 0.7f, 0.7f, 0.8f, 0.85f, 0.9f },
+    { 0.35f, 0.45f, 0.55f, 0.6f, 0.65f, 0.7f, 0.75f, 0.65f, 0.7f, 0.7f, 0.8f, 0.85f, 0.95f },
+    { 0.45f, 0.5f, 0.55f, 0.6f, 0.65f, 0.7f, 0.75f, 0.75f, 0.8f, 0.8f, 0.95f, 1.0f, 1.0f },
+};
+#else
 f32 pCupKnob[13] = {
     0.0f, 0.3f, 0.5f, 0.35f, 0.45f, 0.55f, 0.65f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.0f,
 };
+#endif
 u8 pChampPoints[8] = { 10, 8, 6, 4, 3, 2, 1, 0 };
 u8 pEasterLockID[14] = { 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35 };
 f32 pCarAbilities[13][3] = {
@@ -237,7 +248,7 @@ FE_Manager  *pFEndData;
 s32          feCounter;
 #ifdef VERSION_RELEASE
 u8           gCupCarUsed;
-s32          gCupCarsLeft;
+s32          gCarCounter;
 #endif
 u16          hackRnd;
 FE_SmoothBar gSmoothLoadBarParam;
@@ -1029,7 +1040,11 @@ void FE_PrepData(void)
             gFEData.vibration[i] = 1;
             gFEData.names[i].set = 0;
             gFEData.names[i].name[0] = 0;
+#ifdef VERSION_RELEASE
+            gFEData.hudDetail[i + 1] = 2;
+#else
             gFEData.hudDetail[i + 1] = 1;
+#endif
             gFEData.camera[i + 1] = 3;
         }
         for (i = 0; i < 7; i++) {
@@ -1148,8 +1163,8 @@ reset:
         gFEData.unk_234 = 0;
     }
 #endif
-    gFETransitionLevel = 0x100;
     gFETransitionActive = -1;
+    gFETransitionLevel = 0x100;
     pFEndData->slideX = 0;
     pFEndData->infoTime = -0x1000;
     pFEndData->unk_0CE = 1;
@@ -1266,6 +1281,11 @@ s32 FE_CheckEventStatus(void)
                 FE_SetChampName(pFEndData->awards[n].name2, &gCarSetup.cars[player]);
                 pFEndData->awards[n].car2 = gCarSetup.cars[player].carType;
                 pFEndData->awards[n].skin2 = gCarSetup.cars[player].level;
+#ifdef VERSION_RELEASE
+                if (pFEndData->teams[FE_FindPlayer(-(gCarSetup.cars[player].player + 1))][2] >= 3) {
+                    continue;
+                }
+#endif
                 pFEndData->awards[n].award = pFEndData->teams[FE_FindPlayer(-(gCarSetup.cars[player].player + 1))][2];
                 pFEndData->awards[n].time = gFEData.standings[player].totalTime + gFEData.standings[i].totalTime;
                 pFEndData->awards[n].racer = gCarSetup.cars[i].player != -1 ? -1 : gCarSetup.cars[player].player;
@@ -1374,6 +1394,12 @@ s32 FE_CheckEventStatus(void)
                                 if (!best || gFEData.standings[player].time < best) {
                                     record[i] = k;
                                 }
+#ifdef VERSION_RELEASE
+                                else if (gFEData.standings[player].time == best &&
+                                         gFEData.standings[player].bestLap < gFEData.raceRecords[gFEData.locale][gFEData.track][k].lap) {
+                                    record[i] = k;
+                                }
+#endif
                             }
                         }
                         best = gFEData.raceRecords[gFEData.locale][gFEData.track][10].lap;
@@ -1707,11 +1733,11 @@ STATIC s32 FE_GetCar(s32 class, s32 exclude)
     do {
         hackRnd++;
 #ifdef VERSION_RELEASE
-        for (i = gCupCarsLeft - 1; i >= 0; i--) {
+        for (i = gCarCounter - 1; i >= 0; i--) {
             car = pCupCars[gFEData.cup][i];
             if (pDriverID[car].class == class) {
                 gCupCarUsed = 1;
-                gCupCarsLeft--;
+                gCarCounter--;
                 return car;
             }
         }
@@ -1723,6 +1749,459 @@ STATIC s32 FE_GetCar(s32 class, s32 exclude)
     return car;
 }
 
+#ifdef VERSION_RELEASE
+s32 FE_CountUnlockedCars(s32 class, s32 skin)
+{
+    s32 n;
+    s32 i;
+
+    n = 0;
+    for (i = 0; i < 36; i++) {
+        if (pDriverID[i].class == class && FE_GetCarLock(i, skin) == 1) {
+            n++;
+        }
+    }
+    if (gFEData.championship && !gFEData.demo) {
+        for (i = 0; i < 3; i++) {
+            if (pCupCars[gFEData.cup][i] != -1) {
+                u8 car = pCupCars[gFEData.cup][i];
+
+                if (pDriverID[car].class == class && !FE_GetCarLock(car, skin)) {
+                    n++;
+                }
+            }
+        }
+    }
+    return n;
+}
+#endif
+
+#ifdef VERSION_RELEASE
+void FE_PrepareRace(u8 demo)
+{
+    FE_Standing standings[8];
+    s32 first;
+    s32 numPlayers;
+    s32 skin;
+    s32 difficulty;
+    s32 class;
+    s32 n;
+    s32 bestRacer;
+    u32 mask;
+    s32 i, j, k;
+    FE_Manager *fe;
+    u8 open;
+    CarSelection *r;
+    s32 strength;
+    s32 maxSkin;
+
+    fe = pFEndData;
+    numPlayers = gFEData.numPlayers;
+    hackRnd = Misc_Rand2();
+    if (!demo) {
+        if (!gFEData.names[0].set) {
+            strcpy(gFEData.names[0].name, FE_FindTextRes(4000));
+        }
+        if (!gFEData.names[1].set) {
+            strcpy(gFEData.names[1].name, FE_FindTextRes(4001));
+        }
+    }
+    if (gFEData.championship && !gFEData.race && !gFEData.demo) {
+        gFEData.numRaces = 3;
+        for (i = 0; i < gFEData.numRaces; i++) {
+            gFEData.cupGroups[i] = pCupLayout[gFEData.locale][i].group;
+            gFEData.cupTracks[i] = pCupLayout[gFEData.locale][i].track - 1;
+        }
+    }
+    if (!gFEData.championship || !gFEData.race || demo) {
+        if (demo) {
+            gFEData.demo = 1;
+            gFEData.laps = 3;
+            gFEData.teamRace = 0;
+            gCarSetup.count = 8;
+            gFEData.championship = 0;
+            gFEData.raceType = FE_RACE_SINGLE;
+            gCarSetup.cars[0].team = 100;
+            fe->pickRivals = 0;
+            gSplitScreen = 0;
+            numPlayers = 0;
+            first = 0;
+            gFECurrentLocale = gFEData.locale = Misc_Rand2() & 7;
+            gFEData.track = Misc_Rand2() & 1;
+            if (gFEData.locale == 7 && gFEData.track) {
+                gFEData.locale = (u32)Misc_Rand2() % 7;
+            }
+            gGlobalsBuffer->powerUps = gFEData.demoTurn == 3 ? 0 : 1;
+        } else {
+            switch (gFEData.raceType) {
+            case FE_RACE_SINGLE:
+                gCarSetup.count = gFEData.raceOptions1[FE_OPTION1_VEHICLES];
+                gFEData.laps = gFEData.raceOptions1[FE_OPTION1_LAPS];
+                break;
+            case FE_RACE_STUNT:
+                gCarSetup.count = 1;
+                gFEData.laps = 3;
+                break;
+            case FE_RACE_SHOWDOWN:
+                gCarSetup.count = 2;
+                gFEData.laps = 1;
+                break;
+            case FE_RACE_2P_SINGLE:
+                gCarSetup.count = gFEData.raceOptions2[FE_OPTION2_VEHICLES];
+                gFEData.laps = gFEData.raceOptions2[FE_OPTION2_LAPS];
+                break;
+            case FE_RACE_2P_COOP:
+                gCarSetup.count = gFEData.raceOptions2[FE_OPTION2_TEAMS] * 2;
+                gFEData.laps = gFEData.raceOptions2[FE_OPTION2_LAPS];
+                break;
+            case FE_RACE_2P_STUNT:
+                gCarSetup.count = 2;
+                gFEData.laps = 3;
+                break;
+            case FE_RACE_2P_SHOWDOWN:
+                gCarSetup.count = 2;
+                gFEData.laps = 1;
+                break;
+            default:
+                gCarSetup.count = 8;
+                gFEData.laps = 3;
+                break;
+            }
+        }
+        for (j = 0; j < gCarSetup.count; j++) {
+            FLAGS(j) = 0;
+        }
+        for (i = 1; i < gCarSetup.count; i++) {
+            FLAGS(i) |= 4;
+        }
+        gCarCounter = 0;
+        if (!demo) {
+            for (first = numPlayers; first < gCarSetup.count; first++) {
+                if (gCarSetup.cars[first].team == 100) {
+                    break;
+                }
+            }
+        }
+        difficulty = gFEData.difficulty;
+        for (i = numPlayers; i < gCarSetup.count; i++) {
+            gCarSetup.cars[i].difficulty = difficulty;
+        }
+        if (gFEData.championship) {
+            n = gCarSetup.cars[0].level;
+            if (numPlayers == 2 && n < gCarSetup.cars[1].level) {
+                n = gCarSetup.cars[1].level;
+            }
+            maxSkin = gFEData.cup < 3 ? 0 : gFEData.cup < 7 ? 1 : 2;
+            if (maxSkin < n) {
+                maxSkin = n;
+            }
+            for (i = 0; i < 3; i++) {
+                if (pCupCars[gFEData.cup][i] != -1) {
+                    gCarCounter++;
+                }
+            }
+            for (i = first; i < gCarSetup.count; i++) {
+                gCarSetup.cars[i].level = maxSkin;
+                class = i - first + 1;
+                gCarSetup.cars[i].difficulty = difficulty;
+again1:
+                do {
+                    gCupCarUsed = 0;
+                    if (numPlayers == 2 && i == gCarSetup.count - 1) {
+                        if ((u32)Misc_Rand2() % 101 < 60) {
+                            gCarSetup.cars[i].carType = FE_GetCar(5, -1);
+                        } else {
+                            gCarSetup.cars[i].carType = FE_GetCar(6, -1);
+                        }
+                    } else if (class > 6) {
+                        gCarSetup.cars[i].carType = FE_GetCar((Misc_Rand2() & 1) + 3, -1);
+                    } else {
+                        gCarSetup.cars[i].carType = FE_GetCar(class, -1);
+                    }
+                    n = FE_CountUnlockedCars(pDriverID[gCarSetup.cars[i].carType].class, maxSkin);
+                    for (j = 0; j < i; j++) {
+                        if (pDriverID[gCarSetup.cars[i].carType].class == pDriverID[gCarSetup.cars[j].carType].class) {
+                            n--;
+                        }
+                    }
+                    if (n <= 0 || gCupCarUsed) {
+                        break;
+                    }
+                    open = FE_GetCarLock(gCarSetup.cars[i].carType, gCarSetup.cars[i].level);
+                } while (!open);
+                for (j = 0; j < i; j++) {
+                    if (gCarSetup.cars[i].carType == gCarSetup.cars[j].carType) {
+                        goto again1;
+                    }
+                }
+                gCarSetup.cars[i].player = -1;
+                gCarSetup.cars[i].team = i;
+            }
+        } else {
+            if (gFEData.demo) {
+                n = NUM_SKINS();
+                skin = (u32)Misc_Rand2() % n;
+            } else {
+                skin = gCarSetup.cars[0].level;
+                if (numPlayers == 2 && skin < gCarSetup.cars[1].level) {
+                    skin = gCarSetup.cars[1].level;
+                }
+            }
+            skin = CLAMP(skin, 0, 2);
+            for (i = first; i < gCarSetup.count; i++) {
+                gCarSetup.cars[i].level = skin;
+                class = i - first + 1;
+again2:
+                do {
+                    if (numPlayers == 2 && i == gCarSetup.count - 1) {
+                        if ((u32)Misc_Rand2() % 101 < 60) {
+                            gCarSetup.cars[i].carType = FE_GetCar(5, -1);
+                        } else {
+                            gCarSetup.cars[i].carType = FE_GetCar(6, -1);
+                        }
+                    } else if (gFEData.demo) {
+                        gCarSetup.cars[i].carType = (u32)Misc_Rand2() % 36;
+                    } else if (numPlayers == 1) {
+                        if (i == first + 1) {
+                            if ((u32)Misc_Rand2() % 101 < 70) {
+                                gCarSetup.cars[i].carType = FE_GetCar(1, -1);
+                            } else {
+                                gCarSetup.cars[i].carType = FE_GetCar(2, -1);
+                            }
+                        } else {
+                            gCarSetup.cars[i].carType = FE_GetCar(i - first, -1);
+                        }
+                    } else {
+                        gCarSetup.cars[i].carType = FE_GetCar(class, -1);
+                    }
+                    n = FE_CountUnlockedCars(pDriverID[gCarSetup.cars[i].carType].class, skin);
+                    for (j = 0; j < i; j++) {
+                        if (pDriverID[gCarSetup.cars[i].carType].class == pDriverID[gCarSetup.cars[j].carType].class) {
+                            n--;
+                        }
+                    }
+                    if (n <= 0) {
+                        break;
+                    }
+                    open = FE_GetCarLock(gCarSetup.cars[i].carType, gCarSetup.cars[i].level);
+                } while (!open);
+                for (j = 0; j < i; j++) {
+                    if (gCarSetup.cars[i].carType == gCarSetup.cars[j].carType) {
+                        goto again2;
+                    }
+                }
+                gCarSetup.cars[i].player = -1;
+                gCarSetup.cars[i].team = i;
+            }
+        }
+
+        for (i = 0; i < 8; i++) {
+            gFEData.standings[i].points = 0;
+            gFEData.standings[i].totalTime = 0;
+        }
+        if (gFEData.teamRace) {
+            for (i = 0; i < gCarSetup.count / 2; i++) {
+                gCarSetup.cars[i * 2].team = i;
+                gCarSetup.cars[i * 2 + 1].team = i;
+            }
+        }
+
+        if (gFEData.raceType != FE_RACE_2P_CHAMP && gFEData.raceType != FE_RACE_CHAMP_CYBER) {
+            gCarCounter = numPlayers;
+        } else {
+            gCarCounter = numPlayers * 2;
+        }
+        j = 0;
+        bestRacer = -1;
+        for (k = gCarCounter; k < gCarSetup.count; k++) {
+            if (j < STRENGTH(k)) {
+                j = STRENGTH(k);
+                bestRacer = k;
+            }
+        }
+        j = 0;
+        for (k = gCarCounter; k < gCarSetup.count; k++) {
+            if (k != bestRacer) {
+                if (j < STRENGTH(k)) {
+                    j = STRENGTH(k);
+                }
+            }
+        }
+
+        if (gFEData.demo) {
+            FLAGS(0) |= 1;
+            FLAGS(1) |= 2;
+        } else if (gFEData.raceType == FE_RACE_SHOWDOWN) {
+            FLAGS(1) |= 1;
+        } else if (gFEData.championship) {
+            if (gFEData.raceType == FE_RACE_2P_CHAMP_COOP) {
+                FLAGS(first) |= 1;
+                FLAGS(first + 1) |= 1;
+                FLAGS(first + 2) |= 2;
+                FLAGS(first + 3) |= 2;
+            } else {
+                FLAGS(first) |= 1;
+                FLAGS(first + 1) |= 2;
+            }
+        } else if (fe->pickRivals) {
+            if (gFEData.raceType == FE_RACE_2P_COOP) {
+                if (gCarCounter < 8) {
+                    FLAGS(gCarCounter) |= 1;
+                }
+                if (gCarCounter + 1 < 8) {
+                    FLAGS(gCarCounter + 1) |= 1;
+                }
+                if (gCarCounter + 2 < 8) {
+                    FLAGS(gCarCounter + 2) |= 2;
+                }
+                if (gCarCounter + 3 < 8) {
+                    FLAGS(gCarCounter + 3) |= 2;
+                }
+            } else {
+                if (gCarCounter < 8) {
+                    FLAGS(gCarCounter) |= 1;
+                }
+                if (gCarCounter + 1 < 8) {
+                    FLAGS(gCarCounter + 1) |= 2;
+                }
+            }
+        } else {
+            if (gFEData.raceType == FE_RACE_2P_COOP) {
+                if (first < 8) {
+                    FLAGS(first) |= 1;
+                }
+                if (first + 1 < 8) {
+                    FLAGS(first + 1) |= 1;
+                }
+                if (first + 2 < 8) {
+                    FLAGS(first + 2) |= 2;
+                }
+                if (first + 3 < 8) {
+                    FLAGS(first + 3) |= 2;
+                }
+            } else {
+                if (first < 8) {
+                    FLAGS(first) |= 1;
+                }
+                if (first + 1 < 8) {
+                    FLAGS(first + 1) |= 2;
+                }
+            }
+        }
+
+        gFEData.standings[0].place = gCarSetup.count - 1;
+        if (gFEData.numPlayers == 2) {
+            gFEData.standings[1].place = gCarSetup.count - 2;
+        }
+        gCarCounter = 0;
+        for (i = gFEData.numPlayers; i < gCarSetup.count; i++) {
+            gFEData.standings[i].place = 99;
+        }
+        for (i = gFEData.numPlayers; i < gCarSetup.count; i++) {
+            if (FLAGS(i) & 1) {
+                gFEData.standings[i].place = gCarCounter;
+                gCarCounter++;
+            }
+        }
+        for (i = gFEData.numPlayers; i < gCarSetup.count; i++) {
+            if (FLAGS(i) & 2) {
+                gFEData.standings[i].place = gCarCounter;
+                gCarCounter++;
+            }
+        }
+        for (k = gCarCounter; k < gCarSetup.count - gFEData.numPlayers; k++) {
+            for (i = gFEData.numPlayers; i < gCarSetup.count; i++) {
+                if (gFEData.standings[i].place == 99) {
+                    for (j = gFEData.numPlayers; j < gCarSetup.count; j++) {
+                        if (j != i && gFEData.standings[j].place == 99 && STRENGTH(j) > STRENGTH(i)) {
+                            break;
+                        }
+                    }
+                    if (j == gCarSetup.count) {
+                        gFEData.standings[i].place = k;
+                        break;
+                    }
+                }
+            }
+        }
+        for (i = 0; i < gCarSetup.count; i++) {
+            standings[gFEData.standings[i].place] = gFEData.standings[i];
+            pFEndData->savedRacers[gFEData.standings[i].place] = gCarSetup.cars[i];
+        }
+        for (i = 0; i < gCarSetup.count; i++) {
+            gFEData.standings[i] = standings[i];
+            gCarSetup.cars[i] = pFEndData->savedRacers[i];
+        }
+        for (i = 0; i < gCarSetup.count; i++) {
+            gCarSetup.cars[i].stream = pDriverID[gCarSetup.cars[i].carType].id * 3 + gCarSetup.cars[i].level;
+        }
+        if (demo) {
+            mask = 0;
+            for (i = 22; i < 36; i++) {
+                mask |= 1 << (i - 22);
+            }
+            gGlobalsBuffer->easterEggs = mask;
+        } else {
+            gFEndMyTeamID[0] = gCarSetup.cars[FE_FindPlayer(0)].team;
+            if (numPlayers == 2) {
+                gFEndMyTeamID[1] = gCarSetup.cars[FE_FindPlayer(1)].team;
+            }
+            mask = 0;
+            for (i = 22; i < 36; i++) {
+                if (gFEData.locks.s.cars[pEasterLockID[i - 22]][0] == 1) {
+                    mask |= 1 << (i - 22);
+                }
+            }
+            gGlobalsBuffer->easterEggs = mask;
+        }
+    }
+    gGlobalsBuffer->raceType = gFEData.stuntChallenge ? 1 : 0;
+    gGlobalsBuffer->difficulty = gFEData.difficulty;
+    gGlobalsBuffer->numPlayers = numPlayers;
+    gGlobalsBuffer->laps = gFEData.laps;
+    gGlobalsBuffer->voiceFrequency = gFEData.voiceFrequency - 1;
+    if (!demo) {
+        FE_ConfigController(-1, 0, 0);
+        for (i = 0; i < numPlayers; i++) {
+            FE_ConfigController(i, gFEData.controllerType[i], gFEData.controllerConfig[i]);
+        }
+        if (gFEData.stuntChallenge) {
+            gGlobalsBuffer->powerUps = 0;
+        } else {
+            gGlobalsBuffer->powerUps = gFEData.powerUps;
+        }
+        gSplitScreen = numPlayers == 2 ? 1 : 0;
+    }
+    if (gFEData.championship) {
+        gFEData.knob = pCupKnob[gFEData.difficulty][gFEData.cup];
+        gFEData.locale = gFEData.cupGroups[gFEData.race];
+        gFEData.track = gFEData.cupTracks[gFEData.race];
+        gFEData.race++;
+        gFECurrentLocale = gFEData.locale;
+        strcpy(gMissionName, pTrackLocation[gFECurrentLocale][gFEData.track + 1]);
+        strcpy(gFEData.trackName, pTrackName[gFECurrentLocale][gFEData.track]);
+    } else {
+        if (gFEData.stuntChallenge) {
+            gFEData.timeLimit = 180;
+        }
+        switch (gFEData.difficulty) {
+        case 0:
+            gFEData.knob = 0.0f;
+            break;
+        case 1:
+            gFEData.knob = 0.3f;
+            break;
+        case 2:
+        default:
+            gFEData.knob = 0.7f;
+            break;
+        }
+        gFECurrentLocale = gFEData.locale;
+        strcpy(gMissionName, pTrackLocation[gFECurrentLocale][gFEData.track + 1]);
+        strcpy(gFEData.trackName, pTrackName[gFECurrentLocale][gFEData.track]);
+    }
+}
+#else
 void FE_PrepareRace(u8 demo)
 {
     FE_Standing standings[8];
@@ -2078,6 +2557,7 @@ again2:
         strcpy(gFEData.trackName, pTrackName[gFECurrentLocale][gFEData.track]);
     }
 }
+#endif
 
 void FE_GrabInputs(void)
 {

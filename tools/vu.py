@@ -2,12 +2,15 @@
 """VU micro code: assembler, disassembler, and the check of src/*.dsm against the image.
 
     tools/vu.py                       assemble src/LLVU0_A.dsm and src/LLVU1_A.dsm, compare every byte
-                                      with orig/proto/SLUS_201.74, labels with orig/proto/XMAP.TXT
+                                      with the image, labels with orig/proto/XMAP.TXT; for a version
+                                      without a map, labels with its table of entry points
     tools/vu.py LLVU0_A.dsm           the same for one file
     tools/vu.py -d LLVU0_A.dsm        disassemble that file's part of the image, labels from the map
     tools/vu.py -l LLVU0_A.dsm        assemble src/LLVU0_A.dsm and list micro address, words and source
     tools/vu.py -o OUT LLVU0_A.dsm    assemble and write the bytes
     tools/vu.py -t                    encode and decode every instruction of the table with many operands
+
+The environment variable VERSION selects the version of the game (tools/versions.py).
 
 An instruction is 64 bits, the lower word first.  A source line holds one pair, upper then lower:
 
@@ -21,6 +24,9 @@ An instruction is 64 bits, the lower word first.  A source line holds one pair, 
   registers `.reg NAME, vf05` gives a register a second name: NAME, or NAMEx for its x where that is
             what the instruction takes.  Several names for one register are fine.
   branches  take a label; the instruction pair behind a branch is always executed (delay slot)
+
+  versions  `.ifdef NAME`, `.ifndef NAME`, `.else`, `.endif` test the defines of the version, which
+            is VERSION_RELEASE or none.  They can be nested.  Only the lines in use are read.
 
 Around the code, as in the original:
 
@@ -42,10 +48,14 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import versions
 from elf32 import Elf32
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = versions.ROOT
 UNITS = {'LLVU0_A.dsm': 'gVu0_code', 'LLVU1_A.dsm': 'gVu1_code'}
+# Where the code starts in a version without a map: the address that LLVU*_vUploadMicroCode puts in Dn_TADR.
+BASES = {'release': {'LLVU0_A.dsm': 0x1D7C00, 'LLVU1_A.dsm': 0x1D8730}}
+ENTRIES, ENTRY_COUNT = 'DS_suipVUEntryPoints', 48       # words, each a byte address in VU1 micro memory
 CHUNK = 256                                     # instruction pairs in one MPG
 FLAGS = {'i': 31, 'e': 30, 'm': 29, 'd': 28, 't': 27}
 
@@ -348,10 +358,12 @@ class Assembly:
     def __init__(self, path):
         self.path, self.names, self.micro, self.outer, self.regs = path, {}, {}, {}, {}
         self.globals, self.listing = [], []
-        rows, state, counts = [], 'start', []       # state: start, dma, mpg, endmpg, end
+        rows, state, conds = [], 'start', []        # state: start, dma, mpg, endmpg, end
         for n, raw in enumerate(open(path), 1):
             line = raw.split(';')[0].rstrip()
             with self.at(n):
+                if self.condition(line.split(), conds, n) or not all(c[0] for c in conds):
+                    continue
                 m = re.match(r'\s*([A-Za-z_]\w*):', line)
                 if m:
                     if m[1] in self.micro or m[1] in self.outer:
@@ -393,6 +405,8 @@ class Assembly:
                     rows.append((n, line, raw.rstrip('\n')))
                 else:
                     raise VuError('unexpected %r' % line.strip())
+        if conds:
+            raise VuError('%s:%d: no .endif' % (path, conds[-1][1]))
         if state != 'end':
             raise VuError('%s: no .EndDmaData' % path)
         body = b''
@@ -416,6 +430,25 @@ class Assembly:
                 raise VuError('%s: .global %s has no label' % (path, g))
 
     @staticmethod
+    def condition(t, conds, n):
+        """True for a conditional line.  conds: [[lines are in use, line number, .else was seen]]."""
+        word = t[0].lower() if t else ''
+        if word in ('.ifdef', '.ifndef'):
+            if len(t) != 2:
+                raise VuError('%s takes one name' % word)
+            conds.append([(t[1] in versions.CURRENT.defines) == (word == '.ifdef'), n, False])
+        elif word in ('.else', '.endif'):
+            if len(t) != 1 or not conds or word == '.else' and conds[-1][2]:
+                raise VuError('unexpected %s' % word)
+            if word == '.endif':
+                conds.pop()
+            else:
+                conds[-1][0], conds[-1][2] = not conds[-1][0], True
+        else:
+            return False
+        return True
+
+    @staticmethod
     def offset(pc):
         """Bytes from the start of the file to a micro address: tag, then chunks with 8 bytes each."""
         return 8 + 8 * pc + 8 * (pc // CHUNK + 1)
@@ -432,8 +465,15 @@ class Assembly:
 
 
 # ---- the image -----------------------------------------------------------------------------------
+def word_at(path, va, count):
+    for base, blob in Elf32(path).loadable():
+        if base <= va and va + 4 * count <= base + len(blob):
+            return struct.unpack_from('<%dI' % count, blob, va - base)
+    raise VuError('0x%X is not in %s' % (va, path))
+
+
 def map_labels(unit):
-    """[(address, name)] of the unit in the map, without its `_$`, and its global names."""
+    """[(address, name)] of the unit in the prototype's map, without its `_$`, and its global names."""
     rows, glob = [], []
     path = os.path.join(ROOT, 'orig', 'proto', 'XMAP.TXT')
     for line in open(path, errors='replace'):
@@ -449,8 +489,9 @@ def map_labels(unit):
 def image_part(unit):
     """(address, bytes): from the DMA tag as far as its count says."""
     rows, _ = map_labels(unit)
-    base = dict((n, a) for a, n in rows)[UNITS[unit]]
-    for va, blob in Elf32(os.path.join(ROOT, 'orig', 'proto', 'SLUS_201.74')).loadable():
+    known = BASES.get(versions.CURRENT.name)
+    base = known[unit] if known else dict((n, a) for a, n in rows)[UNITS[unit]]
+    for va, blob in Elf32(versions.ELF).loadable():
         if va <= base < va + len(blob):
             tag, _ = struct.unpack_from('<II', blob, base - va)
             if tag >> 28 != 7:
@@ -459,13 +500,39 @@ def image_part(unit):
     raise VuError('%s is not in the image' % unit)
 
 
+def entry_points(asm):
+    """For a version without a map: what is wrong with the labels, as far as its table of entry points
+    tells.  Each entry must be the label that the same entry of the prototype has in the map."""
+    where, words = [], []
+    for v in ('proto', versions.CURRENT.name):
+        elf, symbols, _ = versions.paths(versions.VERSIONS[v])
+        m = re.search(r'^\s+([0-9A-F]{8}) [0-9A-F]{8} \.\w+\s+%s\s' % ENTRIES,
+                      open(symbols, errors='replace').read(), re.M)
+        if not m:
+            raise VuError('%s is not in %s' % (ENTRIES, symbols))
+        where.append(int(m[1], 16))
+        words.append(word_at(elf, where[-1], ENTRY_COUNT))
+    rows, _ = map_labels('LLVU1_A.dsm')
+    base = dict((n, a) for a, n in rows)[UNITS['LLVU1_A.dsm']]
+    bad = []
+    for k, (old, new) in enumerate(zip(*words)):
+        names = [n for a, n in rows if a == base + Assembly.offset(old >> 3) and n in asm.micro]
+        if not names or any(asm.micro[n] * 8 != new for n in names):
+            bad.append('0x%06X  entry point %s is 0x%03X in the image, ours %s' % (
+                where[1] + 4 * k, '/'.join(names) or '?', new >> 3, ', '.join('0x%03X' % asm.micro[n] for n in names)))
+    return bad
+
+
 def disassemble(unit):
     base, data = image_part(unit)
-    rows, glob = map_labels(unit)
+    if versions.CURRENT.name in BASES:          # no map, so no labels; the zeros at the end are padding
+        rows, glob, end = [], [], None
+    else:
+        rows, glob = map_labels(unit)
+        end = dict((n, a) for a, n in rows)[UNITS[unit] + 'End']
     at, pairs, pos = {}, [], 8
-    end = dict((n, a) for a, n in rows)[UNITS[unit] + 'End']
     where = {}                                  # image address -> micro address
-    while base + pos < end:
+    while base + pos < end if end else pos < len(data) and data[pos + 7] == 0x4A:
         nop, mpg = struct.unpack_from('<II', data, pos)
         if nop or mpg >> 24 != 0x4A or mpg & 0xFFFF != len(pairs):
             raise VuError('no VIFNOP, MPG at 0x%X' % (base + pos))
@@ -476,7 +543,7 @@ def disassemble(unit):
             pairs.append((up, lo))
             pos += 8
     where[base + pos] = len(pairs)
-    if base + pos != end or any(data[pos:]):
+    if end and base + pos != end or any(data[pos:]):
         raise VuError('the last MPG ends at 0x%X, not at the end label 0x%X' % (base + pos, end))
     for a, n in rows:
         if n != UNITS[unit]:
@@ -499,7 +566,8 @@ def disassemble(unit):
 
 
 def check(unit):
-    """True if src/<unit> assembles to the image and has the map's labels at the map's addresses."""
+    """True if src/<unit> assembles to the image and has the map's labels at the map's addresses.
+    Without a map, only the labels in the table of entry points can be compared."""
     asm = Assembly(os.path.join(ROOT, 'src', unit))
     base, want = image_part(unit)
     got, bad = asm.data, []
@@ -508,16 +576,23 @@ def check(unit):
         if a != b:
             show = [' '.join('%08X' % w for w in struct.unpack('<%dI' % (len(x) // 4), x)) or '-' for x in (b, a)]
             bad.append('0x%06X  image %-17s  ours %s' % (base + o, *show))
-    rows, glob = map_labels(unit)
-    ours = {(base + o, n) for n, o in asm.labels.items()}
-    for a, n in sorted(set(rows) ^ ours):
-        bad.append('0x%06X  label %s is only in %s' % (a, n, 'the map' if (a, n) in rows else 'the source'))
-    if set(glob) != set(asm.globals):
-        bad.append('.global differs from the map: %s' % ', '.join(sorted(set(glob) ^ set(asm.globals))))
+    if versions.CURRENT.name not in BASES:
+        rows, glob = map_labels(unit)
+        ours = {(base + o, n) for n, o in asm.labels.items()}
+        for a, n in sorted(set(rows) ^ ours):
+            bad.append('0x%06X  label %s is only in %s' % (a, n, 'the map' if (a, n) in rows else 'the source'))
+        if set(glob) != set(asm.globals):
+            bad.append('.global differs from the map: %s' % ', '.join(sorted(set(glob) ^ set(asm.globals))))
+        labels = '%d labels' % len(rows)
+    elif unit == 'LLVU1_A.dsm':
+        bad += entry_points(asm)
+        labels = '%d entry points, other labels not checked' % ENTRY_COUNT
+    else:
+        labels = 'labels not checked'
     raw = sum(1 for r in asm.listing if r[3].split(';')[0].strip().startswith('.word'))
-    print('%s %-12s %d of %d bytes, %d instruction pairs (%d as .word), %d labels'
+    print('%s %-12s %d of %d bytes, %d instruction pairs (%d as .word), %s'
           % ('FAIL' if bad else 'ok  ', unit, sum(x == y for x, y in zip(got, want)), len(want),
-             len(asm.listing), raw, len(rows)))
+             len(asm.listing), raw, labels))
     for b in bad[:20]:
         print('       ' + b)
     if len(bad) > 20:

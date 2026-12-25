@@ -161,26 +161,27 @@ void ColGlow_CloseModule(void)
 
 void ColGlow_RenderAllGlowInCurrentList(VM_Viewport *viewport)
 {
-    GlowDef *def;
     s32 n;
     GlowScratch *scratch;
-    GlowStrip *strip;
-    s32 shape;
-    s32 lod;
-    s32 disc;
     s32 star;
-    s32 halo;
-    f32 *table;
-    s32 index;
-    s32 onTop;
-    Camera *camera;
     f32 s;
-    f32 c;
+    s32 index;
+    s32 disc;
+    Vec4 position;
+    f32 *table;
+    s32 lod;
+    s32 onTop;
     f32 size;
     f32 ratio;
-    Vec4 position;
+    GlowDef *def;
+    f32 c;
+    s32 halo;
+    s32 shape;
+    Camera *camera;
+    GlowStrip *strip;
 #ifdef VERSION_RELEASE
     s32 sorted;
+    DS_Batch *batch;
 #endif
 
 #ifdef VERSION_RELEASE
@@ -212,7 +213,8 @@ void ColGlow_RenderAllGlowInCurrentList(VM_Viewport *viewport)
         DS_SetZMask(1);
         DS_SetPrimMode(PRMODE_ABE | PRMODE_IIP);
 #ifdef VERSION_RELEASE
-        DS_RecordBatch(spGlow_StatesBatch_s);
+        batch = spGlow_StatesBatch_s;
+        DS_RecordBatch(batch);
         DL_vSetCurrentDisplayList(1);
         DL_vSetDisplayListPosition(DL_LAST, 0.0f);
         DL_CopyAndAddBatch(spGlow_StatesBatch_s);

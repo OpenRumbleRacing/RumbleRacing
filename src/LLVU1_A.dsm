@@ -3,8 +3,8 @@
 ; Synthesizer. The Txt programs draw triangle strips with prelit colors, diffuse lights,
 ; specular lights, environment maps or animated textures. The Sld programs draw points, flat
 ; rectangles, lightning, trails and the fragments of a broken object. Some programs do not draw
-; triangles outside the view, and FullClip cuts triangles at the view planes. Each program also
-; counts its vertices for the debug console.
+; triangles outside the view, and FullClip cuts triangles at the view planes. In the prototype,
+; each program also counts its vertices for the debug console.
 
         .global Sld_ExploFaces
         .global Txt_ShadowMask
@@ -30,9 +30,11 @@
         .equ    PROJECTION,             0x78
         .equ    VIEW_OFFSET,            0x79
         .equ    VERTEX_COLOR,           0x7a
+.ifndef VERSION_RELEASE
         .equ    COUNT_STRIPS,           0x7b
         .equ    COUNT_EFFECTS,          0x7c
         .equ    COUNT_SPRITES,          0x7d
+.endif
         .equ    EFFECT_PARAMS,          0x7e
 
         .equ    OUTPUT,                 0xe0
@@ -305,6 +307,42 @@ StartStripLL:
         nop                                         lq.xyzw vf31, 1(IN)
         nop                                         iaddiu vi11, vi00, COUNT_MASK
         nop                                         lqi.xyzw vf18, (IN++)
+.ifdef VERSION_RELEASE
+        nop                                         iand VERTS, vi11, VERTS
+        mulaz.xyzw ACC, LIGHT2, vf31z               iadd vi03, IN, VERTS
+        madday.xyzw ACC, LIGHT1, vf31y              lq.xyzw vf29, 0(vi03)
+        maddx.xyzw vf23, LIGHT0, vf31x              iadd vi02, vi03, VERTS
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddi IN, IN, 1
+        maddaz.xyzw ACC, SCREEN2, vf29z             lqi.xyzw vf31, (IN++)
+        maxx.xyzw vf23, vf23, vf00x                 iaddi vi03, vi03, 1
+        madday.xyzw ACC, SCREEN1, vf29y             sqi.xyzw vf18, (OUT++)
+        maddx.xyzw vf25, SCREEN0, vf29x             nop
+        mulaw.xyzw ACC, AMBIENT, vf00w              iaddi vi09, vi00, 1
+        maddaz.xyzw ACC, COLOR2, vf23z              nop
+        madday.xyzw ACC, COLOR1, vf23y              iaddi STRIPS, STRIPS, -1
+        maddx.xyzw vf22, COLOR0, vf23x              div Q, vf00w, vf25w
+NextVertexLL:
+        mulaz.xyzw ACC, LIGHT2, vf31z               ilw.z vi10, -2(IN)
+        madday.xyzw ACC, LIGHT1, vf31y              lqi.xyzw vf29, (vi03++)
+        maddx.xyzw vf23, LIGHT0, vf31x              loi 255.0
+        mul.xyzw vf22, vf22, COLOR_SCALE            lqi.xyzw vf30, (vi02++)
+        mulaw.xyzw ACC, SCREEN3, vf00w              iand vi10, vi10, vi09
+        maddaz.xyzw ACC, SCREEN2, vf29z             iaddi vi10, vi10, -1
+        mulq.xyz vf26, vf25, Q                      lqi.xyzw vf31, (IN++)
+        minii.xyzw vf22, vf22, I                    mfir.w vf26, vi10
+        mulq.xyz vf30, vf30, Q                      iaddi VERTS, VERTS, -1
+        maxx.xyzw vf23, vf23, vf00x                 iaddi OUT, OUT, 3
+        ftoi4.xyz vf26, vf26                        nop
+        ftoi0.xyzw vf22, vf22                       nop
+        madday.xyzw ACC, SCREEN1, vf29y             sq.xyzw vf30, -3(OUT)
+        maddx.xyzw vf25, SCREEN0, vf29x             nop
+        mulaw.xyzw ACC, AMBIENT, vf00w              sq.xyzw vf26, -1(OUT)
+        maddaz.xyzw ACC, COLOR2, vf23z              sq.xyzw vf22, -2(OUT)
+        madday.xyzw ACC, COLOR1, vf23y              ibgtz VERTS, NextVertexLL
+        maddx.xyzw vf22, COLOR0, vf23x              div Q, vf00w, vf25w
+        nop                                         ibgtz STRIPS, StartStripLL
+        nop                                         iaddi IN, vi02, 0
+.else
         mulaw.xyzw ACC, vf00, vf00w                 iand VERTS, vi11, VERTS
         maddaz.xyzw ACC, LIGHT2, vf31z              iadd vi03, IN, VERTS
         madday.xyzw ACC, LIGHT1, vf31y              lq.xyzw vf29, 0(vi03)
@@ -356,6 +394,7 @@ NextVertexLL:
         nop                                         sq.xyzw vf26, -1(OUT)
         nop                                         ibgtz STRIPS, StartStripLL
         nop                                         sq.xyzw vf22, -2(OUT)
+.endif
         nop                                         xgkick PACKET
 Txt_LambLit:
         nop                                         b ProcessBufferLL
@@ -385,6 +424,57 @@ StartStripLLC:
         nop                                         lq.xyzw vf31, 1(IN)
         nop                                         iaddiu vi11, vi00, COUNT_MASK
         nop                                         lqi.xyzw vf18, (IN++)
+.ifdef VERSION_RELEASE
+        nop                                         iand VERTS, vi11, VERTS
+        mulaz.xyzw ACC, LIGHT2, vf31z               iadd vi03, IN, VERTS
+        madday.xyzw ACC, LIGHT1, vf31y              lq.xyzw vf29, 0(vi03)
+        maddx.xyzw vf23, LIGHT0, vf31x              iadd vi02, vi03, VERTS
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddi IN, IN, 1
+        maddaz.xyzw ACC, SCREEN2, vf29z             lqi.xyzw vf31, (IN++)
+        maxx.xyzw vf23, vf23, vf00x                 iaddi vi03, vi03, 1
+        madday.xyzw ACC, SCREEN1, vf29y             sqi.xyzw vf18, (OUT++)
+        maddx.xyzw vf25, SCREEN0, vf29x             iaddi VERTS, VERTS, -1
+        mulaw.xyzw ACC, CLIP3, vf00w                iaddi vi07, vi11, 1
+        maddaz.xyzw ACC, CLIP2, vf29z               nop
+        madday.xyzw ACC, CLIP1, vf29y               nop
+        maddx.xyzw vf27, CLIP0, vf29x               div Q, vf00w, vf25w
+        mulaw.xyzw ACC, AMBIENT, vf00w              ilw.z vi10, -2(IN)
+        maddaz.xyzw ACC, COLOR2, vf23z              iaddi vi09, vi00, 1
+        madday.xyzw ACC, COLOR1, vf23y              nop
+        maddx.xyzw vf22, COLOR0, vf23x              nop
+        clipw.xyz vf27, vf27w                       lqi.xyzw vf30, (vi02++)
+NextVertexLLC:
+        mulaz.xyzw ACC, LIGHT2, vf31z               nop
+        madday.xyzw ACC, LIGHT1, vf31y              loi 255.0
+        mul.xyzw vf22, vf22, COLOR_SCALE            lqi.xyzw vf29, (vi03++)
+        maddx.xyzw vf23, LIGHT0, vf31x              fcand vi01, LAST_THREE
+        mulq.xyzw vf26, vf25, Q                     lqi.xyzw vf31, (IN++)
+        mulq.xyz vf30, vf30, Q                      isub vi01, vi09, vi01
+        minii.xyzw vf22, vf22, I                    iand vi01, vi10, vi01
+        mulaw.xyzw ACC, SCREEN3, vf00w              iaddi vi01, vi01, -1
+        maddaz.xyzw ACC, SCREEN2, vf29z             nop
+        maxx.xyzw vf23, vf23, vf00x                 sqi.xyzw vf30, (OUT++)
+        madday.xyzw ACC, SCREEN1, vf29y             nop
+        maddx.xyzw vf25, SCREEN0, vf29x             mfir.w vf26, vi01
+        ftoi0.xyzw vf22, vf22                       ilw.z vi10, -2(IN)
+        ftoi4.xyz vf26, vf26                        nop
+        mulaw.xyzw ACC, CLIP3, vf00w                nop
+        maddaz.xyzw ACC, CLIP2, vf29z               div Q, vf00w, vf25w
+        madday.xyzw ACC, CLIP1, vf29y               sqi.xyzw vf22, (OUT++)
+        maddx.xyzw vf27, CLIP0, vf29x               nop
+        mulaw.xyzw ACC, AMBIENT, vf00w              iaddi VERTS, VERTS, -1
+        maddaz.xyzw ACC, COLOR2, vf23z              sqi.xyzw vf26, (OUT++)
+        madday.xyzw ACC, COLOR1, vf23y              nop
+        maddx.xyzw vf22, COLOR0, vf23x              ibgtz VERTS, NextVertexLLC
+        clipw.xyz vf27, vf27w                       lqi.xyzw vf30, (vi02++)
+        mul.xyzw vf22, vf22, COLOR_SCALE            iaddi STRIPS, STRIPS, -1
+        mulq.xyzw vf26, vf25, Q                     fcand vi01, LAST_THREE
+        mulq.xyz vf30, vf30, Q                      isub vi01, vi09, vi01
+        nop                                         iaddi IN, vi02, 0
+        minii.xyzw vf22, vf22, I                    iand vi01, vi10, vi01
+        ftoi4.xyzw vf26, vf26                       iaddi vi01, vi01, -1
+        nop                                         iaddi OUT, OUT, 3
+.else
         mulaw.xyzw ACC, vf00, vf00w                 iand VERTS, vi11, VERTS
         maddaz.xyzw ACC, LIGHT2, vf31z              iadd vi03, IN, VERTS
         madday.xyzw ACC, LIGHT1, vf31y              lq.xyzw vf29, 0(vi03)
@@ -441,6 +531,7 @@ NextVertexLLC:
         minii.xyzw vf22, vf22, I                    iaddi IN, vi02, 0
         ftoi4.xyzw vf26, vf26                       iaddi vi01, vi01, -1
         nop                                         iand vi01, vi07, vi01
+.endif
         ftoi0.xyzw vf22, vf22                       sq.xyzw vf30, -3(OUT)
         nop                                         sq.xyzw vf26, -1(OUT)
         nop                                         isw.w vi01, -1(OUT)
@@ -501,10 +592,12 @@ StartStripSLC:
         maddx.xyzw vf23, LIGHT0, vf31x              sqi.xyzw vf27, (OUT++)
         suba.xyz ACC, vf00, vf17                    iaddi vi07, vi11, 1
         maddw.xyz vf19, vf20, vf19w                 nop
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf26, VERTS
         itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_EFFECTS(vi00)
         add.w vf30, vf30, vf26                      nop
         nop                                         sq.xyzw vf30, COUNT_EFFECTS(vi00)
+.endif
         nop                                         waitq
         mulq.xyzw vf19, vf19, Q                     nop
 NextVertexSLC:
@@ -601,10 +694,12 @@ StartStripEMC:
         nop                                         sqi.xyzw vf24, (OUT++)
         nop                                         iaddi STRIPS, STRIPS, -1
         addw.z vf21, vf00, ENV_BIASw                nop
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf25, VERTS
         itof0.xyzw vf25, vf25                       lq.xyzw vf24, COUNT_EFFECTS(vi00)
         add.x vf24, vf24, vf25                      nop
         nop                                         sq.xyzw vf24, COUNT_EFFECTS(vi00)
+.endif
         nop                                         waitp
         nop                                         mfp.w vf26, P
 NextVertexEMC:
@@ -683,11 +778,13 @@ GlowStart:
         nop                                         sqi.xyzw vf18, (OUT++)
         nop                                         iand vi09, vi13, vi07
         nop                                         fcset 0x0
+.ifndef VERSION_RELEASE
         nop                                         iand VERTS, vi11, VERTS
         nop                                         mfir.xyzw vf25, VERTS
         itof0.xyzw vf25, vf25                       lq.xyzw vf24, COUNT_EFFECTS(vi00)
         add.y vf24, vf24, vf25                      nop
         nop                                         sq.xyzw vf24, COUNT_EFFECTS(vi00)
+.endif
 nextGlowVertex:
         nop                                         ibgtz vi09, taggedGlowVertex
         addax.xyzw ACC, GLOW_CENTER, vf00x          iaddiu vi08, vi00, 2
@@ -757,10 +854,12 @@ StartPartClipStrip:
         madday.xyzw ACC, CLIP1, vf23y               iaddi vi10, vi10, 1
         mini.w vf28, vf24, POINT_FADE               div Q, vf00w, vf24w
         maddx.xyzw vf25, CLIP0, vf23x               lqi.xyzw vf23, (IN++)
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf26, POINTS
         itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_SPRITES(vi00)
         add.x vf30, vf30, vf26                      nop
         nop                                         sq.xyzw vf30, COUNT_SPRITES(vi00)
+.endif
         mul.w vf27, vf27, vf28                      nop
 NextVertexPrtcl:
         mulaw.xyzw ACC, SCREEN3, vf00w              nop
@@ -817,11 +916,13 @@ StartPartStrip:
         maddx.xyzw vf30, SCREEN0, vf23x             div Q, vf00w, vf24w
         mini.w vf28, vf24, POINT_FADE               iand POINTS, POINTS, vi10
         mulw.xyz vf31, vf27, vf00w                  iaddi POINTS, POINTS, -1
+.ifndef VERSION_RELEASE
         nop                                         iaddi vi09, POINTS, 1
         nop                                         mfir.xyzw vf22, vi09
         itof0.xyzw vf22, vf22                       lq.xyzw vf29, COUNT_SPRITES(vi00)
         add.x vf29, vf29, vf22                      nop
         nop                                         sq.xyzw vf29, COUNT_SPRITES(vi00)
+.endif
         mul.w vf27, vf27, vf28                      waitq
 NextVertexPrt:
         mulq.xyzw vf26, vf24, Q                     iaddi IN, IN, 2
@@ -874,10 +975,12 @@ StartStripShadow:
         maddaz.xyzw ACC, SCREEN2, vf29z             iand VERTS, vi11, VERTS
         madday.xyzw ACC, SCREEN1, vf29y             iaddi IN, IN, 1
         maddx.xyzw vf25, SCREEN0, vf29x             lqi.xyzw vf29, (IN++)
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf26, VERTS
         itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_STRIPS(vi00)
         add.x vf30, vf30, vf26                      nop
         nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+.endif
         mulx.xyzw vf22, vf00, vf00x                 iaddi VERTS, VERTS, -1
         mulaw.xyzw ACC, SCREEN3, vf00w              div Q, vf00w, vf25w
         maddaz.xyzw ACC, SCREEN2, vf29z             move.xyzw vf26, vf25
@@ -947,10 +1050,12 @@ StartStrip:
         madday.xyzw ACC, SCREEN1, vf29y             iaddi IN, IN, 1
         maddx.xyzw vf25, SCREEN0, vf29x             lqi.xyzw vf29, (IN++)
         nop                                         iadd vi03, vi02, VERTS
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf26, VERTS
         itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_STRIPS(vi00)
         add.x vf30, vf30, vf26                      nop
         nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+.endif
         nop                                         iaddi vi08, vi11, 1
         mulaw.xyzw ACC, SCREEN3, vf00w              div Q, vf00w, vf25w
         maddaz.xyzw ACC, SCREEN2, vf29z             move.xyzw vf26, vf25
@@ -1026,10 +1131,12 @@ StartStripC:
         maddx.xyzw vf25, CLIP0, vf23x               div Q, vf00w, vf24w
         nop                                         sqi.xyzw vf18, (OUT++)
         nop                                         lqi.xyzw vf23, (IN++)
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf31, VERTS_C
         itof0.xyzw vf31, vf31                       lq.xyzw vf30, COUNT_STRIPS(vi00)
         add.y vf30, vf30, vf31                      nop
         nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+.endif
         clipw.xyz vf25, vf25w                       nop
 NextVertexC:
         mulaw.xyzw ACC, SCREEN3, vf00w              lqi.xyzw vf31, (vi03++)
@@ -1224,10 +1331,12 @@ EndClip:
         nop                                         iaddiu vi09, vi00, 1
 
 IntersectWithPlan:
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf31, NUM_IN
         itof0.xyzw vf31, vf31                       lq.xyzw vf30, COUNT_EFFECTS(vi00)
         add.z vf30, vf30, vf31                      nop
         nop                                         sq.xyzw vf30, COUNT_EFFECTS(vi00)
+.endif
         nop                                         lq.xyzw PREV_POS, 2(vi14)
         nop                                         lq.xyzw PREV_ST, 1(vi14)
         nop                                         lq.xyzw PREV_COLOR, 0(vi14)
@@ -1330,10 +1439,12 @@ StartStripFastC:
         nop                                         lqi.xyzw vf31, (vi03++)
         nop                                         lqi.xyzw vf23, (IN++)
         nop                                         sqi.xyzw vf18, (OUT++)
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf26, VERTS_C
         itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_STRIPS(vi00)
         add.y vf30, vf30, vf26                      nop
         nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+.endif
         clipw.xyz vf25, vf25w                       iadd vi14, OUT, VERTS_C
         nop                                         iadd vi14, vi14, VERTS_C
         nop                                         iadd vi14, vi14, VERTS_C
@@ -1393,10 +1504,12 @@ StartStripAPL:
         madday.xyzw ACC, SCREEN1, vf29y             iaddi IN, IN, 1
         ftoi0.xy vf15, ANIM                         iadd vi03, vi02, VERTS
         maddx.xyzw vf25, SCREEN0, vf29x             lqi.xyzw vf29, (IN++)
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf26, VERTS
         itof0.xyzw vf26, vf26                       lq.xyzw vf30, COUNT_STRIPS(vi00)
         add.x vf30, vf30, vf26                      nop
         nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+.endif
         nop                                         iaddi vi08, vi11, 1
         nop                                         lqi.xyzw vf30, (vi02++)
         itof0.xy vf15, vf15                         nop
@@ -1479,10 +1592,12 @@ StartStripAPLC:
         madday.xyzw ACC, CLIP1, vf23y               div Q, vf00w, vf24w
         maddx.xyzw vf25, CLIP0, vf23x               sqi.xyzw vf18, (OUT++)
         sub.xy ANIM, ANIM, vf15                     lqi.xyzw vf23, (IN++)
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf31, VERTS_C
         itof0.xyzw vf31, vf31                       lq.xyzw vf30, COUNT_STRIPS(vi00)
         add.y vf30, vf30, vf31                      nop
         nop                                         sq.xyzw vf30, COUNT_STRIPS(vi00)
+.endif
         clipw.xyz vf25, vf25w                       nop
         mulz.xy ANIM, ANIM, ANIMz                   nop
         ftoi0.xy ANIM, ANIM                         nop
@@ -1567,10 +1682,12 @@ StartFlatRStrip:
         nop                                         iadd vi09, vi09, vi09
         nop                                         ior vi09, vi09, vi11
         nop                                         isw.x vi09, -1(OUT)
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf22, POINTS
         itof0.xyzw vf22, vf22                       lq.xyzw vf29, COUNT_SPRITES(vi00)
         add.y vf29, vf29, vf22                      nop
         nop                                         sq.xyzw vf29, COUNT_SPRITES(vi00)
+.endif
 NextFlatRPrt:
         subz.w vf12, vf30, RECT_BOXz                move.xyzw vf19, vf00
         mulx.y vf28, vf28, PROJx                    move.xyzw vf18, vf00
@@ -1677,10 +1794,12 @@ StartFlatRFStrip:
         nop                                         iadd vi09, vi09, vi09
         nop                                         ior vi09, vi09, vi11
         nop                                         isw.x vi09, -1(OUT)
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf22, POINTS
         itof0.xyzw vf22, vf22                       lq.xyzw vf29, COUNT_SPRITES(vi00)
         add.y vf29, vf29, vf22                      nop
         nop                                         sq.xyzw vf29, COUNT_SPRITES(vi00)
+.endif
 NextFlatRFPrt:
         subz.w vf12, vf30, RECT_BOXz                move.xyzw vf19, vf00
         mulx.y vf28, vf28, PROJx                    move.xyzw vf18, vf00
@@ -1780,10 +1899,12 @@ StartFlatCStrip:
         mul.xy vf28, vf27, vf27                     move.yzw vf24, vf00
         addy.x vf28, vf28, vf28y                    mr32.yz vf11, vf11
         addw.x PROJ, vf00, vf00w                    rsqrt Q, vf00w, vf28x
+.ifndef VERSION_RELEASE
         nop                                         mfir.xyzw vf05, POINTS
         itof0.xyzw vf05, vf05                       lq.xyzw vf29, COUNT_SPRITES(vi00)
         add.z vf29, vf29, vf05                      nop
         nop                                         sq.xyzw vf29, COUNT_SPRITES(vi00)
+.endif
         nop                                         waitq
         mulq.xy vf27, vf27, Q                       nop
 NextFlatCPrt:

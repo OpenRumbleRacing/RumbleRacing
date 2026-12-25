@@ -62,9 +62,14 @@ s32   Network_FindValidConnectingPoint(AINetwork *network, s32 node);
 void *Mem_cpy(void *dst, const void *src, s32 size);
 void  Object_Init(VehicleObject *object, Object3D *model, s32 flags);
 void  VM_vAddObjectToCurrentViewportObjectsList(void *object, s32 lod);
+#ifdef VERSION_RELEASE
+u8   *UAudio_LookupFenceNoiseInfo(u8 kind);
+u8   *UAudio_LookupGroundNoiseInfo(u8 kind);
+#else
 void  UAudio_CollisionSound(s32 sound, Vec4 *position, f32 speed);
 s8   *UAudio_LookupFenceNoiseInfo(u8 kind);
 s8   *UAudio_LookupGroundNoiseInfo(u8 kind);
+#endif
 s32   Sfx_GetScrapeParticleID(u8 kind);
 s32   Stream_GetRandomStreamIndex(s32 kind, s32 interval);
 void  Stream_RequestPlayBack(s32 index, CarActor *car, s32 onlyIfIdle);
@@ -76,7 +81,12 @@ void  PowerUp_ResetPowerUps(CarActor *car);
 void *SFX_CreateFreeze(Mat44 *matrix);
 GroundActor *Tumbler_CreateActor(VehicleObject *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind,
                                  TumblerInit *init, s32 fixed);
+#ifdef VERSION_RELEASE
+void  Tumbler_CreateFragmentedActors(VehicleObject *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind,
+                                     CarActor *car);
+#else
 void  Tumbler_CreateFragmentedActors(VehicleObject *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind);
+#endif
 void  TumblerAssembly_Render(void *tumbler);
 void  Tumbler_Simulate(void *tumbler, f32 dt);
 
@@ -86,6 +96,20 @@ STATIC void Vehicle_ComputeTerrainInfo(Vehicle *vehicle);
 STATIC void BasicVehicleAssembly_Update(Vehicle *vehicle, f32 dt, VehicleAssembly *assembly);
 STATIC void CarLevel2Assembly_Update(Vehicle *vehicle, f32 dt, VehicleAssembly *assembly);
 STATIC void RocketCarAssembly_Update(Vehicle *vehicle, f32 dt, VehicleAssembly *assembly);
+
+#ifdef VERSION_RELEASE
+#define EFFECTS_ON effects
+#define INVINCIBLE_CREATE InvincibleSFX_Create
+#define WAVE_SPEED 11.25f
+#define WAVE_RADIUS 7.1875f
+#define ALTITUDE altitude
+#else
+#define EFFECTS_ON (CPU_LOAD < 85)
+#define INVINCIBLE_CREATE InvincibleSFX_Add
+#define WAVE_SPEED 7.5f
+#define WAVE_RADIUS 4.6875f
+#define ALTITUDE vehicle->altitude
+#endif
 
 #define TORQUE(x) (0.057003573f * (x))
 
@@ -3345,18 +3369,28 @@ STATIC void VehicleEffects_Update(Vehicle *vehicle, f32 dt)
     ParticleInfo *info;
     ParticleInfo *smoke;
     f32 *table;
+#ifdef VERSION_RELEASE
+    f32 altitude = vehicle->altitude;
+#endif
 
+#ifdef VERSION_RELEASE
+    if (vehicle->powerups & VEHICLE_DRAWN && vehicle->invincible) {
+        InvincibleSFX_Simulate(vehicle->invincible, dt);
+    }
+    if (effects && altitude > 0.3125f && vehicle->body->speed > 1.875f) {
+#else
     if (vehicle->altitude > 0.3125f && vehicle->body->speed > 1.875f) {
-        if (vehicle->altitude > 0.9375f) {
+#endif
+        if (ALTITUDE > 0.9375f) {
             brightness = 0.5f;
-            if (vehicle->altitude > 1.875f && vehicle->car->type == ACTOR_PLAYER_CAR) {
+            if (ALTITUDE > 1.875f && vehicle->car->type == ACTOR_PLAYER_CAR) {
                 stream = Stream_GetRandomStreamIndex(2, 5);
                 if (stream >= 0) {
                     Stream_RequestPlayBack(stream, vehicle->car, 1);
                 }
             }
         } else {
-            brightness = 0.5f * ((vehicle->altitude - 0.3125f) / 0.625f);
+            brightness = 0.5f * ((ALTITUDE - 0.3125f) / 0.625f);
         }
         vehicle->trails[0]->flags &= ~TRAIL_STOPPED;
         vehicle->trails[0]->alpha = brightness;
@@ -3472,19 +3506,31 @@ STATIC void VehicleEffects_Update(Vehicle *vehicle, f32 dt)
         }
         effect = vehicle->suspension.surfaces[i] >= TERRAIN_EFFECTS ? NULL : &gTerrainData[vehicle->suspension.surfaces[i]];
         vehicle->suspension.effectTimers[i] = effect->particlePeriod;
+#ifdef VERSION_RELEASE
+        if (vehicle->powerups & VEHICLE_POWERUP_TIRES && mask & WHEELS_REAR) {
+            smoke = 0x30 >= gNumParticleTypes ? NULL : &gParticleInfo[0x30];
+            smoke->size = 2.0f * (&vehicle->suspension.wheelRadius.x)[i];
+            ParticleSystem_AddParticle(vehicle->suspension.effects[i], 0x30,
+                                       &vehicle->suspension.worldWheels[i].row[3], &vehicle->suspension.wheelVelocities[i]);
+        }
+        if (!effects || !effect || effect->particleKind < 0) {
+#else
         if (!effect || effect->particleKind < 0) {
+#endif
             continue;
         }
         bounce = ParticleInfo_IsBad(effect->particleKind) ? 0.0f : gParticleInfo[effect->particleKind].bounce;
         if (bounce == 0.0f) {
             if (mask & WHEELS_REAR) {
                 info = ParticleInfo_IsBad(effect->particleKind) ? NULL : &gParticleInfo[effect->particleKind];
+#ifndef VERSION_RELEASE
                 if (vehicle->powerups & VEHICLE_POWERUP_TIRES) {
                     smoke = 0x30 >= gNumParticleTypes ? NULL : &gParticleInfo[0x30];
                     smoke->size = 2.0f * (&vehicle->suspension.wheelRadius.x)[i];
                     ParticleSystem_AddParticle(vehicle->suspension.effects[i], 0x30,
                                                &vehicle->suspension.worldWheels[i].row[3], &vehicle->suspension.wheelVelocities[i]);
                 }
+#endif
                 if (effect->particleKind == 0x23) {
                     if (!((&vehicle->suspension.slip.x)[i] > 0.0f) || vehicle->powerups & VEHICLE_SHIFTING_UP) {
                         goto pick;
@@ -3638,7 +3684,7 @@ pick:
             }
         }
     }
-    if (CPU_LOAD < 85 && vehicle->fenceTimer != 0.0f && vehicle->collision->fenceFlags & 2
+    if (EFFECTS_ON && vehicle->fenceTimer != 0.0f && vehicle->collision->fenceFlags & 2
         && vehicle->body->speed >= 1.25f && vehicle->scrapeEffect) {
         Vec_SubTo(&spark, &vehicle->collision->fencePoint, &vehicle->body->matrix.row[3]);
         Vec_Scale(&spark, &spark, 0.9f);
@@ -3648,7 +3694,11 @@ pick:
         }
         ParticleSystem_AddBurst(vehicle->scrapeEffect, 0x25, &spark, 0, 5);
     }
+#ifdef VERSION_RELEASE
+    if (effects && vehicle->body->localVelocity.z > MPH(170.0f) && Misc_Rand2() & 1) {
+#else
     if (vehicle->body->localVelocity.z > MPH(170.0f) && Misc_Rand2() & 1) {
+#endif
         carType = gCarSetup.cars[vehicle->car->selection].carType;
         Vec_AddScaledTo(&nose, &vehicle->body->matrix.row[3], &vehicle->body->matrix.row[2],
                       0.97f * vehicle->collision->minZ);
@@ -3671,7 +3721,7 @@ pick:
 }
 
 #ifdef VERSION_RELEASE
-STATIC void SideTumbleCar(Vehicle *vehicle, Vehicle *other, s32 side, s32 kind, s32 glow, f32 speed)
+STATIC void SideTumbleCar(Vehicle *vehicle, Vehicle *other, s32 side, s32 kind, f32 speed, s32 glow)
 {
     Vec4 v;
     SFXGlowInit init;
@@ -3775,7 +3825,7 @@ STATIC void SideTumbleCar(Vehicle *vehicle, Vehicle *other, s32 side, f32 speed)
 #endif
 
 #ifdef VERSION_RELEASE
-STATIC void ForwardTumbleCar(Vehicle *vehicle, Vehicle *other, s32 side, s32 kind, s32 glow, f32 speed)
+STATIC void ForwardTumbleCar(Vehicle *vehicle, Vehicle *other, s32 side, s32 kind, f32 speed, s32 glow)
 {
     Vec4 v;
     SFXGlowInit init;
@@ -3938,12 +3988,12 @@ STATIC void SpinCar(Vehicle *vehicle, Vehicle *other, s32 side, f32 speed)
 #ifdef VERSION_RELEASE
 STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt, s32 effects)
 {
+    Vec4 force;
+    Vec4 arm;
     Vec4 slowPoint;
     Vec4 fastPoint;
     Vec4 push;
     Vec4 lift;
-    Vec4 force;
-    Vec4 arm;
     Vehicle *fast;
     f32 dot;
     Vehicle *slow;
@@ -3957,6 +4007,7 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt, s32 effects
     Vehicle *other;
     s32 sides;
     s32 stream;
+    void UAudio_CollisionSound(s32 sound, Vec4 *position, f32 speed);
 
     if (vehicle->collision->flags & COLLISION_OBJECT) {
         if (vehicle->suspension.wheelsOnGround) {
@@ -3969,7 +4020,7 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt, s32 effects
                         if (dot < -0.5f) {
                             dot = -0.5f;
                         }
-                        Vec_ScaleBy(&force, 15.0f * (vehicle->body->weight * dot), &vehicle->other->collision->normal);
+                        Vec_Scale(&force, &vehicle->other->collision->normal, 15.0f * (vehicle->body->weight * dot));
                         Vec_SubTo(&arm, &vehicle->other->collision->point, &vehicle->other->body->center);
                         Physics_AddTorquingForceOneAxis(1.0f, vehicle->other->body, &force, &arm, 1);
                         other->powerups |= VEHICLE_POWERUP_PUSHED;
@@ -3979,7 +4030,7 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt, s32 effects
         }
         if (vehicle->other && !(vehicle->powerups & (VEHICLE_POWERUP_SPIN | VEHICLE_POWERUP_INVINCIBLE)) &&
             vehicle->other->flags & OBJECT_SPINS_CARS &&
-            (!((Tumbler *)vehicle->other)->owner || ((Tumbler *)vehicle->other)->owner->team != vehicle->car->team) &&
+            (!((Tumbler *)vehicle->other)->owner || vehicle->car->team != ((Tumbler *)vehicle->other)->owner->team) &&
             !(vehicle->flags & OBJECT_TIPPED)) {
             vehicle->body->velocity.y += 2.1875f;
             vehicle->body->spin.z += 1.5f * PI;
@@ -4087,7 +4138,7 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt, s32 effects
                     if (speed > 1.0f) {
                         if (sides == 0xC) {
                             if (speed > 6.0f) {
-                                ForwardTumbleCar(slow, fast, slowSide, fastSide, effects, speed);
+                                ForwardTumbleCar(slow, fast, slowSide, fastSide, speed, effects);
                             } else if (speed > 4.0f) {
                                 SpinCar(slow, fast, slowSide, 2.0f);
                             } else {
@@ -4096,15 +4147,15 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt, s32 effects
                         } else if (speed > 4.0f) {
                             if (sides & 0xC && sides & 3) {
                                 if (slowSide & 3 && fast->body->speed > 3.0f) {
-                                    SideTumbleCar(slow, fast, slowSide, fastSide, effects, speed);
+                                    SideTumbleCar(slow, fast, slowSide, fastSide, speed, effects);
                                 }
                             } else if (sides == 4) {
                                 if (speed > 6.0f) {
                                     if (fast->body->speed > 6.0f) {
-                                        ForwardTumbleCar(slow, fast, slowSide, fastSide, effects, speed);
+                                        ForwardTumbleCar(slow, fast, slowSide, fastSide, speed, effects);
                                     }
                                     if (slow->body->speed > 6.0f) {
-                                        ForwardTumbleCar(fast, slow, fastSide, slowSide, effects, speed);
+                                        ForwardTumbleCar(fast, slow, fastSide, slowSide, speed, effects);
                                     }
                                 } else {
                                     if (fast->body->speed > 4.0f) {
@@ -4125,11 +4176,11 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt, s32 effects
                                 ratio = 0.5f;
                             }
                             if (speed > 1.0f) {
-                                along = 2.4018399f;
-                                speed = 46.875f;
+                                along = 3.6027599f;
+                                speed = 31.25f;
                             } else {
-                                along = 2.4018399f * speed;
-                                speed = 46.875f * speed;
+                                along = 3.6027599f * speed;
+                                speed = 31.25f * speed;
                             }
                             if (slowSide & 3) {
                                 along *= slow->body->inertia.z;
@@ -4416,8 +4467,14 @@ STATIC void Vehicle_ManageCollisions(Vehicle *vehicle, f32 dt)
 {
     Vec4 local;
     Vec4 world;
+#ifdef VERSION_RELEASE
+    u16 sound;
+    u16 kindSound;
+    void UAudio_CollisionSound(u16 sound, Vec4 *position, f32 speed);
+#else
     s32 sound;
     s32 kindSound;
+#endif
     s32 stuck;
     s32 particle;
     f32 speed;
@@ -4425,8 +4482,10 @@ STATIC void Vehicle_ManageCollisions(Vehicle *vehicle, f32 dt)
     TrkPoly *poly;
 
     stuck = 0;
+#ifndef VERSION_RELEASE
     sound = 0;
     kindSound = 0;
+#endif
     if (vehicle->rightingDelay > 0.0f) {
         vehicle->rightingDelay -= dt;
         if (vehicle->rightingDelay < 0.0f) {
@@ -4440,7 +4499,7 @@ STATIC void Vehicle_ManageCollisions(Vehicle *vehicle, f32 dt)
         if (vehicle->collision->fenceFlags & 1) {
             vehicle->rightingDelay = 0.5f;
         }
-        if (CPU_LOAD < 85 && vehicle->collision->fenceFlags & 2) {
+        if (EFFECTS_ON && vehicle->collision->fenceFlags & 2) {
             Vec_Sub(&world, Vehicle_Position(vehicle), &vehicle->collision->fencePoint);
             world.w = 1.0f;
             Mat_Load(&vehicle->body->matrix);
@@ -4451,33 +4510,41 @@ STATIC void Vehicle_ManageCollisions(Vehicle *vehicle, f32 dt)
             ParticleSystem_AddParticle(vehicle->hitEffect, 0x32, &local, 0);
         }
         if (vehicle->fenceTimer == 0.0f) {
+#ifdef VERSION_RELEASE
+            sound = 0;
+            kindSound = 0;
+#endif
             if (vehicle->collision->fenceSpeed >= 0.125f) {
                 Vehicle_Rumble(vehicle, vehicle->collision->fenceSpeed);
             }
             if (vehicle->collision->fenceSpeed > 3.125f) {
-                if (CPU_LOAD < 85 && vehicle->collision->fenceFlags & 2) {
+                if (EFFECTS_ON && vehicle->collision->fenceFlags & 2) {
                     VEHICLE_ADD_HIT_PARTICLE(vehicle, &vehicle->collision->fencePoint, 0x2D);
                 }
                 kindSound = *UAudio_LookupFenceNoiseInfo(vehicle->collision->fenceKind);
                 sound = 15;
             } else if (vehicle->collision->fenceSpeed > 1.5625f) {
-                if (CPU_LOAD < 85 && vehicle->collision->fenceFlags & 2) {
+                if (EFFECTS_ON && vehicle->collision->fenceFlags & 2) {
                     VEHICLE_ADD_HIT_PARTICLE(vehicle, &vehicle->collision->fencePoint, 0x2E);
                 }
                 sound = 14;
             } else if (vehicle->collision->fenceSpeed > 0.625f) {
-                if (CPU_LOAD < 85 && vehicle->collision->fenceFlags & 2) {
+                if (EFFECTS_ON && vehicle->collision->fenceFlags & 2) {
                     VEHICLE_ADD_HIT_PARTICLE(vehicle, &vehicle->collision->fencePoint, 0x2F);
                 }
                 sound = 13;
             }
             if (sound & 0xFFFF) {
                 UAudio_CollisionSound(sound, &vehicle->body->matrix.row[3], vehicle->collision->fenceSpeed);
+#ifndef VERSION_RELEASE
                 sound = 0;
+#endif
             }
             if (kindSound & 0xFFFF) {
                 UAudio_CollisionSound(kindSound, &vehicle->body->matrix.row[3], vehicle->collision->fenceSpeed);
+#ifndef VERSION_RELEASE
                 kindSound = 0;
+#endif
             }
         }
         vehicle->fenceTimer = 0.25f;
@@ -4488,9 +4555,15 @@ STATIC void Vehicle_ManageCollisions(Vehicle *vehicle, f32 dt)
         }
     }
     if (vehicle->collision->groundHit) {
+#ifdef VERSION_RELEASE
+        sound = 0;
+        kindSound = 0;
+        if (effects) {
+#else
         u32 load = CPU_LOAD;
 
         if (load < 85) {
+#endif
             Vec4 point;
 
             particle = Sfx_GetScrapeParticleID(vehicle->collision->groundKind);
@@ -4510,13 +4583,31 @@ STATIC void Vehicle_ManageCollisions(Vehicle *vehicle, f32 dt)
                 kindSound = *UAudio_LookupGroundNoiseInfo(poly ? poly->surface : 0);
             }
             if (vehicle->collision->groundSpeed > 3.125f) {
+#ifdef VERSION_RELEASE
+                if (effects) {
+                    VEHICLE_ADD_HIT_PARTICLE(vehicle, &vehicle->collision->groundPoint, 0x2D);
+                }
+#else
                 VEHICLE_ADD_HIT_PARTICLE(vehicle, &vehicle->collision->groundPoint, 0x2D);
+#endif
                 sound = 0x2A;
             } else if (vehicle->collision->groundSpeed > 1.5625f) {
+#ifdef VERSION_RELEASE
+                if (effects) {
+                    VEHICLE_ADD_HIT_PARTICLE(vehicle, &vehicle->collision->groundPoint, 0x2E);
+                }
+#else
                 VEHICLE_ADD_HIT_PARTICLE(vehicle, &vehicle->collision->groundPoint, 0x2E);
+#endif
                 sound = 0x29;
             } else if (vehicle->collision->groundSpeed > 0.625f) {
+#ifdef VERSION_RELEASE
+                if (effects) {
+                    VEHICLE_ADD_HIT_PARTICLE(vehicle, &vehicle->collision->groundPoint, 0x2F);
+                }
+#else
                 VEHICLE_ADD_HIT_PARTICLE(vehicle, &vehicle->collision->groundPoint, 0x2F);
+#endif
                 sound = 0x28;
             }
         }
@@ -4565,8 +4656,15 @@ push:
     }
     if (vehicle->suspension.wheelsOnGround) {
         vehicle->flags |= OBJECT_ON_GROUND;
+#ifdef VERSION_RELEASE
+        if (!(vehicle->flags & OBJECT_RESTING) || vehicle->uprightness > 0.3f) {
+            vehicle->flags &= ~OBJECT_LOOSE;
+        }
+        vehicle->body->flags &= ~PHYSICS_ASLEEP;
+#else
         vehicle->flags &= ~OBJECT_LOOSE;
         vehicle->body->flags &= ~PHYSICS_ASLEEP;
+#endif
     } else {
         vehicle->flags |= OBJECT_LOOSE;
     }
@@ -4655,12 +4753,18 @@ STATIC void Vehicle_Simulate(Vehicle *vehicle, f32 dt)
     s32 front;
 #ifdef VERSION_RELEASE
     s32 reward;
+    f32 roll;
+    f32 pitch;
     s32 effects;
 #endif
 
 #ifdef VERSION_RELEASE
     if (vehicle->powerups & VEHICLE_DRAWN) {
-        effects = CPU_LOAD < 81 ? 1 : 0;
+        if (CPU_LOAD < 81) {
+            effects = 1;
+        } else {
+            effects = 0;
+        }
     } else {
         effects = 0;
     }
@@ -4862,8 +4966,10 @@ set:
             vehicle->tumbleAngle += turn * dt;
         } else {
 #ifdef VERSION_RELEASE
-            vehicle->rollAngle += Vec_Dot(&vehicle->body->spin, &vehicle->body->matrix.row[2]) * dt;
-            vehicle->pitchAngle += Vec_Dot(&vehicle->body->spin, &vehicle->body->matrix.row[0]) * dt;
+            roll = Vec_Dot(&vehicle->body->spin, &vehicle->body->matrix.row[2]);
+            pitch = Vec_Dot(&vehicle->body->spin, &vehicle->body->matrix.row[0]);
+            vehicle->rollAngle += roll * dt;
+            vehicle->pitchAngle += pitch * dt;
 #else
             vehicle->rollAngle += vehicle->body->localSpin.z * dt;
             vehicle->pitchAngle += vehicle->body->localSpin.x * dt;
@@ -5114,6 +5220,9 @@ void Vehicle_InitExhaustPortOnBodyL2(Vehicle *vehicle, ExhaustPortInit *info, Ex
     ExhaustPort_SetDirection(port, info->pitch, info->yaw);
     port->direction.w = 0.0f;
     CopyQuad(&port->position, &init.position);
+#ifdef VERSION_RELEASE
+    port->hotSpot = info->hotSpot;
+#endif
 }
 
 STATIC void Vehicle_InitEngine(Vehicle *vehicle, EngineData *data, VehicleParams *params)
@@ -5243,8 +5352,13 @@ Vehicle *Vehicle_Create(VehicleInit *init)
     collider.box.maxZ = assembly->body->model->boxMin.v[2] + assembly->body->model->boxMax.v[2];
     collider.objectFriction = 0.001f;
     collider.objectBounce = 0.5f;
+#ifdef VERSION_RELEASE
+    collider.fenceBounce = 1.21f;
+    collider.fenceLimit = 15000.0f;
+#else
     collider.fenceBounce = 0.605f;
     collider.fenceLimit = 150.0f;
+#endif
     collider.fenceFriction = 0.5f;
     collider.fenceTorque = 0.5f;
     collider.groundBounce = 0.450565994f;
@@ -5834,7 +5948,7 @@ void Powerup_Activate(CarActor *car, s32 kind)
             invincible.green = 0.3f;
             invincible.blue = 0.0f;
             invincible.width = 0.021875f;
-            car->car->invincible = InvincibleSFX_Add(&invincible);
+            car->car->invincible = INVINCIBLE_CREATE(&invincible);
         }
         car->car->powerups |= VEHICLE_POWERUP_INVINCIBLE;
         car->car->flags |= OBJECT_HEAVY;
@@ -5900,15 +6014,18 @@ void Powerup_Activate(CarActor *car, s32 kind)
         wave.flags = 3;
         wave.vehicle = car->vehicle;
         wave.number = car->number;
+#ifdef VERSION_RELEASE
+        wave.team = car->team;
+#endif
         Vec_SetOrigin(&wave.position);
         wave.force = 2.0f;
         wave.unk_24 = -1;
         wave.width = 0.375f;
         wave.radius = 0.375f;
-        wave.speed = 7.5f;
+        wave.speed = WAVE_SPEED;
         wave.height = 0.1875f;
         wave.heightSpeed = 0.0f;
-        wave.maxRadius = 4.6875f;
+        wave.maxRadius = WAVE_RADIUS;
         wave.red = 0.5f;
         wave.green = 0.5f;
         wave.blue = 0.7f;
@@ -6001,6 +6118,102 @@ void Powerup_Deactivate(CarActor *car, s32 which)
     }
 }
 
+#ifdef VERSION_RELEASE
+STATIC Vehicle *Powerup_Grenade_CalcInitialConditions(Vehicle *vehicle, Vec4 *velocity, Vec4 *from, Vec4 *to,
+                                                      f32 speed, f32 time, f32 lead)
+{
+    TrkPoly *poly = NULL;
+    f32 x;
+    f32 z;
+    f32 dx;
+    f32 forwardX;
+    f32 forwardZ;
+    f32 dz;
+    f32 toY;
+    f32 square;
+    f32 toX;
+    f32 toZ;
+    f32 inverse;
+    f32 distance;
+    f32 dy;
+    f32 otherX;
+    f32 otherY;
+    f32 otherZ;
+    f32 dot;
+    Vehicle *target = NULL;
+    Vehicle *other;
+    BoxPhysics *body;
+    s32 i;
+
+    inverse = 1.0f / time;
+    x = vehicle->body->matrix.row[3].x;
+    z = vehicle->body->matrix.row[3].z;
+    forwardX = vehicle->body->matrix.row[2].x;
+    forwardZ = vehicle->body->matrix.row[2].z;
+    from->x = x;
+    from->y = 0.3125f + vehicle->body->matrix.row[3].y;
+    speed = 25.0f;
+    from->z = z;
+    from->w = 1.0f;
+    toX = x;
+    toY = vehicle->body->matrix.row[3].y;
+    toZ = z;
+    for (i = 0; i < gNumCarsInRace; i++) {
+        other = gCarList[i]->car;
+        if (vehicle != other && vehicle->car->team != other->car->team) {
+            otherX = other->body->matrix.row[3].x;
+            otherY = other->body->matrix.row[3].y;
+            otherZ = other->body->matrix.row[3].z;
+            dx = otherX - toX;
+            dy = otherY - toY;
+            dz = otherZ - toZ;
+            square = dx * dx + dz * dz;
+            distance = sqrtf(square);
+            if (!(distance < 0.01f)) {
+                dx = dx / distance;
+                dz = dz / distance;
+                dot = forwardX * dx + forwardZ * dz;
+                if (dot <= 0.0f) {
+                    continue;
+                }
+            }
+            dy = dy * dy;
+            distance = sqrtf(square + 2.0f * dy);
+            if (distance < speed) {
+                speed = distance;
+                target = other;
+            }
+        }
+    }
+    if (target) {
+        body = target->body;
+        Vec_AddScaledTo(to, &body->matrix.row[3], &body->velocity, 1.0f);
+        Vec_AddScaled(to, &target->car->direction, to, lead);
+        to->y = target->collision->ground;
+    } else {
+        body = vehicle->body;
+        toX = x + 0.5f * (25.0f * forwardX);
+        toZ = z + 0.5f * (25.0f * forwardZ);
+        toX += vehicle->body->velocity.x * time;
+        toZ += vehicle->body->velocity.z * time;
+        to->x = toX;
+        to->z = toZ;
+        to->y = 0.0f;
+        to->w = 1.0f;
+        to->y = TrkInfo_GetTerrainInfoFunc(&poly, to, NULL, "UVehicle.c", 10040);
+        if (!poly) {
+            to->y = vehicle->body->matrix.row[3].y;
+        }
+    }
+    dx = to->x - x;
+    dz = to->z - z;
+    velocity->x = dx * inverse;
+    velocity->z = dz * inverse;
+    velocity->y = inverse * (to->y - from->y + GRAVITY / 2.0f * time * time);
+    velocity->w = 0.0f;
+    return target;
+}
+#else
 STATIC Vehicle *Powerup_Grenade_CalcInitialConditions(Vehicle *vehicle, Vec4 *velocity, Vec4 *from, Vec4 *to,
                                                       f32 speed, f32 time)
 {
@@ -6075,6 +6288,7 @@ STATIC Vehicle *Powerup_Grenade_CalcInitialConditions(Vehicle *vehicle, Vec4 *ve
     velocity->w = 0.0f;
     return target;
 }
+#endif
 
 void Powerup_CreateJunkInTrunk(Vehicle *vehicle, f32 speed)
 {
@@ -6086,7 +6300,11 @@ void Powerup_CreateJunkInTrunk(Vehicle *vehicle, f32 speed)
     Object3D *model = *(Object3D **)Resources_Get(TAG_O3D, 0x1390);
 
     if (speed > 0.0f) {
+#ifdef VERSION_RELEASE
+        Powerup_Grenade_CalcInitialConditions(vehicle, &velocity, &position, &target, speed, 0.5f, 0.0f);
+#else
         Powerup_Grenade_CalcInitialConditions(vehicle, &velocity, &position, &target, speed, 0.5f);
+#endif
     } else {
         Vec_Scale(&position, &vehicle->body->matrix.row[2], vehicle->collision->minZ - 0.125f);
         Vec_Scale(&velocity, &vehicle->body->matrix.row[1], vehicle->collision->maxY);
@@ -6106,7 +6324,11 @@ void Powerup_CreateJunkInTrunk(Vehicle *vehicle, f32 speed)
     info.lifetime = 60.0f;
     info.mass = 453.41483f;
     info.tumblerFlags = 0;
+#ifdef VERSION_RELEASE
+    Tumbler_CreateFragmentedActors(&gsFakeObjectWithSimpleShadowFlags, model, &position, &velocity, 11, vehicle->car);
+#else
     Tumbler_CreateFragmentedActors(&gsFakeObjectWithSimpleShadowFlags, model, &position, &velocity, 3);
+#endif
 }
 
 STATIC void Grenade_Simulate(Tumbler *grenade, f32 dt)
@@ -6141,7 +6363,11 @@ void Powerup_ThrowGrenade(Vehicle *vehicle, s32 kind, s32 model, f32 speed)
     s32 player;
 
     object = *(Object3D **)Resources_Get(TAG_O3D, model);
+#ifdef VERSION_RELEASE
+    Powerup_Grenade_CalcInitialConditions(vehicle, &velocity, &position, &target, speed, 1.0f, 3.125f);
+#else
     Powerup_Grenade_CalcInitialConditions(vehicle, &velocity, &position, &target, speed, 1.0f);
+#endif
     TrkInfo_GetTerrainInfoFunc(&poly, &position, NULL, "UVehicle.c", 10266);
     if (poly) {
         grenade = Tumbler_CreateActor(&gsFakeObjectWithSimpleShadowFlags, object, &position, &velocity, 4, 0, 0);
@@ -6158,6 +6384,9 @@ void Powerup_ThrowGrenade(Vehicle *vehicle, s32 kind, s32 model, f32 speed)
             grenade->groundFlags |= 6;
             TUMBLER(grenade)->simulate = (u8 (*)(Tumbler *, f32))Grenade_Simulate;
             TUMBLER(grenade)->assembly->render = (void (*)(TumblerAssembly *))Grenade_Render;
+#ifdef VERSION_RELEASE
+            TUMBLER(grenade)->body->maxSpeed = 45.05597f;
+#endif
             TUMBLER(grenade)->state = NULL;
             if (kind == POWERUP_ICE) {
                 grenade->freeze = SFX_CreateFreeze(ACTOR_OBJECT(grenade));
@@ -6214,6 +6443,9 @@ void Powerup_Explosion(Vec4 *position, Actor *actor, f32 force, f32 maxRadius)
     wave.flags = SHOCKWAVE_FLAG_0 | SHOCKWAVE_ON_GROUND;
     wave.vehicle = NULL;
     wave.number = actor ? actor->number : (u16)0xFFFF;
+#ifdef VERSION_RELEASE
+    wave.team = actor ? actor->team : (u8)0xFF;
+#endif
     wave.force = force;
     CopyQuad(&wave.position, position);
     wave.unk_24 = -1;
@@ -6234,11 +6466,16 @@ void Powerup_Explosion(Vec4 *position, Actor *actor, f32 force, f32 maxRadius)
     if (system) {
         ParticleSystem_AddBurst(system, -1, &init.position, 0, 20);
     }
+#ifdef VERSION_RELEASE
+    maxRadius = 1.0f;
+    UAudio_AddSampleSound(0x2B, position, 1.5f, maxRadius);
+#else
     {
         f32 volume = 1.0f;
 
         UAudio_AddSampleSound(0x2B, position, volume, 1.0f);
     }
+#endif
 }
 
 GLOBAL(u8 gsTerrainProperties[0xF0]);

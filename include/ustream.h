@@ -166,12 +166,22 @@ void  Stream_FlushChannel(void);
 void  Stream_DownLoadData(Resource *res);
 s32   Stream_GetRandomStreamIndex(u8 group, s32 interval);
 s32   Stream_GetFirstStreamIndexForCategory(u8 category);
+#ifdef VERSION_RELEASE
+void  Stream_FinishReading(void);
+#endif
 void  Stream_CloseModule(void);
 s32   Stream_CloseStreamFile(s32 index);
 s32   Stream_OpenStreamFile(const char *name, u8 global);
+#ifdef VERSION_RELEASE
+void  Stream_InitModule(const char *name, s32 numBlocks);
+#else
 void  Stream_InitModule(const char *name);
+#endif
 void  Stream_StartMusic(s32 checkVolume);
 void  Stream_UpdateMusic(void);
+#ifdef VERSION_RELEASE
+void  Stream_RestartMusic(void);
+#endif
 StreamAudioChunk *Stream_GetNextMusicChunk(void);
 void  Stream_StopMusicStreaming(void);
 u8    Stream_IsMusicActive(void);

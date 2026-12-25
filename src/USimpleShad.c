@@ -255,6 +255,7 @@ STATIC u8 SS_boBuildShadowMesh(SS_ShadowBuffer *buffer, Camera *camera, Vec4 *po
                 if (polygon->surface != TRK_SURFACE_WATER && vertices[polygon->vertices[0]].y <= position->y + buffer->scaledRadius) {
                     if (Shadow_AddPolygon(out, polygon, vertices)) {
                         SS_gspCurrentSimpleShadowMgr->numPolygons++;
+#ifndef VERSION_RELEASE
                         if (out->texCoords[0].extra) {
                             gPrimitiveCounters[3] += 2;
                             gSequenceCounters[3] += 2;
@@ -262,6 +263,7 @@ STATIC u8 SS_boBuildShadowMesh(SS_ShadowBuffer *buffer, Camera *camera, Vec4 *po
                             gPrimitiveCounters[3]++;
                             gSequenceCounters[3]++;
                         }
+#endif
                         out++;
                         if (SS_gspCurrentSimpleShadowMgr->numPolygons == SS_MAX_POLYGONS) {
                             goto full;

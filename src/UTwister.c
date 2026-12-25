@@ -75,7 +75,11 @@ static inline f32 Feet(f32 x)
     return 0.3125f * x;
 }
 
+#ifdef VERSION_RELEASE
+Twister *Twister_Create(Vehicle *owner, u8 team, Vec4 *position, void *model1, void *model2)
+#else
 Twister *Twister_Create(Vehicle *owner, Vec4 *position, void *model1, void *model2)
+#endif
 {
     ParticleSystemInit init;
     u32 i;
@@ -88,7 +92,7 @@ Twister *Twister_Create(Vehicle *owner, Vec4 *position, void *model1, void *mode
         Twister_Destroy(gpTwister);
         gpTwister = NULL;
     }
-    twister = Circular_MemAllocFunc(sizeof(Twister), 2, 16);
+    twister = Circular_MemAllocFunc(sizeof(Twister), 2, OBJECT_ALIGN);
     if (!twister) {
         return NULL;
     }
@@ -99,6 +103,9 @@ Twister *Twister_Create(Vehicle *owner, Vec4 *position, void *model1, void *mode
     if (twister->owner) {
         twister->owner->flags |= OBJECT_MADE_TWISTER;
     }
+#ifdef VERSION_RELEASE
+    twister->team = team;
+#endif
     for (i = 0; i < TWISTER_PARTS; i++) {
         model = Resources_Get(TAG_O3D, i + 5001)->data;
         OL_vSetElementAndSonsFlags(model->lods[0], OL_USE_CURRENT_LIST, 1);
@@ -118,8 +125,18 @@ Twister *Twister_Create(Vehicle *owner, Vec4 *position, void *model1, void *mode
         models1 = ModelResourceList_CreateFromGlobals(5050, 5065);
         models2 = ModelResourceList_CreateFromGlobals(5050, 5065);
         if (models1) {
+#ifdef VERSION_RELEASE
+            {
+                f32 coneMin = PI / 8.0f;
+                f32 turnSpeed = Degrees(180.0f);
+
+                ParticleSystemInit_SetupTwisterDebriBehavior(Feet(20.0f), coneMin, Degrees(90.0f), &init, 32,
+                                                             &twister->matrix, turnSpeed, models1);
+            }
+#else
             ParticleSystemInit_SetupTwisterDebriBehavior(Feet(20.0f), PI / 8.0f, Degrees(90.0f), &init, 32,
                                                          &twister->matrix, Degrees(180.0f), models1);
+#endif
             init.poly = &twister->dust->poly;
             Vec_SetOrigin(&init.position);
             twister->debris1 = ParticleSystem_AddParticleSystem(&init);
@@ -380,6 +397,11 @@ void Twister_Update(void *self, f32 dt)
     }
 
     for (actor = Kernel_ReturnActorList(); actor; actor = actor->next) {
+#ifdef VERSION_RELEASE
+        if (twister->team == actor->team) {
+            continue;
+        }
+#endif
         if (actor->type == ACTOR_SIMPLE_GROUND && (((GroundActor *)actor)->groundFlags & GROUND_NO_TWISTER)) {
             continue;
         }
@@ -425,6 +447,14 @@ void Twister_Update(void *self, f32 dt)
                     force.y = 900.0f * LBF_TO_N * (rise / 1.5625f);
                     force.y *= 1.0f - distSq / 39.0625f;
                     vehicle->flags |= OBJECT_IN_TWISTER | OBJECT_TIPPED;
+#ifdef VERSION_RELEASE
+                    if (actor->type == ACTOR_PLAYER_CAR) {
+                        stream = Stream_GetRandomStreamIndex(0x31, 15);
+                        if (stream >= 0) {
+                            Stream_RequestPlayBack(stream, actor, 1);
+                        }
+                    }
+#endif
                 }
                 Vec_Scale(&force, &force, vehicle->body->mass / 453.4f);
                 Physics_AddForce(vehicle->body, &force);

@@ -42,6 +42,12 @@ extern u8  VA_gspZMemoryMgr[2][0x414];
 extern u8  FO_gtCLUTs[3][0x40];
 extern u32 FO_gtFontColors[19];
 
+#ifdef VERSION_RELEASE
+#define FO_CHAR(c) ((u8)(c))
+#else
+#define FO_CHAR(c) (c)
+#endif
+
 #define FO_PIXEL_OFFSET 1792.0f
 
 #define FO_VRAM_ZONE(vram) ((vram) >> 16 & 3)
@@ -139,7 +145,12 @@ FO_Font *FO_spLoadFontFromStream(u8 *p, s32 *cluts, s32 keep)
     for (i = 0; i < file->numGlyphs; i++) {
         font->glyphs[i] = *(FO_Glyph *)p;
         p += 0xB;
+#ifdef VERSION_RELEASE
+        code = font->glyphs[i].code + (font->glyphs[i].page << 8);
+        font->map[code] = &font->infos[i];
+#else
         font->map[(s8)font->glyphs[i].code + ((s8)font->glyphs[i].page << 8)] = &font->infos[i];
+#endif
     }
 
     p = base + file->imageOffset;
@@ -459,7 +470,7 @@ void FO_vAddPacketToFontDMASequence(FO_Font *font, FO_Packet *packet, const char
         if (!(c = *string)) {
             break;
         }
-        info = font->map[c];
+        info = font->map[FO_CHAR(*string)];
         if (info) {
             offsetX = info->offsetX;
             offsetY = info->offsetY;
@@ -593,7 +604,7 @@ s32 FO_iFindFontCharPosInString(FO_Font *font, FO_Packet *packet, const char *st
     found = 0;
     size = 0.0f;
     while (*string) {
-        info = font->map[*string];
+        info = font->map[FO_CHAR(*string)];
         if (info) {
             advance = scale * FO_GetAdvance(packet, info);
             if (*string == c) {
@@ -632,7 +643,7 @@ f32 FO_fComputeStringSize(FO_Font *font, FO_Packet *packet, const char *string)
     scale = packet->fSpacingScale * packet->fScaleX;
     size = 0.0f;
     while (*string) {
-        info = font->map[*string];
+        info = font->map[FO_CHAR(*string)];
         if (info) {
             size += scale * FO_GetAdvance(packet, info);
         }

@@ -84,16 +84,27 @@ typedef struct {
     room = room <= room2 ? room : room2;       \
     room &= ~3
 
+#ifdef VERSION_RELEASE
+#define VP_GET_RECT_ROOM(room, mgr, size)      \
+    room = VP_MIN(((size) - (mgr)->vuInputSize) / 3, (0xDF - (mgr)->vuOutputSize) / 12)
+#else
 #define VP_GET_RECT_ROOM(room, mgr, size)      \
     room = ((size) - (mgr)->vuInputSize) / 3;  \
     room2 = (0xDF - (mgr)->vuOutputSize) / 12; \
     room = room <= room2 ? room : room2
+#endif
+
+#ifdef VERSION_RELEASE
+#define VP_PHYSICAL(p) ((void *)((u32)(p) & 0xCFFFFFFF))
+#else
+#define VP_PHYSICAL(p) ((void *)(p))
+#endif
 
 #define VP_SEND_BUFFER(dest)                                    \
     size = mgr->write - mgr->start;                         \
     dest = (void *)mgr->cursor;                                     \
     if (!dest) {                                            \
-        dest = (void *)DL_xpLockDisplayListBuffer(size);      \
+        dest = VP_PHYSICAL(DL_xpLockDisplayListBuffer(size)); \
         DL_vUnlockAndAddDataToDisplayList(size);            \
     } else {                                                \
         mgr->cursor = (u8 *)dest + size * 16;                     \
@@ -225,7 +236,9 @@ void vPrelitTriangleStripWithUVs_AddDataSequence(void *data)
     if (seq->count <= 2) {
         return;
     }
+#ifndef VERSION_RELEASE
     CO_vAddCommandDataVURCNT(1, seq->count - 2);
+#endif
     tags = &mgr->tags;
     count = seq->count;
     vertices = (u128 *)(seq->vertices + seq->firstVertex);
@@ -414,7 +427,9 @@ void vPrelitTriangleStripWithoutUVs_AddDataSequence(void *data)
     if (seq->count <= 2) {
         return;
     }
+#ifndef VERSION_RELEASE
     CO_vAddCommandDataVURCNT(2, seq->count - 2);
+#endif
     tags = &mgr->tags;
     count = seq->count;
     vertices = (u128 *)(seq->vertices + seq->firstVertex);
@@ -561,7 +576,9 @@ void vParticle_AddDataSequence(void *data)
     if (!sequence->count) {
         return;
     }
+#ifndef VERSION_RELEASE
     CO_vAddCommandDataVURCNT(3, sequence->count);
+#endif
     count = sequence->count;
     particle = (Particle *)sequence->particles;
     if (mgr->startPacket) {
@@ -609,10 +626,10 @@ void vParticle_AddDataSequence(void *data)
         out = mgr->write;
         mgr->write = out + n * 2;
         for (i = n; i > 0; i--) {
-            out[0] = ((u128 *)particle)[2];
-            out[1] = ((u128 *)particle)[4];
+            out[0] = *(u128 *)&particle->position;
+            out[1] = *(u128 *)&particle->color;
             out += 2;
-            particle = (Particle *)((u8 *)particle + 0x70);
+            particle = (Particle *)((u8 *)particle + SIMPLE_PARTICLE_SIZE);
         }
         count -= n;
         mgr->vuInputSize += n * 2;
@@ -627,12 +644,44 @@ void vParticle_InitDataSequenceParamStruct(void)
 {
 }
 
+#ifdef VERSION_RELEASE
+#ifdef __MWERKS__
+static inline void Prefetch(const void *p)
+{
+    asm {
+        .set noreorder
+        pref 0, 0(p)
+        .set reorder
+    }
+}
+#else
+static inline void Prefetch(const void *p)
+{
+    __builtin_prefetch(p);
+}
+#endif
+#endif
+
 void vFlatRect_StartVUPacketFormat(void)
 {
 }
 
 void vFlatRect_AddDataSequence(void *data)
 {
+#ifdef VERSION_RELEASE
+    s32 n;
+    VP_ParticleSequence *sequence;
+    s32 room2;
+    u128 *out;
+    Particle *particle;
+    s32 count;
+    VP_VUPacketMgr *mgr;
+    u8 startPacket;
+    s32 i;
+    u8 *dest;
+    s32 room;
+    s32 size;
+#else
     s32 n;
     Particle *particle;
     VP_ParticleSequence *sequence;
@@ -644,6 +693,7 @@ void vFlatRect_AddDataSequence(void *data)
     s32 i;
     VP_VUPacketMgr *mgr;
     s32 room;
+#endif
 
     mgr = VP_spCurrentVUPacketMgr_g;
     startPacket = 0;
@@ -651,7 +701,9 @@ void vFlatRect_AddDataSequence(void *data)
     if (!sequence->count) {
         return;
     }
+#ifndef VERSION_RELEASE
     CO_vAddCommandDataVURCNT(4, sequence->count);
+#endif
     count = sequence->count;
     particle = (Particle *)sequence->particles;
     if (mgr->startPacket) {
@@ -671,7 +723,11 @@ void vFlatRect_AddDataSequence(void *data)
                 VP_ADD_CODE(VIF_MSCNT);
             }
             if (VP_IsPending(mgr)) {
+#ifdef VERSION_RELEASE
+                VP_SEND_BUFFER(dest);
+#else
                 VP_SEND_BUFFER(out);
+#endif
             } else {
                 VP_SelectBuffer(mgr, mgr->buffer);
             }
@@ -689,7 +745,11 @@ void vFlatRect_AddDataSequence(void *data)
         } else {
             n = room;
         }
+#ifdef VERSION_RELEASE
+        VP_ADD_CODE(VP_UNPACK(1, mgr->vuInputSize | 0x8000, VIF_UNPACK_V4_32));
+#else
         VP_AddUnpackOne(mgr);
+#endif
         out = mgr->write++;
         ((u64 *)out)[0] = (s64)n | 0x3002400000008000;
         ((u64 *)out)[1] = 0x412;
@@ -699,6 +759,23 @@ void vFlatRect_AddDataSequence(void *data)
         VP_ADD_CODE(VP_UNPACK(size, mgr->vuInputSize | 0x8000, VIF_UNPACK_V4_32));
         out = mgr->write;
         mgr->write += n * 3;
+#ifdef VERSION_RELEASE
+        i = n;
+        Prefetch((u8 *)particle + SIMPLE_PARTICLE_SIZE);
+        while (i > 0) {
+            u128 position = ((u128 *)particle)[0];
+            u128 rotation = ((u128 *)particle)[1];
+            u128 color = ((u128 *)particle)[2];
+
+            i--;
+            Prefetch((u8 *)particle + 2 * SIMPLE_PARTICLE_SIZE);
+            out[0] = position;
+            out[1] = rotation;
+            out[2] = color;
+            particle = (Particle *)((u8 *)particle + SIMPLE_PARTICLE_SIZE);
+            out += 3;
+        }
+#else
         for (i = n; i > 0; i--) {
             out[0] = ((u128 *)particle)[2];
             out[1] = ((u128 *)particle)[3];
@@ -706,8 +783,13 @@ void vFlatRect_AddDataSequence(void *data)
             out += 3;
             particle = (Particle *)((u8 *)particle + 0x70);
         }
+#endif
         count -= n;
+#ifdef VERSION_RELEASE
+        VP_AddUsed(mgr, n * 3);
+#else
         mgr->vuInputSize += n * 3;
+#endif
     } while (count);
 }
 
@@ -755,7 +837,9 @@ void vFlatCylinder_AddDataSequence(void *data)
     if (sequence->count < 2) {
         return;
     }
+#ifndef VERSION_RELEASE
     CO_vAddCommandDataVURCNT(5, sequence->count);
+#endif
     tags = &mgr->tags;
     step = sequence->flags & 1 ? 0 : 1;
     count = sequence->count;

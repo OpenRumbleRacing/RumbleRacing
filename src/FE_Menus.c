@@ -45,7 +45,7 @@ void  FE_SetImageOpacity(f32 opacity);
 u8    FE_CheckInput(s32 buttons, s32 player, s32 repeat);
 #ifdef VERSION_RELEASE
 void  UAudio_AddCockpitSound(s16 sound, s8 channel);
-void  UAudio_DelCockpitSound(s32 sound);
+void  UAudio_StopCockpitSound(s32 sound);
 #else
 void  UAudio_AddCockpitSound(s32 sound, s32 channel);
 #endif
@@ -132,21 +132,12 @@ extern f32   gScrnY_ModScale;
 #else
 #define FE_CARD_WARNING_BOX 166, 260, 346, 370
 #endif
-#define CUP(v) ((v) < 0 ? num + (v) : (v) >= num ? (v) - num : (v))
-
 #ifdef VERSION_RELEASE
-#define NO_RECORD    "{{{{"
-#define HALL_NAME    FE_FindTextRes(2615)
-#define HALL_OVERALL FE_FindTextRes(2617)
-#define HALL_TROPHY  FE_FindTextRes(2608)
-#define HALL_CHAMPION (gFEData.hallTable ? 2622 : 2614)
+#define FE_NAME_SOUND(sound) UAudio_AddCockpitSound(sound, -1)
 #else
-#define NO_RECORD    "----"
-#define HALL_NAME    "Name"
-#define HALL_OVERALL "Overall"
-#define HALL_TROPHY  "Trophy"
-#define HALL_CHAMPION 2614
+#define FE_NAME_SOUND(sound) UAudio_AddCockpitSound(sound, pan)
 #endif
+#define CUP(v) ((v) < 0 ? num + (v) : (v) >= num ? (v) - num : (v))
 
 void PV_boVideoSequenceCallback(void);
 
@@ -188,6 +179,12 @@ void  Input_VibrateBuzz(s32 port, s32 on);
 
 extern u8     pCtrlLayoutVis_Dual[3][19];
 extern char  *pCtrlActions[24];
+#ifdef VERSION_RELEASE
+extern char **pCurrentCtrlActions;
+#define FE_CTRL_ACTIONS pCurrentCtrlActions
+#else
+#define FE_CTRL_ACTIONS pCtrlActions
+#endif
 extern char letterGrid[5][9];
 void  MemCrd_Update(void);
 s32   MemCrd_SlotsLeftToScan(void);
@@ -874,7 +871,7 @@ void FE_HandleET_AudioOptions(void)
     }
     if (stop && fe->loopSound != -1) {
 #ifdef VERSION_RELEASE
-        UAudio_DelCockpitSound(fe->loopSound);
+        UAudio_StopCockpitSound(fe->loopSound);
 #else
         UAudio_DelTravelSound(fe->loopSound);
 #endif
@@ -1954,6 +1951,20 @@ done:
     }
 }
 
+#ifdef VERSION_RELEASE
+#define NO_RECORD    "{{{{"
+#define HALL_NAME    FE_FindTextRes(2615)
+#define HALL_OVERALL FE_FindTextRes(2617)
+#define HALL_TROPHY  FE_FindTextRes(2608)
+#define HALL_CHAMPION (gFEData.hallTable ? 2622 : 2614)
+#else
+#define NO_RECORD    "----"
+#define HALL_NAME    "Name"
+#define HALL_OVERALL "Overall"
+#define HALL_TROPHY  "Trophy"
+#define HALL_CHAMPION 2614
+#endif
+
 void FE_HandleET_HallOfChamps(void)
 {
     s32 r, g, b;
@@ -2160,9 +2171,15 @@ prev:
         FE_SelectFont(0);
         FE_DrawString(230, 230, 230, FE_FindTextRes(HALL_CHAMPION), 153, 275, 1);
         {
+#ifdef VERSION_RELEASE
+            f32 distance = 2.0f;
+
+            FE_SetFontDropShadow(distance, 1.0f);
+#else
             f32 opacity = 1.0f;
 
             FE_SetFontDropShadow(2.0f, opacity);
+#endif
         }
         if (gFEData.hallTable == 0) {
             if (gFEData.champs1[gFEData.hallCup][0].time) {
@@ -2188,19 +2205,15 @@ prev:
     i = 0;
     if (gFEData.hallTable == 0) {
         if (gFEData.champs1[gFEData.hallCup][0].time) {
-            FE_RenderInterfaceModel(0, 3 - gFEData.champs1[gFEData.hallCup][0].award, 348.0f, i + 380, 1.14f,
-                                    0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f);
-        } else {
-            FE_DrawString(200, 200, 200, FE_FindTextRes(2604), 348, 315, 1);
-        }
-    } else {
-        if (gFEData.champs2[gFEData.hallCup][0].time) {
-            FE_RenderInterfaceModel(0, 3 - gFEData.champs2[gFEData.hallCup][0].award, 348.0f, i + 380, 1.14f,
-                                    0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f);
-        } else {
-            FE_DrawString(200, 200, 200, FE_FindTextRes(2604), 348, 315, 1);
-        }
-    }
+            {
+                f32 posX = 348.0f;
+                f32 posY = i + 380;
+                f32 yaw = 0.017453292f * (f32)(fe->angle % 360);
+                f32 pitch = 0.0f;
+                f32 roll = 0.0f;
+
+                FE_RenderInterfaceModel(0, 3 - gFEData.champs1[gFEData.hallCup][0].award, posX, posY, 1.14f, yaw,
+                                        pitch, roll);
 #else
     if (gFEData.hallTable == 0) {
         if (gFEData.champs1[gFEData.hallCup][0].time) {
@@ -2209,23 +2222,28 @@ prev:
                 f32 y = 380.0f;
 
                 FE_RenderInterfaceModel(0, 3 - gFEData.champs1[gFEData.hallCup][0].award, x, y, 1.14f, 0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f);
+#endif
             }
         } else {
             FE_DrawString(200, 200, 200, FE_FindTextRes(2604), 348, 315, 1);
         }
     } else {
         if (gFEData.champs2[gFEData.hallCup][0].time) {
+#ifdef VERSION_RELEASE
+            FE_RenderInterfaceModel(0, 3 - gFEData.champs2[gFEData.hallCup][0].award, 348.0f, i + 380, 1.14f,
+                                    0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f);
+#else
             {
                 f32 yaw = 0.017453292f * (f32)(fe->angle % 360);
                 f32 pitch = 0.0f;
 
                 FE_RenderInterfaceModel(0, 3 - gFEData.champs2[gFEData.hallCup][0].award, 348.0f, 380.0f, 1.14f, yaw, pitch, 0.0f);
             }
+#endif
         } else {
             FE_DrawString(200, 200, 200, FE_FindTextRes(2604), 348, 315, 1);
         }
     }
-#endif
     FE_SetFontGlow(0.0f);
     if (FE_CheckInput(PAD_RIGHT, player, 0)) {
         if (fe->scrollSpeed == 0) {
@@ -2369,7 +2387,11 @@ void FE_HandleET_Controller(void)
     char help[2][128];
     s32 r, g, b;
     s32 top;
+#ifdef VERSION_RELEASE
+    s32 start;
+#else
     s32 answer;
+#endif
     char title[36];
     u8 join;
     u8 drawTitle;
@@ -2403,6 +2425,9 @@ void FE_HandleET_Controller(void)
         if (fe->lastPlayer == 1) {
             join = 1;
         }
+#ifdef VERSION_RELEASE
+        pCurrentCtrlActions = pCtrlActions;
+#endif
     }
     FE_RenderBackground(0x800);
     fe->questionOpen = 0;
@@ -2420,7 +2445,9 @@ void FE_HandleET_Controller(void)
         if (fe->newPadType[i] != fe->padType[i]) {
             if (i == 1 && gFEData.numPlayers == 1 && fe->padType[1] == 0) {
                 gFEData.numPlayers = 2;
+#ifndef VERSION_RELEASE
                 UAudio_AddCockpitSound(0x48, -1);
+#endif
             }
             fe->padType[i] = fe->newPadType[i];
             switch (fe->newPadType[i]) {
@@ -2443,8 +2470,13 @@ void FE_HandleET_Controller(void)
             }
         }
         FE_FillRect(59, 61, 50, 33, y + 52, 442, y + 201, -191);
+#ifdef VERSION_RELEASE
+        top = y + 50 - fe->slide[i] / 1000;
+        shift = fe->slide[i] / 1000;
+#else
         shift = fe->slide[i] / 1000;
         top = y + 50 - shift;
+#endif
         FE_FillRect(59, 61, 50, 33, top, 175, y + 48, -201);
         FE_DrawLine(171, 157, 135, 34, y + 49, 174, y + 49, 1, -129);
         FE_DrawLine(240, 220, 190, 34, y + 49 - shift, 174, y + 49 - shift, 1, 0);
@@ -2459,17 +2491,28 @@ void FE_HandleET_Controller(void)
             FE_SelectFont(0);
             sprintf(title, "%s %i", FE_FindTextRes(2507), gFEData.controllerConfig[i] + 1);
             FE_DrawString(224, 224, 10, title, 47, y + 32, 0);
+#ifdef VERSION_RELEASE
+            {
+                f32 y0 = y - 2;
+
+                FE_RenderImage(gFEData.controllerType[i], 105.0f, y0, 361.0f, y + 254, 0.0f);
+            }
+#else
             FE_RenderImage(gFEData.controllerType[i], 105.0f, y - 2, 361.0f, y + 254, 0.0f);
+#endif
             FO_vSetCurrentSpacingScaleFactor(1.05f);
             FE_SetFontDropShadow(1.0f, 0.95f);
             for (j = 0; j < 9; j++) {
-                FE_DrawString(155, 155, 155, pCtrlActions[config[j + 1]], 134, y + 55 + j * 16, 2);
-                FE_DrawString(155, 155, 155, pCtrlActions[config[j + 10]], 330, y + 55 + j * 16, 0);
+                FE_DrawString(155, 155, 155, FE_CTRL_ACTIONS[config[j + 1]], 134, y + 55 + j * 16, 2);
+                FE_DrawString(155, 155, 155, FE_CTRL_ACTIONS[config[j + 10]], 330, y + 55 + j * 16, 0);
             }
-            FE_DrawString(155, 155, 155, pCtrlActions[config[0]], 242, y + 62, 1);
+            FE_DrawString(155, 155, 155, FE_CTRL_ACTIONS[config[0]], 242, y + 62, 1);
             FE_SetFontDropShadow(0.0f, 0.0f);
             if (drawTitle) {
-                FE_DrawString(224, 224, 10, pCtrlActions[20], 237, 400, 1);
+#ifdef VERSION_RELEASE
+                FO_vSetCurrentSpacingScaleFactor(1.0f);
+#endif
+                FE_DrawString(224, 224, 10, FE_CTRL_ACTIONS[20], 237, 400, 1);
                 drawTitle = 0;
             }
             FO_vSetCurrentSpacingScaleFactor(1.1f);
@@ -2488,20 +2531,50 @@ void FE_HandleET_Controller(void)
                 FE_DrawString(224, 224, 10, FE_FindTextRes(4001), 237, y + 72, 1);
                 FE_SelectFont(0);
                 FE_SetFontDropShadow(1.0f, 0.95f);
+#ifdef VERSION_RELEASE
+                FE_DrawString(r + 155, g + 155, b + 155, FE_FindTextRes(2500), 237, y + 97, 1);
+                FE_DrawString(r + 155, g + 155, b + 155, FE_FindTextRes(2501), 237, y + 113, 1);
+#else
                 FE_DrawString(r + 155, g + 155, b + 155, FE_FindTextRes(2500), 237, y + 96, 1);
+#endif
                 FE_SetFontDropShadow(0.0f, 0.0f);
             }
         }
     }
     FE_GrabInputs();
+#ifdef VERSION_RELEASE
+    start = gFEData.numPlayers == 1 ? FE_CheckInput(PAD_CROSS, 1, 1) : 0;
+    if (fe->player[1] == 0 && (start || join) && gFEData.numPlayers == 1) {
+        gFEData.numPlayers = 2;
+        if (start) {
+            UAudio_AddCockpitSound(0x48, -1);
+        }
+    }
+#else
     if (fe->player[1] == 0 && (FE_CheckInput(PAD_CROSS, 1, 1) || join) && gFEData.numPlayers == 1) {
         gFEData.numPlayers = 2;
         UAudio_AddCockpitSound(0x48, -1);
     }
+#endif
     for (p = 0; p < gFEData.numPlayers; p++) {
         y = p * 185;
         if (fe->player[p] == 1) {
             fe->lastPlayer = -1;
+#ifdef VERSION_RELEASE
+            j = FE_RenderQuestion(0, y + 55, FE_FindTextRes(2502), &fe->namePrompt[p], p);
+            if (j != -1) {
+                if (fe->lastPlayer >= 0) {
+                    if (j) {
+                        Input_SetVibrationStatus(p, 1);
+                        Input_VibrateBuzz(p, 1);
+                    } else {
+                        Input_SetVibrationStatus(p, 0);
+                    }
+                    gFEData.vibration[p] = j ? 1 : 0;
+                }
+                fe->player[p] = 0;
+            }
+#else
             answer = FE_RenderQuestion(0, y + 59, FE_FindTextRes(2502), &fe->namePrompt[p], p);
             if (answer != -1) {
                 if (fe->lastPlayer >= 0) {
@@ -2515,6 +2588,7 @@ void FE_HandleET_Controller(void)
                 }
                 fe->player[p] = 0;
             }
+#endif
         } else {
             i = fe->player[p] = 0;
             if (FE_CheckInput(PAD_LEFT, p, 1)) {
@@ -2523,8 +2597,13 @@ void FE_HandleET_Controller(void)
                 i = 1;
             }
             if (i) {
+#ifdef VERSION_RELEASE
+                n = gFEData.controllerConfig[p] + i;
+                gFEData.controllerConfig[p] = WRAP(n, 3);
+#else
                 n = gFEData.controllerConfig[p] + i;
                 gFEData.controllerConfig[p] = CLAMP(n, 2);
+#endif
                 fe->changed = 1;
             } else if (FE_CheckInput(PAD_TRIANGLE, p, 1)) {
                 fe->next = FE_SCREEN_GAME_OPTIONS;
@@ -2550,6 +2629,11 @@ void FE_HandleET_Controller(void)
     }
     if (fe->leaving) {
         gFEData.numPlayers = fe->savedNumPlayers;
+#ifdef VERSION_RELEASE
+        if (fe->screenVar != gFEData.controllerConfig[0]) {
+            gFEData.controlsPending = 1;
+        }
+#endif
     }
 }
 
@@ -2563,7 +2647,9 @@ void FE_HandleET_SetName(void)
     s32 y;
     s32 end;
     s32 player;
+#ifndef VERSION_RELEASE
     s32 pan;
+#endif
     s32 x0;
     s32 y0;
     s32 x1;
@@ -2612,12 +2698,22 @@ void FE_HandleET_SetName(void)
     if (fe->numNames == 1) {
         FE_RenderHelp(0, pButtonHelp[i], 33, y + 400, 36, 474, 0);
     } else {
+#ifdef VERSION_RELEASE
+        FE_RenderHelp(fe->player[0], pButtonHelp[fe->column[0] != 255 ? i : 13], 44, y + 203, 36, 451, 2);
+        switch (fe->column[1]) {
+        case 255:
+            i = 13;
+            break;
+        }
+        FE_RenderHelp(fe->player[1], pButtonHelp[i], 44, y + 410, 36, 471, 2);
+#else
         if (fe->column[0] != 255) {
             FE_RenderHelp(fe->player[0], pButtonHelp[i], 44, y + 203, 36, 451, 2);
         }
         if (fe->column[1] != 255) {
             FE_RenderHelp(fe->player[1], pButtonHelp[i], 44, y + 410, 36, 471, 2);
         }
+#endif
         FE_DrawLine(258, 258, 280, 41, 227, 427, 227, 2, 0);
     }
     for (i = 0; i < fe->numNames; i++) {
@@ -2633,7 +2729,16 @@ void FE_HandleET_SetName(void)
         y0 = (s16)(top + 70);
         y1 = (s16)(top + 117);
         y1 = (s16)(y0 + open * (y1 - y0));
+#ifdef VERSION_RELEASE
+        {
+            f32 right = 418.0f;
+            f32 z = 0.0f;
+
+            FE_RenderImage(player + 1, 267.0f, y0, right, y1, z);
+        }
+#else
         FE_RenderImage(player + 1, 267.0f, y0, 418.0f, y1, 0.0f);
+#endif
         FE_SelectFont(0);
         FE_DrawStringBox(224, 224, 10, FE_FindTextRes(fe->namePrompt[player] + 2000), 266, y0 + 72, 414, y1 + 85, 1);
         if (fe->asking == end) {
@@ -2656,14 +2761,29 @@ void FE_HandleET_SetName(void)
                 FE_DrawString(5, 5, 5, letter, j * 18 + 277, top + 93, 1);
             }
             if (fe->column[i] != 255 && j < 8) {
+#ifdef VERSION_RELEASE
+                FE_FillRect(b * 2 + 20, b * 2 + 20, b * 2 + 110, j * 18 + 272, top + 94, j * 18 + 288, top + 113,
+                            -(b * 3 + 155));
+#else
                 s32 glow = b * 2;
 
                 FE_FillRect(glow + 20, glow + 20, glow + 110, j * 18 + 272, top + 94, j * 18 + 288, top + 113,
                             -(glow + b + 155));
+#endif
             }
             if (fe->column[i] != 255 || fe->fade[i]) {
                 FE_SetImageOpacity(0.01f * fe->fade[i]);
+#ifdef VERSION_RELEASE
+                {
+                    f32 imageTop = top + 65;
+                    f32 right = 237.0f;
+                    f32 bottom = top + 181;
+
+                    FE_RenderImage(0, 47.0f, imageTop, right, bottom, 0.0f);
+                }
+#else
                 FE_RenderImage(0, 47.0f, top + 65, 237.0f, top + 181, 0.0f);
+#endif
                 FE_DecorateFrame(0, 0, 0, 47, top + 65, 237, top + 182, 1);
                 FE_SetImageOpacity(1.0f);
                 w = fe->row[i] < 4 ? 1 : 3;
@@ -2679,29 +2799,33 @@ void FE_HandleET_SetName(void)
     FE_GrabInputs();
     for (i = 0; i < fe->numNames; i++) {
         player = fe->player[i];
+#ifndef VERSION_RELEASE
         pan = fe->numNames == 1 ? -1 : player;
+#endif
         if (FE_CheckInput(PAD_CROSS, player, 1)) {
             if (fe->row[i] == 4) {
                 if (fe->column[i] == 0) {
                     if (strlen(fe->names[player]) < 8) {
                         fe->names[player][strlen(fe->names[player]) + 1] = 0;
                         fe->names[player][strlen(fe->names[player])] = ' ';
-                        UAudio_AddCockpitSound(0x57, pan);
+                        FE_NAME_SOUND(0x57);
                     } else {
-                        UAudio_AddCockpitSound(0x4C, pan);
+                        FE_NAME_SOUND(0x4C);
                     }
                 } else if (fe->column[i] == 3) {
                     if (strlen(fe->names[player])) {
                         fe->names[player][strlen(fe->names[player]) - 1] = 0;
-                        UAudio_AddCockpitSound(0x58, pan);
+                        FE_NAME_SOUND(0x58);
                     }
                 } else if (fe->column[i] == 6) {
+#ifndef VERSION_RELEASE
                     if (strlen(fe->names[player])) {
                         strcpy(gFEData.names[player].name, fe->names[player]);
                         gFEData.names[player].set = 1;
                     } else {
                         gFEData.names[player].set = 0;
                     }
+#endif
                     if (fe->numNames == 1 || (fe->column[i == 0 ? 1 : 0] == 255 && fe->row[i == 0 ? 1 : 0] == 255)) {
                         if (fe->prevScreen == FE_SCREEN_TRACK_LOADING || fe->prevScreen == FE_SCREEN_PLAYER_STATS) {
                             fe->next = FE_SCREEN_TRACK_SCORES;
@@ -2712,7 +2836,7 @@ void FE_HandleET_SetName(void)
                             fe->next = 0;
                         }
                     } else {
-                        UAudio_AddCockpitSound(0x48, pan);
+                        FE_NAME_SOUND(0x48);
                     }
                     fe->column[i] = fe->row[i] = 255;
                 }
@@ -2724,12 +2848,19 @@ void FE_HandleET_SetName(void)
                         (strlen(fe->names[player]) == 1 || fe->names[player][strlen(fe->names[player]) - 2] == ' ')) {
                         fe->names[player][strlen(fe->names[player]) - 1] -= 0x20;
                     }
-                    UAudio_AddCockpitSound(0x56, pan);
+                    FE_NAME_SOUND(0x56);
                 } else {
-                    UAudio_AddCockpitSound(0x4C, pan);
+                    FE_NAME_SOUND(0x4C);
                 }
             }
         } else if (FE_CheckInput(PAD_TRIANGLE, player, 1)) {
+#ifdef VERSION_RELEASE
+            if (fe->column[player] == 255) {
+                fe->column[player] = 6;
+                fe->row[player] = 4;
+                UAudio_AddCockpitSound(0x5C, -1);
+            } else
+#endif
             if (fe->prevScreen == FE_SCREEN_TRACK_SELECT || fe->prevScreen == FE_SCREEN_GAME_OPTIONS) {
                 fe->next = 0;
             }
@@ -2745,12 +2876,37 @@ void FE_HandleET_SetName(void)
         }
     }
     if (fe->leaving) {
+#ifdef VERSION_RELEASE
+        for (i = 0; i < fe->numNames; i++) {
+            player = fe->player[i];
+            if (fe->column[i] == 255) {
+                if (strlen(fe->names[player])) {
+                    strcpy(gFEData.names[player].name, fe->names[player]);
+                    gFEData.names[player].set = 1;
+                } else {
+                    gFEData.names[player].set = 0;
+                }
+            }
+        }
+#endif
         if (fe->question) {
             FE_PrepareRace(0);
             pFEndData->next = FE_SCREEN_START_RACE;
         }
     }
 }
+
+#ifdef VERSION_RELEASE
+void  FE_FadeMusic(s32 direction);
+void  UAudio_SetNumberOfPlayers(s32 count);
+void  UAudio_ResetNumberOfPlayers(void);
+
+#define CAR_CLASS    ability
+#define SOUND_PLAYER -1
+#else
+#define CAR_CLASS    j
+#define SOUND_PLAYER class
+#endif
 
 void FE_HandleET_CarSelect(void)
 {
@@ -2763,6 +2919,9 @@ void FE_HandleET_CarSelect(void)
     char number[16];
     s32 width;
     s32 top;
+#ifdef VERSION_RELEASE
+    s32 ability;
+#endif
 
     fe = pFEndData;
     if (fe->entering) {
@@ -2808,10 +2967,24 @@ void FE_HandleET_CarSelect(void)
             FE_SetupGenImage(4, 9, 128, 128, 128, 128);
         }
         if (fe->prevScreen != FE_SCREEN_CAR_SELECT) {
+#ifdef VERSION_RELEASE
+            FE_FadeMusic(-1);
+            {
+                f32 pitch = 0.3926991f;
+                f32 yaw = 0.0f;
+
+                FE_PrepareTrack(fe->savedNumPlayers, 1, 0, yaw, pitch);
+            }
+        } else {
+            FE_PrepareTrack(fe->savedNumPlayers, 1, 3, 0.0f, 0.3926991f);
+        }
+        UAudio_SetNumberOfPlayers(fe->savedNumPlayers);
+#else
             FE_PrepareTrack(fe->savedNumPlayers, 1, 0, 0.0f, 0.3926991f);
         } else {
             FE_PrepareTrack(fe->savedNumPlayers, 1, 3, 0.0f, 0.3926991f);
         }
+#endif
     }
     FE_PollCarLoading(0);
     if (fe->savedNumPlayers == 1) {
@@ -2935,46 +3108,73 @@ prev:
             FE_SetFontOpacity(1.0f);
             FE_DrawString(230, 230, 230, pDriverID[fe->carSlots[0][1].car].name, 286, 128, 1);
             if (FE_GetCarLock(fe->car[0], fe->carSkin[0]) == 1) {
-                j = pDriverID[fe->carSlots[0][1].car].physics;
+                CAR_CLASS = pDriverID[fe->carSlots[0][1].car].physics;
                 FE_SelectFont(0);
                 FO_vSetCurrentScaleFactor(0.84f, 0.9f * gScrnY_ModScale);
                 FO_vSetCurrentSpacingScaleFactor(1.05f);
                 FE_SetFontGlow(0.6f);
+#ifdef VERSION_RELEASE
+                FE_SetFontDropShadow(2.0f, 1.0f);
+#else
                 {
                     f32 opacity = 1.0f;
 
                     FE_SetFontDropShadow(2.0f, opacity);
                 }
+#endif
                 FE_DrawString(200, 200, 200, FE_FindTextRes(2905), 438, 341, 2);
                 FE_DrawString(200, 200, 200, FE_FindTextRes(2906), 438, 356, 2);
                 FE_DrawString(200, 200, 200, FE_FindTextRes(2907), 438, 371, 2);
                 FE_SetFontGlow(0.0f);
                 {
+#ifdef VERSION_RELEASE
+                    f32 distance = 0.0f;
+
+                    FE_SetFontDropShadow(distance, 0.0f);
+#else
                     f32 opacity = 0.0f;
 
                     FE_SetFontDropShadow(0.0f, opacity);
+#endif
                 }
-                y = (s32)(21.0f * pCarAbilities[j].bars[0]) - 11;
+                y = (s32)(21.0f * pCarAbilities[CAR_CLASS].bars[0]) - 11;
                 FE_FillRect(5, 5, 5, 442, 343, y * 6 + 443, 352, -181);
                 for (j = 0; j < y; j++) {
                     {
+#ifdef VERSION_RELEASE
+                        f32 z = 0.0f;
+                        f32 x0 = j * 6 + 442;
+
+                        FE_RenderImage(7, x0, 345.0f, j * 6 + 448, 351.0f, z);
+#else
                         f32 x0 = j * 6 + 442;
                         f32 y0 = 345.0f;
                         f32 x1 = j * 6 + 448;
                         f32 y1 = 351.0f;
 
                         FE_RenderImage(7, x0, y0, x1, y1, 0.0f);
+#endif
                     }
                 }
-                y = (s32)(21.0f * pCarAbilities[j].bars[1]) - 11;
+                y = (s32)(21.0f * pCarAbilities[CAR_CLASS].bars[1]) - 11;
                 FE_FillRect(5, 5, 5, 442, 358, y * 6 + 443, 367, -181);
                 for (j = 0; j < y; j++) {
                     FE_RenderImage(7, j * 6 + 442, 360.0f, j * 6 + 448, 366.0f, 0.0f);
                 }
-                y = (s32)(21.0f * pCarAbilities[j].bars[2]) - 11;
+                y = (s32)(21.0f * pCarAbilities[CAR_CLASS].bars[2]) - 11;
                 FE_FillRect(5, 5, 5, 442, 373, y * 6 + 443, 382, -181);
                 for (j = 0; j < y; j++) {
+#ifdef VERSION_RELEASE
+                    {
+                        f32 x0 = j * 6 + 442;
+                        f32 x1 = j * 6 + 448;
+                        f32 y1 = 381.0f;
+
+                        FE_RenderImage(7, x0, 375.0f, x1, y1, 0.0f);
+                    }
+#else
                     FE_RenderImage(7, j * 6 + 442, 375.0f, j * 6 + 448, 381.0f, 0.0f);
+#endif
                 }
             }
             if (fe->carMode[0] != FE_CAR_CHOSEN) {
@@ -2991,7 +3191,17 @@ prev:
                     }
                 }
                 if (fe->lockShown[0]) {
+#ifdef VERSION_RELEASE
+                    {
+                        f32 posY = -((FE_SLIDE_END - fe->lockTime[0]) / 5000.0f);
+                        f32 roll = 0.0f;
+                        f32 posX = 0.0f;
+
+                        FE_RenderInterfaceModel(0, 4, posX, posY, 1.0f, 0.0f, 0.0f, roll);
+                    }
+#else
                     FE_RenderInterfaceModel(0, 4, 0.0f, -((FE_SLIDE_END - fe->lockTime[0]) / 5000.0f), 1.0f, 0.0f, 0.0f, 0.0f);
+#endif
                 }
                 FE_RenderTrack(0, 1, 0);
                 FE_RenderCarModel(0, 1, 0);
@@ -3016,12 +3226,19 @@ prev:
                     }
                     FE_DecorateString(1, FE_FindTextRes(4011), 385, 346);
                     {
+#ifdef VERSION_RELEASE
+                        f32 posY = 340.0f;
+
+                        FE_RenderInterfaceModel(0, 0, 385.0f, posY, 3.4f, 0.017453292f * (fe->angle % 360), 0.0f,
+                                                0.0f);
+#else
                         f32 posX = 385.0f;
                         f32 yaw = 0.017453292f * (fe->angle % 360);
                         f32 posY = 340.0f;
                         f32 scale = 3.4f;
 
                         FE_RenderInterfaceModel(0, 0, posX, posY, scale, yaw, 0.0f, 0.0f);
+#endif
                     }
                 }
             }
@@ -3033,12 +3250,24 @@ prev:
                 FE_SelectFont(1);
                 FE_DrawString(230, 230, 230, FE_FindTextRes(2902), 33, 173, 0);
             } else if (fe->carMode[0] > 0 && fe->carMode[0] < 8) {
+#ifdef VERSION_RELEASE
+                FE_FillRect(25, 65, 0, 36, 172, 137, 192, 0);
+                FE_DecorateFrame(r, g, b, 34, 172, 137, 192, 0);
+                FE_SelectFont(1);
+                sprintf(number, "%s %ld", FE_FindTextRes(2903), fe->carMode[0]);
+                FE_DrawString(230, 230, 230, number, 83, 171, 1);
+                FE_RenderHelp(0, pButtonHelp[19], 24, 201, 0, 0, 0);
+                if (gFEData.raceType != FE_RACE_SHOWDOWN && gFEData.raceType != FE_RACE_2P_SHOWDOWN) {
+                    FE_RenderHelp(0, pButtonHelp[11], 24, 221, 0, 0, 0);
+                }
+#else
                 FE_FillRect(25, 65, 0, 31, 172, 131, 192, 0);
                 FE_DecorateFrame(r, g, b, 30, 172, 131, 192, 0);
                 FE_SelectFont(1);
                 sprintf(number, "%s %ld", FE_FindTextRes(2903), fe->carMode[0]);
                 FE_DrawString(230, 230, 230, number, 78, 171, 1);
                 FE_RenderHelp(0, pButtonHelp[19], 42, 201, 0, 0, 0);
+#endif
             }
         } else {
             char text[128];
@@ -3057,10 +3286,17 @@ prev:
                 }
                 {
                     f32 y0 = top + 102;
+#ifdef VERSION_RELEASE
+                    f32 x1 = 116.64f;
+                    f32 y1 = 112.64f + (top + 102);
+
+                    FE_RenderImage(i + 8, 4.0f, y0, x1, y1, 1.0f);
+#else
                     f32 y1 = 112.64f + (top + 102);
                     f32 z = 1.0f;
 
                     FE_RenderImage(i + 8, 4.0f, y0, 116.64f, y1, z);
+#endif
                 }
                 FE_SetImageOpacity(1.0f);
             }
@@ -3083,11 +3319,21 @@ prev:
 
                 FE_SetFontDropShadow(distance, 0.0f);
             }
+#ifdef VERSION_RELEASE
+            if (fe->carMode[i] == FE_CAR_OWN) {
+                y = 17;
+            } else if (fe->carMode[i] != FE_CAR_CHOSEN) {
+                y = 18;
+            }
+            else {
+                y = 14;
+#else
             y = -1;
             if (fe->carMode[i] == FE_CAR_OWN) {
                 y = 17;
             } else if (fe->carMode[i] != FE_CAR_CHOSEN) {
                 y = 18;
+#endif
             }
             if (y != -1) {
                 FE_RenderHelp(i, pButtonHelp[y], 33, top + 200, 36, (y == 18 ? 35 : 9) + 474, 3);
@@ -3126,10 +3372,19 @@ prev:
                 if (FE_GetCarLock(fe->car[i], fe->carSkin[i]) == 0 && fe->slide[i] == FE_SLIDE_END) {
                     FE_DecorateString(1, FE_FindTextRes(4011), 425, top + 163);
                     {
+#ifdef VERSION_RELEASE
+                        f32 posX = 425.0f;
+                        f32 scale = 2.9f;
+                        f32 posY = top + 157;
+
+                        FE_RenderInterfaceModel(i, 0, posX, posY, scale, 0.017453292f * (fe->angle % 360), 0.0f,
+                                                0.0f);
+#else
                         f32 posY = top + 157;
                         f32 scale = 2.9f;
 
                         FE_RenderInterfaceModel(i, 0, 425.0f, posY, scale, 0.017453292f * (fe->angle % 360), 0.0f, 0.0f);
+#endif
                     }
                 }
             } else if (fe->carMode[i] == FE_CAR_CHOSEN || fe->next == FE_SCREEN_CAR_SELECT) {
@@ -3143,7 +3398,13 @@ prev:
                 sprintf(text, "%s%i", FE_FindTextRes((Input_GetPadType(i) == -1 ? 1 : 0) + 4002), i + 1);
                 FE_DecorateString(1, text, 254, 130);
             }
+#ifdef VERSION_RELEASE
+            if (i == 0) {
+                FE_DrawLine(85, 100, 85, 0, 223, 512, 223, 1, 0);
+            }
+#else
             FE_DrawLine(85, 100, 85, 0, 223, 512, 223, 1, 0);
+#endif
         }
     }
     for (i = 0; i < fe->savedNumPlayers; i++) {
@@ -3165,7 +3426,7 @@ prev:
                         fe->carSlots[i][3].car = (s8)fe->car[i] + 2;
                     }
                     FE_SetupCarImage(fe->carPictures[fe->carSlots[i][3].car][fe->carSlots[i][3].skin].id, fe->carSlots[i][3].image);
-                    UAudio_AddCockpitSound(0x47, class);
+                    UAudio_AddCockpitSound(0x47, SOUND_PLAYER);
                 }
                 fe->carOn[i] = 0;
             } else if (FE_CheckInput(PAD_LEFT, class, 0)) {
@@ -3184,7 +3445,7 @@ prev:
                         fe->carSlots[i][0].car = (s8)fe->car[i] - 2;
                     }
                     FE_SetupCarImage(fe->carPictures[fe->carSlots[i][0].car][fe->carSlots[i][0].skin].id, fe->carSlots[i][0].image);
-                    UAudio_AddCockpitSound(0x47, class);
+                    UAudio_AddCockpitSound(0x47, SOUND_PLAYER);
                 }
                 fe->carOn[i] = 0;
             } else {
@@ -3203,7 +3464,7 @@ prev:
                         for (j = 0; j < 4; j++) {
                             FE_SetupCarImage(fe->carPictures[fe->carSlots[i][j].car][fe->carSlots[i][j].skin = fe->carSkin[i]].id, fe->carSlots[i][j].image);
                         }
-                        UAudio_AddCockpitSound(0x46, class);
+                        UAudio_AddCockpitSound(0x46, SOUND_PLAYER);
                         FE_LoadCarResource(i, fe->carSlots[i][1].car, fe->carSkin[i]);
                     }
                 }
@@ -3212,7 +3473,7 @@ prev:
         if (FE_CheckInput(PAD_CROSS, class, 1) && fe->carSpeed[i] == 0) {
             if (FE_GetCarLock(fe->car[i], fe->carSkin[i]) == 1) {
                 if (fe->carMode[i] != FE_CAR_CHOSEN) {
-                    UAudio_AddCockpitSound(0x48, class);
+                    UAudio_AddCockpitSound(0x48, SOUND_PLAYER);
                 }
                 if (fe->carMode[i] == FE_CAR_OWN) {
                     fe->savedRacers[i].player = i;
@@ -3229,7 +3490,11 @@ prev:
                     fe->savedRacers[j].player = -1;
                     fe->savedRacers[j].carType = fe->car[i];
                     fe->savedRacers[j].level = fe->carSkin[i];
+#ifdef VERSION_RELEASE
+                    fe->savedRacers[j].team = j;
+#else
                     fe->savedRacers[j].team = j + 1;
+#endif
                     if (fe->carMode[i] == fe->numRivals) {
                         fe->carMode[i] = FE_CAR_CHOSEN;
                     } else {
@@ -3255,19 +3520,22 @@ prev:
                         FE_GotoCar(0, gFEData.rivalCar[0], gFEData.rivalSkin[0]);
                     } else {
                         fe->next = FE_SCREEN_CAR_SELECT;
+#ifdef VERSION_RELEASE
+                        UAudio_ResetNumberOfPlayers();
+#endif
                     }
                 }
                 if (fe->carMode[0] == FE_CAR_CHOSEN && fe->carMode[1] == FE_CAR_CHOSEN) {
                     fe->next = FE_SCREEN_TRACK_SELECT;
                 }
             } else {
-                UAudio_AddCockpitSound(0x4C, class);
+                UAudio_AddCockpitSound(0x4C, SOUND_PLAYER);
             }
         } else if (FE_CheckInput(PAD_TRIANGLE, class, 1)) {
             if (fe->carMode[i] == FE_CAR_OWN) {
-                UAudio_AddCockpitSound(0x48, class);
+                UAudio_AddCockpitSound(0x48, SOUND_PLAYER);
             } else {
-                UAudio_AddCockpitSound(0x5C, class);
+                UAudio_AddCockpitSound(0x5C, SOUND_PLAYER);
             }
             if (fe->carMode[i] == FE_CAR_OWN) {
                 fe->next = FE_SCREEN_RACE_SELECT;
@@ -3296,6 +3564,9 @@ prev:
                     }
                     fe->pickingRivals = 0;
                     fe->next = FE_SCREEN_CAR_SELECT;
+#ifdef VERSION_RELEASE
+                    UAudio_ResetNumberOfPlayers();
+#endif
                 } else {
                     if (fe->pickTeammate) {
                         fe->carMode[0] = FE_CAR_TEAMMATE;
@@ -3316,6 +3587,26 @@ prev:
                 }
                 fe->carMode[i] = FE_CAR_CHOSEN;
                 fe->next = FE_SCREEN_TRACK_SELECT;
+#ifdef VERSION_RELEASE
+            }
+        } else if (FE_CheckInput(PAD_CIRCLE, class, 1)) {
+            if (gFEData.raceType != FE_RACE_SHOWDOWN && gFEData.raceType != FE_RACE_2P_SHOWDOWN) {
+                if (fe->carMode[i] > 0 && fe->carMode[i] < 8) {
+                    if (FE_GetCarLock(fe->car[i], fe->carSkin[i]) == 1) {
+                        for (j = fe->carMode[i]; j <= fe->numRivals; j++) {
+                            y = j + (fe->pickTeammate ? gFEData.numPlayers * 2 : gFEData.numPlayers) - 1;
+                            fe->savedRacers[y].player = -1;
+                            fe->savedRacers[y].carType = fe->car[i];
+                            fe->savedRacers[y].level = fe->carSkin[i];
+                            fe->savedRacers[y].team = j;
+                        }
+                        fe->carMode[i] = FE_CAR_CHOSEN;
+                        fe->next = FE_SCREEN_TRACK_SELECT;
+                    } else {
+                        UAudio_AddCockpitSound(0x4C, -1);
+                    }
+                }
+#endif
             }
         } else if (FE_CheckInput(PAD_R1, class, 1)) {
             if (fe->carSpeed[i] == 0 && fe->carMode[i] != FE_CAR_CHOSEN) {
@@ -3331,7 +3622,7 @@ prev:
                     j = 0;
                 }
                 FE_GotoCar(i, j, fe->carSkin[i]);
-                UAudio_AddCockpitSound(0x50, class);
+                UAudio_AddCockpitSound(0x50, SOUND_PLAYER);
             }
         } else if (FE_CheckInput(PAD_L1, class, 1)) {
             if (fe->carSpeed[i] == 0 && fe->carMode[i] != FE_CAR_CHOSEN) {
@@ -3347,7 +3638,7 @@ prev:
                     j = 18;
                 }
                 FE_GotoCar(i, j, fe->carSkin[i]);
-                UAudio_AddCockpitSound(0x4F, class);
+                UAudio_AddCockpitSound(0x4F, SOUND_PLAYER);
             }
         }
     }
@@ -3363,6 +3654,10 @@ prev:
     if (fe->leaving) {
         DL_vClearAllDisplayLists();
         if (fe->next != FE_SCREEN_CAR_SELECT) {
+#ifdef VERSION_RELEASE
+            UAudio_ResetNumberOfPlayers();
+            FE_FadeMusic(1);
+#endif
             FE_PrepareTrack(fe->savedNumPlayers, 1, 1, 0.0f, 0.0f);
         }
     }
@@ -3636,7 +3931,19 @@ prev:
             }
             PR_vSetCurrentViewportFromCamera(fe->camera[0]);
             FE_DecorateString(1, FE_FindTextRes(4011), 88, 350);
+#ifdef VERSION_RELEASE
+            {
+                f32 posX = 88.0f;
+                f32 posY = 344.0f;
+                f32 scale = 3.3124f;
+                f32 yaw = 0.017453292f * (fe->angle % 360);
+                f32 pitch = 0.0f;
+
+                FE_RenderInterfaceModel(0, 0, posX, posY, scale, yaw, pitch, 0.0f);
+            }
+#else
             FE_RenderInterfaceModel(0, 0, 88.0f, 344.0f, 3.3124f, 0.017453292f * (fe->angle % 360), 0.0f, 0.0f);
+#endif
         } else {
             opacity = fe->screenVar / 10000.0f;
             if (gFEData.teamRace) {
@@ -4017,6 +4324,37 @@ void FE_HandleET_PlayerStats(void)
     }
     FE_RenderBackground(0x800);
     FE_RenderHelp(0, pButtonHelp[9], 33, 400, 36, 474, 0);
+#ifdef VERSION_RELEASE
+    {
+        f32 tl = 0.0f;
+        f32 tr = 0.0f;
+        f32 br = 0.45f;
+
+        FE_SetAlphaModifier(tl, tr, br, 0.45f);
+    }
+    FE_RenderImage(0, player1StatX - 52, playerStatY[0] - 100, player1StatX + 55, playerStatY[0] - 80, 0.0f);
+    if (gFEData.numPlayers > 1) {
+        {
+            f32 x0 = player2StatX - 52;
+            f32 z = 0.0f;
+            f32 x1 = player2StatX + 55;
+
+            FE_RenderImage(0, x0, playerStatY[0] - 100, x1, playerStatY[0] - 80, z);
+        }
+    }
+    FE_SetAlphaModifier(0.45f, 0.45f, 0.0f, 0.0f);
+    {
+        f32 z = 0.0f;
+        f32 x0 = player1StatX - 52;
+
+        FE_RenderImage(0, x0, playerStatY[0] - 80, player1StatX + 55, playerStatY[8] + 60, z);
+    }
+    if (gFEData.numPlayers > 1) {
+        FE_RenderImage(0, player2StatX - 52, playerStatY[0] - 80, player2StatX + 55, playerStatY[8] + 60, 0.0f);
+    }
+    FE_SetAlphaModifier(1.0f, 1.0f, 1.0f, 1.0f);
+    FE_SetFontDropShadow(2.0f, 0.75f);
+#else
     FE_SetAlphaModifier(0.0f, 0.0f, 0.45f, 0.45f);
     FE_RenderImage(0, player1StatX - 52, playerStatY[0] - 100, player1StatX + 55, playerStatY[0] - 80, 0.0f);
     if (gFEData.numPlayers > 1) {
@@ -4034,6 +4372,7 @@ void FE_HandleET_PlayerStats(void)
 
         FE_SetFontDropShadow(distance, opacity);
     }
+#endif
     FE_SelectFont(1);
     FE_DrawString(200, 200, 50, gFEData.names[0].name, player1StatX, playerStatY[0] - 72, 1);
     if (gFEData.numPlayers > 1) {
@@ -4206,9 +4545,25 @@ void FE_HandleET_ChampScores(void)
         FE_SetFontDropShadow(distance, 0.75f);
     }
     FE_DrawString(240, 240, 240, FE_FindTextRes(gFEData.cup + 5080), 255, 43, 1);
+#ifdef VERSION_RELEASE
+    {
+        f32 posY = 95.0f + 24.0f * fe->mapDistance;
+        f32 x = 82.0f;
+
+        FE_RenderMenuHilite(x, posY);
+    }
+    FE_SelectFont(1);
+    {
+        f32 opacity = 0.95f;
+        f32 distance = 2.0f;
+
+        FE_SetFontDropShadow(distance, opacity);
+    }
+#else
     FE_RenderMenuHilite(82.0f, 95.0f + 24.0f * fe->mapDistance);
     FE_SelectFont(1);
     FE_SetFontDropShadow(2.0f, 0.95f);
+#endif
     j = fe->mapDistance;
     FE_DrawString(j == 0 ? r * 2 + 180 : 200, j == 0 ? g * 2 + 180 : 200, j == 0 ? 15 : 200,
                   FE_FindTextRes(2619), 87, 87, 0);
@@ -4451,6 +4806,20 @@ void FE_HandleET_ChampAwards(void)
     FE_RenderTrack(0, 1, 1);
     FE_SelectFont(3);
     {
+#ifdef VERSION_RELEASE
+        f32 opacity = 0.9f;
+
+        FE_SetFontDropShadow(2.0f, opacity);
+    }
+    FE_DrawString(230, 230, 230, FE_FindTextRes(gFEData.cup + 5080), 307, 55, 1);
+    FE_SelectFont(1);
+    FE_SetFontGlow(1.0f);
+    {
+        f32 distance = 3.0f;
+
+        FE_SetFontDropShadow(distance, 0.9f);
+    }
+#else
         f32 distance = 2.0f;
         f32 opacity = 0.9f;
 
@@ -4460,6 +4829,7 @@ void FE_HandleET_ChampAwards(void)
     FE_SelectFont(1);
     FE_SetFontGlow(1.0f);
     FE_SetFontDropShadow(3.0f, 0.9f);
+#endif
     FE_DrawString(230, 230, 230, pAwardType[fe->awards[n].award], 306, 86, 1);
     FE_SetFontGlow(0.0f);
     FE_SetFontDropShadow(2.0f, 0.9f);
@@ -4491,11 +4861,22 @@ void FE_HandleET_ChampAwards(void)
     FE_SetFontDropShadow(0.0f, 0.0f);
     PR_vSetCurrentViewportFromCamera(fe->camera[0]);
     {
+#ifdef VERSION_RELEASE
+        f32 scale = 1.21f;
+        f32 yaw = 0.017453292f * (f32)(fe->angle % 360);
+        f32 pitch = 0.0f;
+        f32 posY = 167.0f;
+        f32 roll = 0.0f;
+        f32 posX = 107.0f;
+
+        FE_RenderInterfaceModel(0, 3 - fe->awards[n].award, posX, posY, scale, yaw, pitch, roll);
+#else
         f32 posX = 107.0f;
         f32 yaw = 0.017453292f * (f32)(fe->angle % 360);
         f32 scale = 1.21f;
 
         FE_RenderInterfaceModel(0, 3 - fe->awards[n].award, posX, 167.0f, scale, yaw, 0.0f, 0.0f);
+#endif
     }
     FE_GrabInputs();
     if (FE_CheckInput(PAD_CROSS, player, 1)) {
@@ -4683,8 +5064,14 @@ setup:
             FE_SelectFont(1);
             {
                 f32 distance = 2.0f;
+#ifdef VERSION_RELEASE
+                f32 opacity = 0.5f;
+
+                FE_SetFontDropShadow(distance, opacity);
+#else
 
                 FE_SetFontDropShadow(distance, 0.5f);
+#endif
             }
             FE_SetFontGlow(1.0f);
             FE_DrawString(230, 230, 230, FE_FindTextRes(fe->unlocked.track + fe->unlocked.group * 10 + 5000), 253, 164, 1);

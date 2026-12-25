@@ -103,7 +103,12 @@ def split(prog):
     One ends at the first `jr $ra` that no branch jumps past.  A branch over the next function
     that something calls is not one: the word is data or was decoded wrongly."""
     out, a, end = [], prog.base, prog.base + prog.size
-    starts = set(prog.callers)
+
+    def ended(t):                               # the code before t is over: padding, a return or a jump
+        return not prog.word(t - 4) or prog.word(t - 8) >> 26 == 2 or prog.word(t - 8) == 0x03E00008
+
+    # One lone word may be data that looks like a call.
+    starts = {t for t, n in prog.callers.items() if n > 1 or t - 8 < a or ended(t)}
     for t, _ in references(prog, a, [prog.word(b) for b in range(a, end, 4)]).values():
         if a < t < end and t % 8 == 0:              # a function whose address is taken
             back = next((c for c in range(t - 4, max(t - 20, a), -4) if prog.word(c)), t - 4)

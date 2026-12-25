@@ -25,9 +25,42 @@
 #include "uphysics.h"
 #include "uobject3d.h"
 #include "uparticl.h"
+#ifdef VERSION_RELEASE
+#include "uhudmain.h"
+#include "vu0cross.h"
+#endif
 
 #define INFINITY_F (1.0e39f)
 #define VEHICLE_HORN 0x20000000
+
+#ifdef VERSION_RELEASE
+#define TIME_UP_DELAY 1
+#define RACE_END_DELAY 120
+#define LAP_BONUS_SECONDS 30
+#define START_TIME (150 * 1200)
+#define RESET_NODE_TIME 10800
+#define STUNT_DELAY 120
+#define AI_TOP_SPEED_0 128.0f
+#define AI_TOP_SPEED_1 150.0f
+#define AI_VICTORY_TIME 12000
+#define AI_GIVES_WAY(ai, other) ((ai)->rank > (other)->rank)
+#define HANG_TIME_STUNT 1.04f
+#define HANG_TIME_ROLL 1.5f
+#define HANG_TIME_FLIP 1.96f
+#else
+#define TIME_UP_DELAY 1200
+#define RACE_END_DELAY 1200
+#define START_TIME ((u16)gFEData.timeLimit * 1200)
+#define RESET_NODE_TIME 9600
+#define STUNT_DELAY 600
+#define AI_TOP_SPEED_0 132.0f
+#define AI_TOP_SPEED_1 152.0f
+#define AI_VICTORY_TIME 24000
+#define AI_GIVES_WAY(ai, other) ((ai)->skill < (other)->skill)
+#define HANG_TIME_STUNT 1.14f
+#define HANG_TIME_ROLL 1.6f
+#define HANG_TIME_FLIP 2.06f
+#endif
 
 #define STICK_AXIS(value) \
     if (value >= 0x6C && value < 0x95) { \
@@ -55,6 +88,9 @@ extern CarActor    *gCarList[8];
 extern CameraTarget gCameraTarget[];
 extern DriverID     pDriverID[36];
 extern const f32    gNodeSpeedTweaks[13];
+#ifdef VERSION_RELEASE
+extern const f32    gTrackSpeedTweaks[][2];
+#endif
 extern s32          gInterestingEventCounter[2];
 extern UserKeys     gUserKeysArray[2];
 extern AINetwork   *gNetworkList[32];
@@ -67,7 +103,12 @@ extern CarActor *gLocalPlayers[2];
 extern AINetwork *gAICarNetwork;
 extern CarActor *gAICarList;
 
+#ifdef VERSION_RELEASE
+void PowerUp_AssignPowerUp(CarActor *car, s32 kind, s32 amount, s32 varied);
+void UAudio_SetStuntLevel(s32 player, s32 score);
+#else
 void PowerUp_AssignPowerUp(CarActor *car, s32 kind, s32 amount);
+#endif
 void HU_vPickUpPowerUp(s32 player, s32 kind, f32 amount);
 s32  ActBase_BasicExeCmd(s32 cmd, void *actor, void *arg1, void *arg2);
 void CameraAI_SetVehicleTarget(s32 player, CarActor *car);
@@ -203,7 +244,11 @@ void ActCar_GetPlayerInput(void)
             driver->leftX = value;
             value = stick[3];
             STICK_AXIS(value)
+#ifdef VERSION_RELEASE
+            if (!gLocalPlayers[i]->car || gLocalPlayers[i]->car->suspension.wheelsOnGround) {
+#else
             if ((!gLocalPlayers[i]->car || gLocalPlayers[i]->car->suspension.wheelsOnGround) && !(gSpyCameraOn & 2)) {
+#endif
                 value = 0x80;
             }
             driver->leftY = value >> 1;
@@ -467,6 +512,11 @@ STATIC void ActCar_PlayerSimulateMisc(CarActor *car, s32 dt)
     if (driver->stuntTime >= 0) {
         driver->stuntTime -= dt;
     }
+#ifdef VERSION_RELEASE
+    if (driver->bonusTime >= 0) {
+        driver->bonusTime -= dt;
+    }
+#endif
     driver->unk_28 = 0;
     if (car->place > 0) {
         lead = gCarList[car->place - 1];
@@ -498,9 +548,9 @@ STATIC void ActCar_PlayerSimulateMisc(CarActor *car, s32 dt)
                 gRaceStats[driver->number].time = car->finishTime;
             }
             if (gNumPlayers == 1) {
-                gTimeBeforeEnd = 1200;
+                gTimeBeforeEnd = TIME_UP_DELAY;
             } else if ((car == gLocalPlayers[0] ? gLocalPlayers[1] : gLocalPlayers[0])->driver->timeLeft <= 0) {
-                gTimeBeforeEnd = 1200;
+                gTimeBeforeEnd = TIME_UP_DELAY;
             }
         }
     }
@@ -888,14 +938,14 @@ STATIC void ActCar_TryAIStunts(CarActor *car, s32 dt)
             car->car->stuntInput = 0;
         }
         if (!ai->stuntFlags) {
-            ai->stuntDelay = 600;
+            ai->stuntDelay = STUNT_DELAY;
         }
     } else if (ai->stuntDelay <= 0 && !(AINetwork_Node(ai->network, ai->next)->flags & AI_NODE_NO_STUNTS)) {
         if (car->car->suspension.wheelsOnGround) {
             ai->stuntDelay = 120;
         } else if (car->car->altitude > 0.25f) {
             hangTime = Vehicle_PredictHangTime(car->car);
-            if (hangTime > 1.14f) {
+            if (hangTime > HANG_TIME_STUNT) {
                 random = Misc_RandFunc();
                 chance = random & 0xFF;
                 if ((u32)(ai->skill - 0x20) < (u32)chance) {
@@ -912,13 +962,13 @@ STATIC void ActCar_TryAIStunts(CarActor *car, s32 dt)
                     }
                     extra = extra * 300 / 128;
                 }
-                if (hangTime < 1.6f) {
+                if (hangTime < HANG_TIME_ROLL) {
 oneRoll:
                     ai->stuntFlags = random & 1 ? AI_STUNT_ROLL_NEGATIVE : AI_STUNT_ROLL_POSITIVE;
                     ai->rollTime = 1128;
                     ai->rollTime += extra;
                     ai->flipTime = 0;
-                } else if (hangTime < 2.06f) {
+                } else if (hangTime < HANG_TIME_FLIP) {
                     if (car->car->altitude < 0.625f) {
                         goto oneRoll;
                     }
@@ -926,6 +976,18 @@ oneRoll:
                     ai->flipTime = 1680;
                     ai->flipTime += extra;
                     ai->rollTime = 0;
+#ifdef VERSION_RELEASE
+                } else if (hangTime < 2.1999998f) {
+                    goto oneRoll;
+                } else {
+                    ai->stuntFlags = random & 1 ? AI_STUNT_FLIP_POSITIVE : AI_STUNT_FLIP_NEGATIVE;
+                    ai->stuntFlags |= random & 2 ? AI_STUNT_ROLL_NEGATIVE : AI_STUNT_ROLL_POSITIVE;
+                    ai->flipTime = 2520;
+                    ai->flipTime += extra;
+                    ai->rollTime = 2520;
+                    ai->rollTime += extra;
+                }
+#else
                 } else if (hangTime < 2.3f) {
 twoRolls:
                     ai->stuntFlags = random & 1 ? AI_STUNT_ROLL_NEGATIVE : AI_STUNT_ROLL_POSITIVE;
@@ -953,11 +1015,48 @@ twoRolls:
                     ai->rollTime += extra;
                     ai->flipTime = 0;
                 }
+#endif
             }
         }
     }
 }
 
+#ifdef VERSION_RELEASE
+void ActCar_HandleStuntCompletion(CarActor *car, s32 score)
+{
+    f32 amount;
+
+    if (score > 0) {
+        if (score >= 250) {
+            amount = 0.5f * (f32)((score + 1000) / 1000);
+        } else {
+            amount = 0.0f;
+        }
+        if (gGlobalsBuffer->raceType == 0 && gNumCarsInRace > 1 && car->place == 0) {
+            amount *= 0.75f;
+        }
+        PowerUp_AssignPowerUp(car, 6, FloatToInt(amount * (f32)gPowerUpList[18]), 1);
+        if (car->type == ACTOR_PLAYER_CAR) {
+            HU_vPickUpPowerUp(car->driver->number, 12, amount);
+        }
+    }
+    if (car->type == ACTOR_PLAYER_CAR) {
+        CarDriver *driver = car->driver;
+
+        if (gGlobalsBuffer->replay == 0) {
+            driver->stuntTime = 1800;
+            driver->stuntScore = score;
+            if (score < 0) {
+                driver->stuntLevel = -1;
+            } else {
+                driver->stuntLevel = (driver->stuntScore - 500) / 1000;
+            }
+            driver->stuntPhrase = Misc_Rand2() & 3;
+        }
+        UAudio_SetStuntLevel(driver->number, score);
+    }
+}
+#else
 void ActCar_HandleStuntCompletion(CarActor *car, s32 score)
 {
     f32 amount;
@@ -981,6 +1080,7 @@ void ActCar_HandleStuntCompletion(CarActor *car, s32 score)
         driver->stuntScore = score + (Misc_Rand2() & 1);
     }
 }
+#endif
 
 #pragma fast_fptosi on
 STATIC void ActCar_MoveAll(s32 dt)
@@ -1040,7 +1140,7 @@ STATIC void ActCar_MoveAll(s32 dt)
             maxTurn = car->car->control.maxSteerSlow;
             ai->steering = car->number & 1 ? maxTurn : -maxTurn;
             ai->pedal = 1.0f;
-            if (car->place == 0 && gSimuTick < car->finishTime + 24000) {
+            if (car->place == 0 && gSimuTick < car->finishTime + AI_VICTORY_TIME) {
                 ai->pedalType = AI_PEDAL_THROTTLE;
             } else {
                 ai->pedalType = AI_PEDAL_HANDBRAKE;
@@ -1155,8 +1255,14 @@ STATIC void ActCar_MoveAll(s32 dt)
         } else if (!(absTurn < PI / 10.0f)) {
             speed = 0.95f * speed;
         }
+#ifdef VERSION_RELEASE
+        if (ai->hitTime > 0 &&
+            ((((CarActor *)ai->hitCar)->type == ACTOR_PLAYER_CAR && !ai->rival && !ai->secondRival) ||
+             AI_GIVES_WAY(ai, ((CarActor *)ai->hitCar)->ai))) {
+#else
         if (ai->hitTime > 0 && (((CarActor *)ai->hitCar)->type == ACTOR_PLAYER_CAR ||
-                                ai->skill < ((CarActor *)ai->hitCar)->ai->skill)) {
+                                AI_GIVES_WAY(ai, ((CarActor *)ai->hitCar)->ai))) {
+#endif
             apart = sqrtf((car->position.x - ((CarActor *)ai->hitCar)->position.x) *
                                   (car->position.x - ((CarActor *)ai->hitCar)->position.x) +
                               (car->position.z - ((CarActor *)ai->hitCar)->position.z) *
@@ -1284,6 +1390,11 @@ steer:
                 ai->pedal = 0.0f;
             }
         }
+#ifdef VERSION_RELEASE
+        if (!car->car->suspension.wheelsOnGround && car->car->altitude > 0.625f) {
+            ai->pedal = 0.0f;
+        }
+#endif
         if (ai->reverseTime > -3600) {
             ai->reverseTime -= dt;
         }
@@ -1343,13 +1454,13 @@ STATIC void ActCar_RaceCompleted(CarActor *car)
                 other = car == gLocalPlayers[0] ? gLocalPlayers[1] : gLocalPlayers[0];
                 if (gGlobalsBuffer->raceType == 1) {
                     if (other->driver->timeLeft <= 0) {
-                        gTimeBeforeEnd = 1200;
+                        gTimeBeforeEnd = RACE_END_DELAY;
                     }
                 } else if (other->finishTime) {
-                    gTimeBeforeEnd = 1200;
+                    gTimeBeforeEnd = RACE_END_DELAY;
                 }
             } else {
-                gTimeBeforeEnd = 1200;
+                gTimeBeforeEnd = RACE_END_DELAY;
             }
         } else if (gNumPlayers == 0 && (Actor *)car == gCameraTarget[0].actor) {
             gTimeBeforeEnd = 14400;
@@ -1376,6 +1487,18 @@ STATIC void ActCar_LapCompleted(CarActor *car)
 
     car->lap++;
     if (gGlobalsBuffer->raceType == 1) {
+#ifdef VERSION_RELEASE
+        if (car->type == ACTOR_PLAYER_CAR && !car->finishTime) {
+            CarDriver *driver = car->driver;
+
+            player = driver->number;
+            driver->timeLeft += LAP_BONUS_SECONDS * 1200;
+            driver->bonusTime = 2400;
+            driver->bonusSeconds = LAP_BONUS_SECONDS;
+            driver->bonusShown = 1;
+            HU_vPlayStopWatchSequence(player, (f32)LAP_BONUS_SECONDS);
+        }
+#endif
         return;
     }
     time = gSimuTick - car->lapStart;
@@ -1411,9 +1534,11 @@ STATIC void ActCar_LapCompleted(CarActor *car)
             Stream_RequestPlayBack(stream, car, 1);
         }
     }
+#ifndef VERSION_RELEASE
     if (car->lap >= gGlobalsBuffer->laps) {
         ActCar_RaceCompleted(car);
     }
+#endif
     car->lastLapStart = car->lapStart;
     car->lapStart = gSimuTick;
 }
@@ -1478,6 +1603,256 @@ static inline s32 ActCar_VehicleScore(CarActor *car)
     }
 }
 
+#ifdef VERSION_RELEASE
+STATIC s32 ActCar_FindNextTarget(CarActor *car, s32 from)
+{
+    CarAI *ai = car->ai;
+    AINetwork *network = ai->network;
+    AINode *node = &network->nodes[from];
+    AINode *next;
+    s32 scores[2];
+    s32 flags;
+    s32 score;
+    s32 choice;
+    s32 best;
+    s32 link;
+    s32 i;
+    f32 feet;
+
+    if (node->links[1] == -1) {
+        return node->links[0];
+    }
+    feet = ActCar_SlicesToFeet(ActCar_FindClosestPlayer(car));
+    for (i = 0; i < 2; i++) {
+        link = node->links[i];
+        if (link == -1) {
+            scores[i] = -4;
+            continue;
+        }
+        next = &network->nodes[link];
+        if (link == from) {
+            scores[i] = -2;
+        } else if (link == ai->node) {
+            scores[i] = -2;
+        } else if (link == ai->last) {
+            scores[i] = -1;
+        } else {
+            u32 random;
+
+            if (next->flags & AI_NODE_CLOSED) {
+                switch (ai->difficulty) {
+                case 0:
+                    switch (ai->level) {
+                    case 0:
+                        goto closed;
+                    case 1:
+rivals:
+                        if (ai->rival || ai->secondRival) {
+                            goto behind;
+                        }
+                        goto closed;
+                    case 2:
+leaders:
+                        if (ai->rival || ai->secondRival) {
+                            break;
+                        }
+                        if (car->place < gNumCarsInRace / 2) {
+                            goto behind;
+                        }
+                        goto closed;
+                    default:
+                        goto closed;
+                    }
+                    break;
+behind:
+                    if (gNumPlayers > 0 && gLocalPlayers[0]->place < car->place &&
+                        (gNumPlayers < 2 || gLocalPlayers[1]->place < car->place)) {
+                        break;
+                    }
+                    goto closed;
+                case 1:
+                    switch (ai->level) {
+                    case 0:
+                        goto rivals;
+                    case 1:
+                        goto leaders;
+                    case 2:
+front:
+                        if (car->place < gNumCarsInRace / 2) {
+                            break;
+                        }
+                        goto behind;
+                    default:
+                        goto rivals;
+                    }
+                    break;
+                case 2:
+                default:
+                    switch (ai->level) {
+                    case 0:
+                        goto rivals;
+                    case 1:
+                        goto front;
+                    case 2:
+                        break;
+                    default:
+                        goto rivals;
+                    }
+                    break;
+closed:
+                    scores[i] = -3;
+                    continue;
+                }
+            }
+            random = Misc_RandFunc();
+            flags = next->flags;
+            score = random & 0xFFFF;
+            if (flags & AI_NODE_NEEDS_SPEED) {
+                if (car->speed > 0.7f * MPH(car->topSpeedMPH)) {
+                    score = 0xFFF0;
+                    if (car->effectFlags & (1 << POWERUP_TURBO)) {
+                        s32 j;
+
+                        for (j = 0; j < car->numEffects; j++) {
+                            if (car->effects[j].type == POWERUP_TURBO) {
+                                if (car->effects[j].time > 36000) {
+                                    score = 1;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                } else {
+                    score = 1;
+                }
+            }
+            if (flags & AI_NODE_BY_VEHICLE) {
+                score = ActCar_VehicleScore(car);
+            } else {
+                if (flags & AI_NODE_FOR_SLOWER) {
+                    if (ai->rival || ai->secondRival || ai->rank < gNumCarsInRace / 2) {
+                        score = 1;
+                        if (ai->difficulty == 0 && gSimuTick > 14400 && gNumPlayers > 0 && feet > 500.0f) {
+                            score = 0xFFFE;
+                        }
+                    } else {
+                        score = 0xFFFE;
+                        if (ai->difficulty > 0 && gSimuTick > 14400) {
+                            if (gNumPlayers >= 0 && feet < -150.0f) {
+                                score = 1;
+                            } else if (ai->difficulty == 2) {
+                                switch (ai->level) {
+                                case 0:
+                                    if (car->lap >= 2) {
+                                        score = 1;
+                                    }
+                                    break;
+                                case 1:
+                                    if (car->lap > 0) {
+                                        score = 1;
+                                    }
+                                    break;
+                                case 2:
+                                    score = 1;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    goto done;
+                }
+                if (flags & AI_NODE_FOR_FASTER) {
+                    if (ai->rival || ai->secondRival || ai->rank < gNumCarsInRace / 2) {
+                        score = 0xFFFE;
+                        if (ai->difficulty == 0 && gSimuTick > 14400 && gNumPlayers >= 0 && feet > 500.0f) {
+                            score = 1;
+                        }
+                    } else {
+                        score = 1;
+                        if (ai->difficulty > 0 && gSimuTick > 14400) {
+                            if (gNumPlayers >= 0 && feet < -150.0f) {
+                                score = 0xFFFE;
+                            } else if (ai->difficulty == 2) {
+                                switch (ai->level) {
+                                case 0:
+                                    if (car->lap >= 2) {
+                                        score = 0xFFFE;
+                                    }
+                                    break;
+                                case 1:
+                                    if (car->lap > 0) {
+                                        score = 0xFFFE;
+                                    }
+                                    break;
+                                case 2:
+                                    score = 0xFFFE;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (score == 1) {
+                        goto done;
+                    }
+                }
+                if (flags & AI_NODE_SHORTCUT_POWERUPS) {
+                    if (gGlobalsBuffer->powerUps) {
+                        goto shortcut;
+                    }
+                    score = 0;
+                }
+                if (flags & AI_NODE_SHORTCUT) {
+shortcut:
+                    switch (ai->difficulty) {
+                    case 0:
+                        if (ai->level == 0) {
+                            score = 0;
+                            goto done;
+                        }
+                        score -= ai->rank * 0xF00 + 0x7FFF + 1;
+                        break;
+                    case 1:
+                        score += (gNumCarsInRace - ai->rank) * 0x1000 + 0x7FFF + 1;
+                        break;
+                    case 2:
+                        score += (gNumCarsInRace - ai->rank) * 0x800 + 0x7FFF + 0x4001;
+                        break;
+                    }
+                    if (flags & AI_NODE_FOR_FASTER) {
+                        if (ai->rank < 3) {
+                            score = 0xFFFF;
+                        } else {
+                            score = 2;
+                        }
+                    } else if (ai->rival || ai->secondRival) {
+                        score = 0xFFFF;
+                    }
+                }
+                if (score > 0xFFFF) {
+                    score = 0xFFFF;
+                }
+                if (score < 0) {
+                    score = 0;
+                }
+            }
+done:
+            scores[i] = score;
+        }
+    }
+    best = -4;
+    choice = -1;
+    for (i = 0; i < 2; i++) {
+        if (scores[i] >= -1 && scores[i] >= best && (best != scores[i] || !(Misc_RandFunc() & 1))) {
+            best = scores[i];
+            choice = i;
+        }
+    }
+    if (choice < 0) {
+        return best == -4 ? -2 : -1;
+    }
+    return node->links[choice];
+}
+#else
 STATIC s32 ActCar_FindNextTarget(CarActor *car, s32 from)
 {
     CarAI *ai = car->ai;
@@ -1605,6 +1980,7 @@ shortcut:
     }
     return node->links[choice];
 }
+#endif
 
 STATIC void ActCar_ComputeDataForNextTarget(CarActor *car, s32 from, s16 *next, f32 *distance)
 {
@@ -2124,7 +2500,7 @@ standard:
         }
     }
     if (ai->hitTime > 0 && ((CarActor *)ai->hitCar)->type == ACTOR_AI_CAR &&
-        ai->skill < ((CarActor *)ai->hitCar)->ai->skill) {
+        AI_GIVES_WAY(ai, ((CarActor *)ai->hitCar)->ai)) {
         sideZ = 0.625f;
         sideX = sideZ;
         if (ai->goal[0] - ((CarActor *)ai->hitCar)->ai->goal[0] > 0.0f) {
@@ -2157,7 +2533,7 @@ void ActCar_Reset(CarActor *car)
     } else if (car->speed > MPH(35.0f)) {
         limit += 2;
     }
-    if (ai->nodeTime > 9600 && car->speed < MPH(20.0f)) {
+    if (ai->nodeTime > RESET_NODE_TIME && car->speed < MPH(20.0f)) {
         limit = 0;
     }
     node = ActCar_FindNearestPoint(&car->position, 1);
@@ -2225,9 +2601,17 @@ STATIC s32 ActCar_InitAICar(CarActor *car, void *init)
     ai->difficulty = gCarSetup.cars[selection].difficulty;
     ai->level = gCarSetup.cars[selection].level;
     ai->strength = pDriverID[gCarSetup.cars[selection].carType].strength;
+#ifdef VERSION_RELEASE
+    if (ai->rival) {
+        ai->strength = 62;
+    } else if (ai->secondRival) {
+        ai->strength = 61;
+    }
+#else
     if (gFEData.demo && ai->rival) {
         ai->strength = 63;
     }
+#endif
     value = ai->strength;
     switch (ai->level) {
     case 0:
@@ -2266,15 +2650,26 @@ STATIC s32 ActCar_InitAICar(CarActor *car, void *init)
     ai->goal[2] = car->position.z;
     switch (ai->level) {
     case 0:
-        car->topSpeedMPH = 132.0f;
+        car->topSpeedMPH = AI_TOP_SPEED_0;
         break;
     case 1:
-        car->topSpeedMPH = 152.0f;
+        car->topSpeedMPH = AI_TOP_SPEED_1;
         break;
     case 2:
         car->topSpeedMPH = 172.0f;
         break;
     }
+#ifdef VERSION_RELEASE
+    bonus = 0.15f * ai->strength;
+    if (ai->rival) {
+        bonus += 0.7f * (ai->difficulty + 2);
+    } else if (ai->secondRival) {
+        bonus += 0.6f * (ai->difficulty + 1);
+    } else {
+        bonus += 0.5f * (s32)ai->difficulty;
+    }
+    bonus += gTrackSpeedTweaks[gFEData.locale][gFEData.track];
+#else
     bonus = 0.1f * ai->strength;
     if (ai->rival) {
         bonus += ai->difficulty;
@@ -2283,6 +2678,7 @@ STATIC s32 ActCar_InitAICar(CarActor *car, void *init)
         bonus += ai->difficulty;
         bonus += 1.0f;
     }
+#endif
     car->topSpeedMPH += bonus;
     top = VEHICLE_ENGINE_TOP(car->car);
     if (top > MPH(210.0f)) {
@@ -2361,15 +2757,36 @@ STATIC void ActCar_InitPlayerCar(CarActor *car, ActorInit *init)
     gLocalPlayers[player] = car;
     driver = Circular_MemAllocFunc(sizeof(CarDriver), 2, 16);
     car->driver = driver;
+#ifdef VERSION_RELEASE
+    driver->bonusTime = -1;
+#else
     driver->powerUpHintTime = -1;
+#endif
     driver->stuntTime = -1;
     driver->wrongWayTime = -1;
     driver->unk_28 = 0;
+#ifdef VERSION_RELEASE
+    if (gFEData.numPlayers > 1) {
+        if (!gGlobalsBuffer->replay || !(gFEData.hudDetail[1 + player] & 0xF0)) {
+            driver->hudDetail = gFEData.hudDetail[1 + player] & 0xF;
+        } else {
+            driver->hudDetail = (gFEData.hudDetail[1 + player] >> 4) - 1;
+        }
+    } else if (!gGlobalsBuffer->replay || !(gFEData.hudDetail[0] & 0xF0)) {
+        driver->hudDetail = gFEData.hudDetail[0] & 0xF;
+    } else {
+        driver->hudDetail = (gFEData.hudDetail[0] >> 4) - 1;
+    }
+    if (driver->hudDetail > 2) {
+        driver->hudDetail = 2;
+    }
+#else
     if (gFEData.numPlayers > 1) {
         driver->hudDetail = gFEData.hudDetail[1 + player];
     } else {
         driver->hudDetail = gFEData.hudDetail[0];
     }
+#endif
     driver->number = player;
     driver->savedButtons = 0;
     driver->lastButtons = 0;
@@ -2384,7 +2801,7 @@ STATIC void ActCar_InitPlayerCar(CarActor *car, ActorInit *init)
     if (gGlobalsBuffer->replay == 0) {
         gInterestingEventCounter[player] = 0;
     }
-    driver->timeLeft = gGlobalsBuffer->raceType == 1 ? (u16)gFEData.timeLimit * 1200 : 0;
+    driver->timeLeft = gGlobalsBuffer->raceType == 1 ? START_TIME : 0;
     ActCar_InitBasicCar(car, init);
     switch (gCarSetup.cars[car->selection].level) {
     case 0:
@@ -2426,6 +2843,47 @@ STATIC void ActCar_InitPlayerCar(CarActor *car, ActorInit *init)
     }
 }
 
+#ifdef VERSION_RELEASE
+void ActCar_SaveHudDetail(void)
+{
+    s32 i;
+
+    for (i = 0; i < gNumPlayers; i++) {
+        CarActor *car = gLocalPlayers[i];
+
+        if (car) {
+            if (gFEData.numPlayers > 1) {
+                s32 index = car->driver->number + 1;
+
+                if (gGlobalsBuffer->replay == 0) {
+                    gFEData.hudDetail[index] &= 0xF0;
+                    gFEData.hudDetail[index] |= car->driver->hudDetail;
+                } else if (!(gFEData.hudDetail[index] >> 4)) {
+                    if (car->driver->hudDetail != gFEData.hudDetail[index]) {
+                        gFEData.hudDetail[index] |= (u8)((car->driver->hudDetail + 1) << 4);
+                    }
+                } else if (car->driver->hudDetail != (gFEData.hudDetail[index] - 1) >> 4) {
+                    gFEData.hudDetail[index] &= 0xF;
+                    gFEData.hudDetail[index] |= (u8)(((s8)car->driver->hudDetail + 1) << 4);
+                }
+            } else {
+                if (gGlobalsBuffer->replay == 0) {
+                    gFEData.hudDetail[0] &= 0xF0;
+                    gFEData.hudDetail[0] |= car->driver->hudDetail;
+                } else if (!(gFEData.hudDetail[0] >> 4)) {
+                    if (car->driver->hudDetail != gFEData.hudDetail[0]) {
+                        gFEData.hudDetail[0] |= (u8)((car->driver->hudDetail + 1) << 4);
+                    }
+                } else if (car->driver->hudDetail != (gFEData.hudDetail[0] - 1) >> 4) {
+                    gFEData.hudDetail[0] &= 0xF;
+                    gFEData.hudDetail[0] |= (u8)(((s8)car->driver->hudDetail + 1) << 4);
+                }
+            }
+        }
+    }
+}
+#endif
+
 s32 ActCar_PlayerCarExeCmd(s32 cmd, CarActor *car, void *arg1, void *arg2)
 {
     switch ((u8)cmd) {
@@ -2446,11 +2904,13 @@ s32 ActCar_PlayerCarExeCmd(s32 cmd, CarActor *car, void *arg1, void *arg2)
     case ACTOR_CMD_SIMULATE:
         return 0;
     case ACTOR_CMD_DESTROY:
+#ifndef VERSION_RELEASE
         if (gFEData.numPlayers > 1) {
             gFEData.hudDetail[1 + car->driver->number] = car->driver->hudDetail;
         } else {
             gFEData.hudDetail[0] = car->driver->hudDetail;
         }
+#endif
         Circular_MemFreeFunc(car->lighting);
         if (car->driver) {
             Circular_MemFreeFunc(car->driver);
@@ -2473,6 +2933,16 @@ void ActCar_SimulateAllCars(s32 dt)
     for (i = 0; i < gNumCarsInRace; i++) {
         ActCar_CheckPosition(gCarList[i]);
     }
+#ifdef VERSION_RELEASE
+    if (gGlobalsBuffer->raceType != 1) {
+        ActCar_UpdateCarList(0);
+        for (i = 0; i < gNumCarsInRace; i++) {
+            if (gCarList[i]->finishTime == 0 && gCarList[i]->lap >= gGlobalsBuffer->laps) {
+                ActCar_RaceCompleted(gCarList[i]);
+            }
+        }
+    }
+#endif
     for (i = 0; i < gNumPlayers; i++) {
         ActCar_PlayerSimulateMisc(gLocalPlayers[i], dt);
     }
@@ -2589,6 +3059,9 @@ void ActCar_PlaceCars(void)
     CarAI *otherAI;
     s32 node;
     s32 rank;
+#ifdef VERSION_RELEASE
+    Vehicle *vehicle;
+#endif
 
     gNumCarsInRace = gCarSetup.count;
     for (i = 0; i < gNumNetworks; i++) {
@@ -2647,6 +3120,14 @@ void ActCar_PlaceCars(void)
             car = (CarActor *)Kernel_NewActorPtr(&init);
         }
         gCarList[i] = car;
+#ifdef VERSION_RELEASE
+        vehicle = car->car;
+        TrkInfo_GetTerrainInfoFunc(vehicle->collision->poly, &vehicle->body->matrix.row[3], &vehicle->body->matrix.row[1], "UActCar.c", 4308);
+        Vec_CrossInto(&vehicle->body->matrix.row[1], &vehicle->body->matrix.row[2], &vehicle->body->matrix.row[0]);
+        Vec_Normalize(&vehicle->body->matrix.row[0], &vehicle->body->matrix.row[0]);
+        Vec_CrossInto(&vehicle->body->matrix.row[0], &vehicle->body->matrix.row[1], &vehicle->body->matrix.row[2]);
+        Vec_Normalize(&vehicle->body->matrix.row[2], &vehicle->body->matrix.row[2]);
+#endif
     }
     rank = 0;
     for (i = 0; i < gNumCarsInRace; i++) {
@@ -2690,6 +3171,21 @@ void StartLine_InitModule(void)
     gStartingLine = -1;
 }
 
+#ifdef VERSION_RELEASE
+void ActCar_RestoreFinishTimes(void)
+{
+    s32 i;
+
+    for (i = 0; i < gNumCarsInRace; i++) {
+        FE_Standing *result = &gFEData.standings[gCarList[i]->selection];
+
+        gCarList[i]->finishTime = result->time * 12;
+        gCarList[i]->bestLap = result->bestLap * 12;
+    }
+    ActCar_UpdateCarList(0);
+}
+#endif
+
 void ActCar_FinishRace(void)
 {
     f32 distance;
@@ -2710,12 +3206,22 @@ void ActCar_FinishRace(void)
                 time = 0.0f;
             }
             now = gSimuTick - 3600;
+#ifdef VERSION_RELEASE
+            now += FloatToInt(1200.0f * time);
+            gCarList[i]->finishTime = now;
+#else
             gCarList[i]->finishTime = now + FloatToInt(1200.0f * time);
+#endif
         }
         result = &gFEData.standings[gCarList[i]->selection];
         if (result->place == 0) {
             now = (gCarList[i]->finishTime + 1) / 12;
             result->time = now;
+#ifdef VERSION_RELEASE
+            if (result->bestLap == 0) {
+                result->bestLap = result->time;
+            }
+#endif
             result->place = i + 1;
         }
     }
@@ -2727,6 +3233,9 @@ void ActCar_FinishRace(void)
 }
 
 GLOBAL(const f32 gNodeSpeedTweaks[13]);
+#ifdef VERSION_RELEASE
+GLOBAL(const f32 gTrackSpeedTweaks[8][2]);
+#endif
 GLOBAL(u8 gTeamColors[0x80]);
 GLOBAL(AINetwork *gAICarNetwork);
 GLOBAL(u8 gInterestingEvent[0x80]);

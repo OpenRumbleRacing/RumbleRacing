@@ -240,7 +240,11 @@ void BL_vRestoreFrameBufferBluring(s32 buffer, s32 arg);
 void SH_vInitModule(s32 arg);
 void TG_vInitModule(s32 count);
 void VM_vInitModule(s32 a, s32 b, s32 c);
+#ifdef VERSION_RELEASE
+void Stream_InitModule(const char *name, s32 numBlocks);
+#else
 void Stream_InitModule(const char *name);
+#endif
 void Stream_FlushChannel(void);
 void Timing_InitModuleFunc(void);
 void LLVU0_InitModule(void);
@@ -681,11 +685,19 @@ STATIC void RB_vInitModules(char *track, s32 frontEnd)
         Collider_InitModule();
         Sfx_InitModule();
         Resources_InitModule();
+#ifdef VERSION_RELEASE
+        UAudio_SubInitModule(1);
+#else
         UAudio_SubInitModule();
+#endif
         Kernel_InitModule();
         ActBase_InitModule();
         Variables_InitModule();
+#ifdef VERSION_RELEASE
+        Stream_InitModule(track, 0x40);
+#else
         Stream_InitModule(track);
+#endif
         RB_InitResource();
         Vehicle_InitModule();
         VP_vInitModule();
@@ -721,7 +733,11 @@ STATIC void RB_vInitModules(char *track, s32 frontEnd)
         RB_InitResource();
         Misc_InitModule(Replay_InitReplay(ReadCount()));
         Resources_InitModule();
+#ifdef VERSION_RELEASE
+        UAudio_SubInitModule(0);
+#else
         UAudio_SubInitModule();
+#endif
         Kernel_InitModule();
         ActBase_InitModule();
         Object3D_InitModule();
@@ -751,7 +767,11 @@ STATIC void RB_vInitModules(char *track, s32 frontEnd)
         }
         gGlobalsBuffer->unk_30 = 4;
         Collider_InitModule();
+#ifdef VERSION_RELEASE
+        Stream_InitModule(track, 8);
+#else
         Stream_InitModule(track);
+#endif
         Sfx_InitModule();
         StartLine_InitModule();
         ColGlow_InitModule();
@@ -1119,7 +1139,11 @@ STATIC void RB_vGameLoopHandleSimulation(void)
         SupAct_Simulate(gSimuTickLastFrameDuration);
         CtrlFct_Simulate(gSimuTickLastFrameDuration);
     }
+#ifdef VERSION_RELEASE
+    UAudio_SetMicrophones();
+#else
     UAudio_SetMicrophones(gNumPlayerView);
+#endif
     UAudio_Cycle();
 }
 

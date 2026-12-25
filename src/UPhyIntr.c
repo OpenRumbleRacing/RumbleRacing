@@ -10,6 +10,7 @@
 #include "uactcar.h"
 #include "uobject.h"
 #include "utrkinfo.h"
+#include "vu0extra.h"
 
 typedef struct {
     f32 value;
@@ -114,6 +115,38 @@ void PhysicsInterface_GetTrackPosAndOrientation(Vec4 *in, Vec4 *out, Mat44 *matr
         TrkInfo_CurvePos(0, out);
     }
 }
+
+#ifdef VERSION_RELEASE
+s32 PhysicsInterface_GetTrackDirection(Vec4 *position, Vec4 *direction)
+{
+    Vec4 b;
+    Vec4 a;
+    AINetwork *network;
+    AINode *node;
+    AINode *to;
+    s32 i;
+
+    if (gAICarNetwork) {
+        i = ActCar_FindNearestPoint(position, 1);
+        network = gAICarNetwork;
+        node = i + network->nodes;
+        i = Network_FindValidConnectingPoint(network, i);
+        to = &gAICarNetwork->nodes[i];
+        a.x = node->x;
+        a.y = node->y;
+        a.z = node->z;
+        a.w = 1.0f;
+        b.x = to->x;
+        b.y = to->y;
+        b.z = to->z;
+        b.w = 1.0f;
+        Vec_Sub(direction, &a, &b);
+        Vec_Normalize3(direction, direction);
+        return 1;
+    }
+    return 0;
+}
+#endif
 
 void PhysicsInterface_DrawRect(u8 r, u8 g, u8 b, s32 x, s32 y, s32 w, s32 h, s32 unused)
 {

@@ -33,6 +33,14 @@
 #define PICKUP_ACTOR_SIZE 0x110
 #define SCRIPT_NUMBER     0x8000
 
+#ifdef VERSION_RELEASE
+#define EXPLOSION_SOUND   0x16
+#define PICKUP_HEIGHT     0.15625f
+#else
+#define EXPLOSION_SOUND   0x2B
+#define PICKUP_HEIGHT     0.08125f
+#endif
+
 #define SET_TOP_SPEED(who, mph) \
     top = VEHICLE_ENGINE_TOP((who)->car); \
     if (top > MPH(210.0f)) { \
@@ -152,8 +160,18 @@ void SFX_SimulatePowerup(PowerUpActor *self, f32 dt);
 void SFX_RenderPowerup(PowerUpActor *self);
 void SFX_CleanupPowerup(PowerUpActor *self);
 
+#ifdef VERSION_RELEASE
+Resource *Resources_Find(s32 key1, s32 key2);
+void Object_Init(Object *object, Object3D *model, s32 flags);
+void VM_vAddObjectToCurrentViewportObjectsList(void *object, s32 arg);
+#endif
 void PowerUp_ClearEffect(CarActor *car, s32 type);
+#ifdef VERSION_RELEASE
+s32  PowerUp_AssignPowerUp(CarActor *car, s32 kind, s32 amount, s32 varied);
+#define PowerUp_AssignPowerUp(car, kind, amount) (PowerUp_AssignPowerUp)(car, kind, amount, 0)
+#else
 s32  PowerUp_AssignPowerUp(CarActor *car, s32 kind, s32 amount);
+#endif
 s32  PowerUp_TwisterExeCmd(s32 cmd, TwisterActor *self, void *arg1, void *arg2);
 s32  PowerUp_PickupActorExeCmd(s32 cmd, PickupActor *self, void *arg1, void *arg2);
 
@@ -402,9 +420,17 @@ STATIC void PowerUp_Activate(CarActor *car, s32 kind, u8 joker, s32 held)
     case POWERUP_TWISTER:
         PowerUp_CreateTwister(car);
         goto play;
+#ifndef VERSION_RELEASE
     case POWERUP_1:
         sound = 0x122;
         break;
+#else
+    case POWERUP_1:
+    case POWERUP_TURBO:
+    case POWERUP_INVINCIBLE:
+    case POWERUP_TIRES:
+        break;
+#endif
     case POWERUP_SHOCKWAVE:
         Powerup_Activate(car, POWERUP_SHOCKWAVE);
         sound = 0x124;
@@ -454,12 +480,34 @@ void PowerUp_MaintainPowerUps(CarActor *car, s32 dt, s32 use)
             goto countdown;
         }
         if (car->type == ACTOR_AI_CAR) {
+#ifdef VERSION_RELEASE
+            CarAI *ai = car->ai;
+
+            ai->powerUpDelay[i] -= dt;
+            if (car->powerUpTimes[i] - dt >= 0 || kind == POWERUP_JOKER) {
+                if (ai->powerUpDelay[i] >= 0) {
+                    goto countdown;
+                }
+                if (!car->car->suspension.wheelsOnGround) {
+                    switch (kind) {
+                    case POWERUP_GRENADE:
+                    case POWERUP_ICE:
+                    case POWERUP_MINE:
+                    case POWERUP_JUNK:
+                    case POWERUP_SPIN:
+                        ai->powerUpDelay[i] += 3 * TICKS;
+                        goto countdown;
+                    }
+                }
+            }
+#else
             car->ai->powerUpDelay[i] -= dt;
             if (car->ai->powerUpDelay[i] >= 0) {
                 if (kind == POWERUP_JOKER || car->powerUpTimes[i] - dt >= 0) {
                     goto countdown;
                 }
             }
+#endif
         } else {
             if (!gGlobalsBuffer->replay) {
                 gRaceStats[car->driver->number].powerUpsUsed++;
@@ -471,7 +519,9 @@ void PowerUp_MaintainPowerUps(CarActor *car, s32 dt, s32 use)
                     Stream_RequestPlayBack(stream, car, 1);
                 }
             }
+#ifndef VERSION_RELEASE
             car->driver->powerUpHintTime = -2;
+#endif
         }
         *held = -1;
         joker = 0;
@@ -578,6 +628,121 @@ countdown:
     }
 }
 
+#ifdef VERSION_RELEASE
+s32 (PowerUp_AssignPowerUp)(CarActor *car, s32 kind, s32 amount, s32 varied)
+{
+    s32 i;
+    s32 j;
+    s32 stream;
+
+    if (!car || (car->numEffects >= POWERUP_EFFECT_SLOTS && kind != POWERUP_MINE)) {
+        return -1;
+    }
+    if (gGamePauser < 0 && car->type == ACTOR_PLAYER_CAR) {
+        stream = -1;
+        switch (kind) {
+        case POWERUP_GRENADE:
+        case POWERUP_ICE:
+        case POWERUP_MINE:
+        case POWERUP_SPIN:
+        case POWERUP_SHOCKWAVE:
+        case POWERUP_TWISTER:
+            if ((Misc_Rand2() & 0xF) < 5u) {
+                stream = 0x1F;
+                break;
+            }
+        default:
+            if (!varied || (Misc_Rand2() & 7) < 2u) {
+                stream = gPowerUpList[kind].stream + 0x20;
+            }
+            break;
+        }
+        if (stream >= 0) {
+            stream = Stream_GetRandomStreamIndex(stream, 5);
+            if (stream >= 0) {
+                Stream_RequestPlayBack(stream, car, 1);
+            }
+        }
+    }
+    if (kind == POWERUP_TURBO) {
+        Vehicle_AddSpeedBoost(car->car, 0.5f, MPH(17.0f), MPH(25.0f));
+        car->car->turboTimer = 2.0f;
+    }
+    if (amount > 0 && car->type != ACTOR_PLAYER_CAR) {
+        switch (kind) {
+        case POWERUP_GRENADE:
+        case POWERUP_SPIN:
+            if (gGlobalsBuffer->difficulty == 2) {
+                amount -= amount >> 2;
+            }
+            break;
+        case POWERUP_INVINCIBLE:
+        case POWERUP_TURBO:
+        case POWERUP_TIRES:
+        case POWERUP_1:
+            if (gGlobalsBuffer->difficulty == 2) {
+                amount += amount >> 2;
+            }
+            break;
+        }
+    }
+    switch (kind) {
+    case POWERUP_TURBO:
+        PowerUp_ClearEffect(car, POWERUP_GRENADE);
+        break;
+    case POWERUP_GRENADE:
+        PowerUp_ClearEffect(car, POWERUP_TURBO);
+        break;
+    case POWERUP_SPIN:
+        PowerUp_ClearEffect(car, POWERUP_TIRES);
+        break;
+    case POWERUP_TIRES:
+        PowerUp_ClearEffect(car, POWERUP_SPIN);
+        break;
+    case POWERUP_INVINCIBLE:
+        PowerUp_ClearEffect(car, POWERUP_GRENADE);
+        PowerUp_ClearEffect(car, POWERUP_SPIN);
+        PowerUp_ClearEffect(car, POWERUP_ICE);
+        break;
+    case POWERUP_MINE:
+        return gPowerUpList[kind].amount;
+    }
+    for (i = 0; i < car->numEffects; i++) {
+        if (car->effects[i].type == kind) {
+            if (amount < 0) {
+                car->effects[i].time = -1;
+            } else if (car->effects[i].time >= 0) {
+                car->effects[i].time += amount;
+            }
+            goto done;
+        }
+        if (kind == POWERUP_INVINCIBLE) {
+            for (j = 0; j < car->numEffects; j++) {
+                switch (car->effects[j].type) {
+                case POWERUP_GRENADE:
+                case POWERUP_SPIN:
+                case POWERUP_TWISTER:
+                case POWERUP_ICE:
+                case POWERUP_MINE:
+                    car->effects[j].time = 1;
+                    break;
+                }
+            }
+        }
+    }
+    car->effectFlags |= 1 << kind;
+    i = car->numEffects;
+    car->effects[i].type = kind;
+    car->effects[i].time = amount;
+    car->numEffects++;
+    if (kind == POWERUP_ICE) {
+        UAudio_AddSampleSound(0x125, &car->position, 1.0f, 1.0f);
+    }
+    Powerup_Activate(car, kind);
+done:
+    return car->effects[i].time;
+}
+#else
 s32 PowerUp_AssignPowerUp(CarActor *car, s32 kind, s32 amount)
 {
     s32 i;
@@ -670,6 +835,7 @@ s32 PowerUp_AssignPowerUp(CarActor *car, s32 kind, s32 amount)
 done:
     return car->effects[i].time;
 }
+#endif
 
 static inline CarActor *Race_FindLocalPlayer(u16 number)
 {
@@ -692,11 +858,13 @@ static inline void PowerUp_Explode(ParticleSystemInit *init, Vec4 *position, s32
     if (system) {
         ParticleSystem_AddBurst(system, -1, &init->position, 0, 20);
     }
-    UAudio_AddSampleSound(0x2B, position, 1.0f, 1.0f);
 }
 
 void PowerUp_AreaEffect(Vec4 *position, s32 kind, Tumbler *source)
 {
+#ifdef VERSION_RELEASE
+    Vec4 from;
+#endif
     ShockwaveInit wave;
     ParticleSystemInit init;
     s32 i;
@@ -712,6 +880,9 @@ void PowerUp_AreaEffect(Vec4 *position, s32 kind, Tumbler *source)
     wave.flags = SHOCKWAVE_FLAG_0 | SHOCKWAVE_ON_GROUND;
     wave.vehicle = NULL;
     wave.number = source->owner ? source->owner->number : (u16)0xFFFF;
+#ifdef VERSION_RELEASE
+    wave.team = source->owner ? source->owner->team : (u8)0xFF;
+#endif
     wave.force = 0.0f;
     CopyQuad(&wave.position, position);
     wave.unk_24 = -1;
@@ -729,6 +900,7 @@ void PowerUp_AreaEffect(Vec4 *position, s32 kind, Tumbler *source)
         wave.alpha = 0.6f;
         Shockwave_Add(&wave);
         PowerUp_Explode(&init, position, 0x3B, 13.125f);
+        UAudio_AddSampleSound(EXPLOSION_SOUND, position, 1.0f, 1.0f);
         break;
     case POWERUP_SPIN:
         wave.flags |= SHOCKWAVE_SUBTRACT;
@@ -738,6 +910,7 @@ void PowerUp_AreaEffect(Vec4 *position, s32 kind, Tumbler *source)
         wave.alpha = 0.6f;
         Shockwave_Add(&wave);
         PowerUp_Explode(&init, position, 0x3C, 9.375f);
+        UAudio_AddSampleSound(EXPLOSION_SOUND, position, 1.0f, 1.0f);
         break;
     case POWERUP_ICE:
         wave.red = 0.6f;
@@ -746,17 +919,47 @@ void PowerUp_AreaEffect(Vec4 *position, s32 kind, Tumbler *source)
         wave.alpha = 0.4f;
         wave.flags |= SHOCKWAVE_DUST;
         Shockwave_Add(&wave);
+#ifdef VERSION_RELEASE
+        UAudio_AddSampleSound(0x125, position, 1.0f, 1.0f);
+#else
         {
             f32 volume = 1.0f;
 
             UAudio_AddSampleSound(0x2B, position, 1.0f, volume);
         }
+#endif
         break;
     }
     recorded = 0;
     number = source->owner ? source->owner->number : (u16)0xFFFF;
+#ifdef VERSION_RELEASE
+    position->y += 0.3125f;
+#endif
     for (i = 0; i < gNumCarsInRace; i++) {
         if (gCarList[i] && number != gCarList[i]->number &&
+#ifdef VERSION_RELEASE
+            (!source->owner || source->owner->team != gCarList[i]->team) &&
+            !(gCarList[i]->effectFlags & (1 << POWERUP_INVINCIBLE))) {
+            f32 dx, dz;
+
+            dz = position->z - gCarList[i]->position.z;
+            dx = position->x - gCarList[i]->position.x;
+            distance = dz * dz + dx * dx;
+            if (distance < 7.5f * 7.5f) {
+                distance = sqrtf(distance);
+                if (distance > 0.3125f) {
+                    CopyQuad(&from, &gCarList[i]->position);
+                    from.y += 0.3125f;
+                    if (TrkInfo_CollideWithFenceFunc(&from, position, NULL, "UPowerUp.c", 0)) {
+                        Vec_AddScaledTo(&from, &gCarList[i]->position, &gCarList[i]->axes[2], gCarList[i]->radius);
+                        if (TrkInfo_CollideWithFenceFunc(&from, position, NULL, "UPowerUp.c", 0)) {
+                            continue;
+                        }
+                    }
+                }
+                amount = gPowerUpList[kind].amount;
+                strength = (1.0f / 7.5f) * (7.5f - distance);
+#else
             (!source->owner || source->owner->team != gCarList[i]->team)) {
             f32 dx, dz;
 
@@ -768,6 +971,7 @@ void PowerUp_AreaEffect(Vec4 *position, s32 kind, Tumbler *source)
                                                                   "UPowerUp.c", 1584))) {
                 amount = gPowerUpList[kind].amount;
                 strength = (7.5f - distance) / 7.5f;
+#endif
                 strength += 0.25f;
                 strength = strength < 0.0f ? 0.0f : strength > 1.0f ? 1.0f : strength;
                 if (!recorded && strength > 0.5f && !gGlobalsBuffer->replay) {
@@ -807,6 +1011,9 @@ void PowerUp_AreaEffect(Vec4 *position, s32 kind, Tumbler *source)
 STATIC s32 powerUp_Init(PowerUpActor *self, ActorInit *init, void *arg2)
 {
     PickupDef *def;
+#ifdef VERSION_RELEASE
+    Resource *icon;
+#endif
 
     init->resList->refs[0].value = (s32)Resources_Get(TAG_O3D, 0x1393);
     def = (PickupDef *)init->def;
@@ -816,9 +1023,22 @@ STATIC s32 powerUp_Init(PowerUpActor *self, ActorInit *init, void *arg2)
     self->angle = 0.0f;
     self->savedTravelSound = self->travelSound;
     if (init->def->position[1] == 0.0f) {
-        self->position.y += 0.08125f;
+        self->position.y += PICKUP_HEIGHT;
         Actor_UpdateCenter((Actor *)self);
     }
+#ifdef VERSION_RELEASE
+    icon = Resources_Find(TAG_O3D, 0x1394);
+    if (icon) {
+        Object_Init(&self->icon, icon->data, 0);
+        CopyQuad(&self->icon.matrix.row[3], &self->position);
+        Mat_Load(&self->icon.matrix);
+        Vec_TransformLoaded(&self->icon.center, &self->icon.model->sphere);
+        self->iconPitch = 0.0f;
+        self->iconYaw = 0.0f;
+    } else {
+        self->icon.model = NULL;
+    }
+#endif
     SFX_InitPowerup(self);
     return 0;
 }
@@ -842,11 +1062,13 @@ STATIC s32 PowerUp_AcquirePowerUp(CarActor *car, s32 kind)
         if (!gGlobalsBuffer->replay) {
             gRaceStats[car->driver->number].powerUpsTaken++;
         }
+#ifndef VERSION_RELEASE
         if (kind != POWERUP_JOKER) {
             if (car->driver->powerUpHintTime == -1) {
                 car->driver->powerUpHintTime = 0;
             }
         }
+#endif
         HU_vPickUpPowerUp(car->driver->number, (u8)kind, 1.0f);
     } else if (car->type == ACTOR_AI_CAR && car->powerUps[1] < 0) {
         random = Misc_RandFunc();
@@ -893,6 +1115,9 @@ STATIC s32 powerUp_Collision(PowerUpActor *self, void *collider)
         full.blue = 0.2f;
         full.alpha = 0.5f;
         full.duration = 0.25f;
+#ifdef VERSION_RELEASE
+        full.matrix = NULL;
+#endif
         SFXGlow_Add(&full);
     } else {
         CopyQuad(&glow.position, &self->position);
@@ -905,6 +1130,9 @@ STATIC s32 powerUp_Collision(PowerUpActor *self, void *collider)
         glow.blue = 1.0f;
         glow.alpha = 0.5f;
         glow.duration = 0.5f;
+#ifdef VERSION_RELEASE
+        glow.matrix = NULL;
+#endif
         SFXGlow_Add(&glow);
         if (car->type == ACTOR_PLAYER_CAR && gGamePauser < 0) {
             stream = Stream_GetRandomStreamIndex(0x42, 4);
@@ -1027,18 +1255,30 @@ STATIC s32 powerUp_Collision(PowerUpActor *self, void *collider)
 
 STATIC void powerUp_Simulate(PowerUpActor *self, s32 ticks)
 {
+#ifdef VERSION_RELEASE
+    f32 dt = ticks * (1.0f / 1200.0f);
+
+    self->angle += PI / 2.0f * dt;
+    self->iconRoll += 4.66f * PI * dt;
+    self->iconPitch += 0.6f * PI * dt;
+    self->iconYaw += 0.4f * PI * dt;
+    mat44flt_EulerAngles(self->angle, 0.0f, 0.0f, self->axes);
+    mat44flt_EulerAngles(self->iconYaw, self->iconPitch, self->iconRoll, self->icon.matrix.row);
+    SFX_SimulatePowerup(self, dt);
+#else
     f32 dt = ticks / 1200.0f;
 
     SFX_SimulatePowerup(self, dt);
     self->angle += PI / 2.0f * dt;
     mat44flt_EulerAngles(self->angle, 0.0f, 0.0f, self->axes);
+#endif
 }
 
 s32 PowerUp_PowerUpExeCmd(s32 cmd, PowerUpActor *self, void *arg1, void *arg2)
 {
     switch ((u8)cmd) {
     case ACTOR_CMD_GETSIZE:
-        return PICKUP_ACTOR_SIZE;
+        return sizeof(PowerUpActor);
     case ACTOR_CMD_INIT:
         return powerUp_Init(self, arg1, arg2);
     case ACTOR_CMD_SETLIFE:
@@ -1070,6 +1310,11 @@ s32 PowerUp_PowerUpExeCmd(s32 cmd, PowerUpActor *self, void *arg1, void *arg2)
         if (self->delay >= 0) {
             return 0;
         }
+#ifdef VERSION_RELEASE
+        if (self->icon.model) {
+            VM_vAddObjectToCurrentViewportObjectsList(&self->icon, -1);
+        }
+#endif
         SFX_RenderPowerup(self);
         break;
     case ACTOR_CMD_DESTROY:
@@ -1101,9 +1346,18 @@ STATIC s32 stopwatch_Collision(StopwatchActor *self, void *other)
     if (!car || (car->type != ACTOR_PLAYER_CAR && car->type != ACTOR_AI_CAR)) {
         return 0;
     }
+#ifdef VERSION_RELEASE
+    if (car->type == ACTOR_PLAYER_CAR && !car->finishTime) {
+        driver = car->driver;
+        driver->timeLeft += self->seconds * TICKS;
+        driver->bonusTime = 2 * TICKS;
+        driver->bonusSeconds = self->seconds;
+        driver->bonusShown = 0;
+#else
     if (car->type == ACTOR_PLAYER_CAR) {
         driver = car->driver;
         driver->timeLeft += self->seconds * TICKS;
+#endif
         HU_vPlayStopWatchSequence(driver->number, self->seconds);
         if (!gGlobalsBuffer->replay) {
             gRaceStats[driver->number].powerUpsTaken++;
@@ -1221,8 +1475,13 @@ STATIC s32 twister_Init(TwisterActor *self, ActorInit *init, void *arg2)
     self->flags |= ACTOR_FLAG_OBSTACLE | ACTOR_FLAG_ALWAYS_DRAWN;
     model = Resources_Get(TAG_O3D, 0x1390)->data;
     model2 = Resources_Get(TAG_O3D, 0x1390)->data;
+#ifdef VERSION_RELEASE
+    self->twister = Twister_Create((Vehicle *)self->target->vehicle, self->target->team, &self->position, model,
+                                   model2);
+#else
     self->twister = Twister_Create((Vehicle *)self->target->vehicle, &self->position, model,
                                    model2);
+#endif
     gNbTwistersAlive++;
     gNbTwistersThisRace++;
     return 0;

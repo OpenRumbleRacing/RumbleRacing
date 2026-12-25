@@ -374,7 +374,11 @@ STATIC void SF_vLocalAddSunFlareToDisplayList(void)
                               widthNoise * (element->innerRadius * visible), heightNoise * (element->outerRadius * visible),
                               element->shape, element->angle + angle, 1);
         }
+#ifdef VERSION_RELEASE
+        SF_vAddSaturationPolys(wash, 0.5f * (dx + 1.0f), 0.5f * (dy + 1.0f), &SF_spCurrentSunFlareMgr_g->color);
+#else
         SF_vAddSaturationPolys(wash, 0.5f * (1.0f + dx), 0.5f * (1.0f + dy), &SF_spCurrentSunFlareMgr_g->color);
+#endif
     }
 }
 

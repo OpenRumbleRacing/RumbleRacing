@@ -667,6 +667,7 @@ STATIC void Hud_DrawPlayerSpecificStuff(s32 viewport, s32 config, f32 y)
         FO_vSetCurrentTextMode(2);
         FO_vAddStringToDisplayList(0.5f, 0.023f + y, "REPLAY");
     }
+#ifndef VERSION_RELEASE
     if (!gGlobalsBuffer->replaying && !car->finishTime && driver->powerUpHintTime > 72000) {
         FO_SetColor(&kMenuColor_PlayerText);
         FO_vSetCurrentTextMode(0);
@@ -676,6 +677,7 @@ STATIC void Hud_DrawPlayerSpecificStuff(s32 viewport, s32 config, f32 y)
             FO_vAddStringToDisplayList(0.2f, 0.2f + y, "To Use");
         }
     }
+#endif
 
     if (gOutOfReplayBuffer == 1 && gGameStatus != GAME_STATUS_13 && gTimeBeforeEnd <= 0) {
         FO_SetColor(&kMenuColor_Title);

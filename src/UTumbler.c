@@ -36,15 +36,29 @@ typedef struct {
 
 #ifdef VERSION_RELEASE
 #define NUM_BOUNCERS 13
+#define TUMBLER_INIT_W 1.0f
+#define VOLUMES volume, 1.0f
+#define NO_OWNER , NULL
+#define MAX_PIECES 32
+#define TUMBLER_ALIGN 64
+#define PIECE_POSITION position
+#define BOUNCER_DEBRIS 11
 #else
 #define NUM_BOUNCERS 11
+#define TUMBLER_INIT_W 0.0f
+#define VOLUMES 1.0f, volume
+#define NO_OWNER
+#define TUMBLER_ALIGN 16
+#define PIECE_POSITION at
 #endif
 
+extern s32         gSimuTick;
 extern BouncerInfo gsBouncerBehavior[NUM_BOUNCERS];
 
 void VM_vAddObjectToCurrentViewportObjectsList(void *object, s32 arg);
 void Object_Init(Object *self, Object3D *model, s32 flags);
 void UAudio_AddSampleSound(s32 sound, Vec4 *position, f32 a, f32 b);
+void UAudio_CollisionSound(s32 sound, Vec4 *position, f32 speed);
 void SFX_WaterSplash(PhysicalObject *object);
 void Collider_AddCollisionPair(Tumbler *a, PhysicalObject *b);
 void Collider_RegainWorldPosition(Tumbler *object, VehicleCollision *collision, Physics *body);
@@ -157,6 +171,9 @@ u8 Tumbler_Simulate(Tumbler *self, f32 dt)
 
     finished = 0;
     CopyQuad(&oldPosition, &self->body->matrix.row[3]);
+#ifdef VERSION_RELEASE
+    CopyQuadTo(&self->body->matrix.row[3], &self->collision->position);
+#endif
     Physics_UpdatePositionAndOrientationAndDisplace(self->body, dt);
     if (self->collision->update) {
         self->collision->update(self->collision, &self->body->matrix);
@@ -171,7 +188,9 @@ u8 Tumbler_Simulate(Tumbler *self, f32 dt)
     self->collision->collide(self, self->collision, self->body, dt);
     if (self->collision->groundHit) {
         self->flags |= OBJECT_ON_GROUND;
+#ifndef VERSION_RELEASE
         self->flags &= ~OBJECT_SPINS_CARS;
+#endif
         if (self->actor && self->actor->type != ACTOR_PICKUP && !(self->actor->flags & ACTOR_FLAG_INDESTRUCTIBLE) &&
             self->body->speed > 0.625f) {
             self->actor->life--;
@@ -184,12 +203,34 @@ u8 Tumbler_Simulate(Tumbler *self, f32 dt)
             if (length > 0.000001f) {
                 Vec_Scale(&v, &v, 1.0f / length);
             }
+#ifdef VERSION_RELEASE
+            if (length < 0.15625f) {
+                friction = friction * length / 0.15625f;
+            }
+            Vec_Scale(&v, &v, -friction);
+            Physics_AddForce(self->body, &v);
+#else
             if (length > 0.15625f) {
                 Vec_Scale(&v, &v, -friction);
                 Physics_AddForce(self->body, &v);
             }
+#endif
         }
         turn = Vec_Dot(&self->body->spin, &self->collision->groundNormal);
+#ifdef VERSION_RELEASE
+        friction = self->body->inertia.y;
+        if (turn > PI / 16.0f) {
+            friction = -friction;
+        } else if (turn > -PI / 16.0f) {
+            if (turn > 0.0f) {
+                friction = -friction * turn / (PI / 16.0f);
+            } else {
+                friction = friction * turn / (PI / 16.0f);
+            }
+        }
+        Vec_Scale(&v, &self->collision->groundNormal, friction);
+        Tumbler_AddTorque(self->body, &v);
+#else
         if (turn > PI / 16.0f) {
             friction = self->body->inertia.y;
             Vec_Scale(&v, &self->collision->groundNormal, -friction);
@@ -199,6 +240,7 @@ u8 Tumbler_Simulate(Tumbler *self, f32 dt)
             Vec_Scale(&v, &self->collision->groundNormal, friction);
             Tumbler_AddTorque(self->body, &v);
         }
+#endif
     }
     if (self->collision->fenceHit) {
         if (self->actor && self->actor->type != ACTOR_PICKUP && !(self->actor->flags & ACTOR_FLAG_INDESTRUCTIBLE) &&
@@ -212,11 +254,21 @@ u8 Tumbler_Simulate(Tumbler *self, f32 dt)
         goto kill;
     }
     self->body->simulate(self->body, dt);
+#ifdef VERSION_RELEASE
+    if (self->flags & OBJECT_SPINS_CARS) {
+        if (gSimuTick - self->time > 4800 || self->body->speed < 1.0f) {
+            self->flags &= ~OBJECT_SPINS_CARS;
+        }
+    }
+#endif
     if (self->body->forceLength > 3.0f * self->body->weight && self->actor->type == ACTOR_SIMPLE_GROUND &&
         self->soundTimer == 0.0f && self->actor->hitSound > 0) {
         f32 volume = 1.0f;
 
         UAudio_AddSampleSound((u16)self->actor->hitSound, &self->body->matrix.row[3], volume, 1.0f);
+#ifdef VERSION_RELEASE
+        UAudio_CollisionSound(14, &self->body->matrix.row[3], self->collision->speed);
+#endif
         self->soundTimer = 0.5f;
     }
     if (self->soundTimer > 0.0f) {
@@ -253,7 +305,11 @@ u8 Tumbler_Simulate(Tumbler *self, f32 dt)
             finished = 1;
         }
     }
+#ifdef VERSION_RELEASE
+    if (self->collision->groundHit && (!self->actor || !(self->actor->flags & ACTOR_FLAG_INDESTRUCTIBLE))) {
+#else
     if (self->collision->groundHit) {
+#endif
         if (self->collision->groundKind == GROUND_KIND_WATER) {
             SFX_WaterSplash((PhysicalObject *)self);
             goto finish;
@@ -353,7 +409,7 @@ Tumbler *Tumbler_Create(TumblerInit *init)
     default:
         return NULL;
     }
-    self = Circular_MemAllocFunc(sizeof(Tumbler), 2, 16);
+    self = Circular_MemAllocFunc(sizeof(Tumbler), 2, TUMBLER_ALIGN);
     if (!self) {
         return NULL;
     }
@@ -363,14 +419,14 @@ Tumbler *Tumbler_Create(TumblerInit *init)
     self->tumblerFlags = init->tumblerFlags;
     self->actor = NULL;
     self->owner = NULL;
-    assembly = Circular_MemAllocFunc(sizeof(TumblerAssembly), 2, 16);
+    assembly = Circular_MemAllocFunc(sizeof(TumblerAssembly), 2, TUMBLER_ALIGN);
     if (!Tumbler_CheckOrFree1(assembly, self)) {
         return NULL;
     }
     assembly->flags = 0;
     object = init->object;
     if (!object) {
-        ownObject = object = Circular_MemAllocFunc(sizeof(Object), 2, 16);
+        ownObject = object = Circular_MemAllocFunc(sizeof(Object), 2, TUMBLER_ALIGN);
         if (!Tumbler_CheckOrFree2(object, self, assembly)) {
             return NULL;
         }
@@ -394,6 +450,27 @@ Tumbler *Tumbler_Create(TumblerInit *init)
         middle = (Vec4 *)&model->boxMin;
         half = (Vec4 *)&model->boxMax;
     }
+#ifdef VERSION_RELEASE
+    collider->box.half[0] = half->x;
+    collider->box.half[1] = half->y;
+    collider->box.half[2] = half->z;
+    CopyQuad(&collider->box.middle, middle);
+    if (collider->box.half[0] < 0.00625f) {
+        collider->box.half[0] = 0.00625f;
+    }
+    if (collider->box.half[1] < 0.00625f) {
+        collider->box.half[1] = 0.00625f;
+    }
+    if (collider->box.half[2] < 0.00625f) {
+        collider->box.half[2] = 0.00625f;
+    }
+    collider->box.minX = middle->x - collider->box.half[0];
+    collider->box.maxX = middle->x + collider->box.half[0];
+    collider->box.minY = middle->y - collider->box.half[1];
+    collider->box.maxY = middle->y + collider->box.half[1];
+    collider->box.minZ = middle->z - collider->box.half[2];
+    collider->box.maxZ = middle->z + collider->box.half[2];
+#else
     collider->box.minX = middle->x - half->x;
     collider->box.maxX = middle->x + half->x;
     collider->box.minY = middle->y - half->y;
@@ -404,6 +481,7 @@ Tumbler *Tumbler_Create(TumblerInit *init)
     collider->box.half[0] = half->x;
     collider->box.half[1] = half->y;
     collider->box.half[2] = half->z;
+#endif
     collider->objectBounce = 2.0f * init->bounce;
     collider->objectFriction = init->friction;
     collider->fenceBounce = collider->objectBounce;
@@ -571,6 +649,9 @@ GroundActor *Tumbler_CreateActor(Object *object, Object3D *model, Vec4 *position
     GroundActor *actor;
     Tumbler *tumbler;
     BouncerInfo *info;
+#ifdef VERSION_RELEASE
+    s32 objectFlags;
+#endif
 
     TrkInfo_GetTerrainInfoFunc(&poly, position, NULL, "UTumbler.c", 1261);
     if (!poly) {
@@ -618,8 +699,20 @@ GroundActor *Tumbler_CreateActor(Object *object, Object3D *model, Vec4 *position
         return NULL;
     }
     actor->nextCollider = NULL;
+#ifdef VERSION_RELEASE
+    if (object && object->flags & 0x40) {
+        objectFlags = 0x31;
+    } else {
+        objectFlags = 0;
+    }
+    Object_Init(ACTOR_OBJECT(actor), model, objectFlags);
+    if (object) {
+        Mat_Copy(&actor->axes[0], &object->matrix);
+    }
+#else
     Object_Init(ACTOR_OBJECT(actor), model, object->flags & 0x40 ? 0x31 : 0);
     Mat_Copy(&actor->axes[0], &object->matrix);
+#endif
     if (fixed) {
         actor->vehicle = NULL;
         if (actor->model) {
@@ -649,7 +742,7 @@ GroundActor *Tumbler_CreateActor(Object *object, Object3D *model, Vec4 *position
             ownInit.unk_30.x = 1.0f;
             ownInit.unk_30.y = 1.0f;
             ownInit.unk_30.z = 1.0f;
-            ownInit.unk_30.w = 0.0f;
+            ownInit.unk_30.w = TUMBLER_INIT_W;
             ownInit.gravity = info->gravity;
             ownInit.bounce = info->bounce;
             ownInit.friction = info->friction;
@@ -691,18 +784,38 @@ GroundActor *Tumbler_CreateActor(Object *object, Object3D *model, Vec4 *position
     return actor;
 }
 
+#ifdef VERSION_RELEASE
+void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind,
+                                    Actor *owner)
+{
+    TumblerInit init;
+    GroundActor *pieces[MAX_PIECES];
+#else
 void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind)
 {
     TumblerInit init;
+#endif
     Vec4 speed;
     TrkPoly *poly = NULL;
     s32 piece;
     BouncerInfo *info;
+#ifdef VERSION_RELEASE
+    s32 numPieces = 0;
+#endif
     GroundActor *actor;
     s32 i;
+#ifndef VERSION_RELEASE
     Vec4 *at = position;
+#endif
     Object3D_Slot *part;
     s32 count;
+#ifdef VERSION_RELEASE
+    f32 average;
+    f32 smallest;
+    f32 largest;
+    f32 high;
+    f32 low;
+#endif
 
     TrkInfo_GetTerrainInfoFunc(&poly, position, NULL, "UTumbler.c", 1415);
     if (poly) {
@@ -728,21 +841,36 @@ void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *posit
         if (model->parts) {
             count = model->parts->count;
             for (i = 0; i < count; i++) {
+#ifdef VERSION_RELEASE
+                part = Circular_MemAllocFunc(sizeof(Object3D_Slot), 2, 64);
+                if (!part) {
+                    return;
+                }
+#else
                 part = Circular_MemAllocFunc(sizeof(Object3D_Slot), 2, 16);
                 if (!part) {
                     break;
                 }
+#endif
                 Object3D_GetBreakableParts(model, i, part);
                 Vec_Normalize3(&speed, &part->object.boxMin);
                 Vec_Scale3(&speed, &speed, info->speedMin + info->speedRange * Misc_RandFloat());
                 speed.w = 0.0f;
                 Mat_Load(&object->matrix);
                 Vec_RotateLoaded(&speed, &speed);
+#ifdef VERSION_RELEASE
+                if (part->object.boxMax.v[0] < 0.003125f || part->object.boxMax.v[1] < 0.003125f ||
+                    part->object.boxMax.v[2] < 0.003125f) {
+                    init.lifetime = 2.0f;
+                } else {
+                    init.lifetime = info->lifetime;
+                }
+#endif
                 speed.y += info->riseMin + info->riseRange * Misc_RandFloat();
                 if (velocity) {
                     Vec_Add(&speed, velocity, &speed);
                 }
-                actor = Tumbler_CreateActor(object, &part->object, at, &speed, piece, &init, 0);
+                actor = Tumbler_CreateActor(object, &part->object, PIECE_POSITION, &speed, piece, &init, 0);
                 if (actor) {
                     actor->groundFlags |= GROUND_PIECE;
                     if (info->flags & BOUNCER_EXPLODES) {
@@ -752,14 +880,67 @@ void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *posit
                     TUMBLER(actor)->body->spin.y = info->spinMin + info->spinRange * Misc_RandFloat();
                     TUMBLER(actor)->body->spin.z = info->spinMin + info->spinRange * Misc_RandFloat();
                     TUMBLER(actor)->body->spin.w = 0.0f;
+#ifdef VERSION_RELEASE
+                    if (kind == BOUNCER_DEBRIS) {
+                        TUMBLER(actor)->flags |= OBJECT_SPINS_CARS;
+                        TUMBLER(actor)->time = gSimuTick;
+                        TUMBLER(actor)->owner = owner;
+                        TUMBLER(actor)->body->maxSpeed = MPH(600.0f);
+                    }
+#else
                     if (kind == 3) {
                         actor->vehicle->flags |= OBJECT_SPINS_CARS;
                     }
+#endif
                 } else {
                     Circular_MemFreeFunc(part);
                     return;
                 }
+#ifdef VERSION_RELEASE
+                if (count > 5) {
+                    if (numPieces <= MAX_PIECES - 1) {
+                        pieces[numPieces++] = actor;
+                    } else {
+                        actor->flags |= ACTOR_FLAG_NOT_LISTED;
+                    }
+                }
+#endif
             }
+#ifdef VERSION_RELEASE
+            if (count > 5) {
+                smallest = 1.0f;
+                largest = 0.0f;
+                average = 0.0f;
+                for (i = 0; i < numPieces; i++) {
+                    f32 radius = pieces[i]->radius;
+
+                    if (radius < smallest) {
+                        smallest = radius;
+                    }
+                    if (radius > largest) {
+                        largest = radius;
+                    }
+                    average += radius;
+                }
+                average *= 1.0f / numPieces;
+                if (numPieces <= 10) {
+                    low = smallest;
+                    high = average;
+                } else {
+                    high = average + 0.5f * (largest - average);
+                    low = smallest + 0.5f * (average - smallest);
+                }
+                for (i = 0; i < numPieces; i++) {
+                    f32 radius = pieces[i]->radius;
+
+                    if (radius < low) {
+                        pieces[i]->flags |= ACTOR_FLAG_NOT_LISTED;
+                    } else if (radius < high) {
+                        pieces[i]->flags &= ~ACTOR_FLAG_COLLIDES;
+                    }
+                }
+            }
+#endif
             return;
         }
         Tumbler_CreateActor(object, model, position, velocity, piece, &init, 0);
@@ -899,13 +1080,17 @@ void Tumbler_Explode(GroundActor *actor)
     if (actor->explodeSound > 0) {
         f32 volume = 1.0f;
 
-        UAudio_AddSampleSound((u16)actor->explodeSound, &actor->position, 1.0f, volume);
+        UAudio_AddSampleSound((u16)actor->explodeSound, &actor->position, VOLUMES);
+#ifdef VERSION_RELEASE
+    } else if (actor->bouncerKind >= 0 && !(actor->groundFlags & GROUND_PIECE)) {
+#else
     } else if (actor->bouncerKind >= 0) {
+#endif
         info = BouncerBehavior_GetInfoFromActor(actor);
         if (info->sound > 0) {
             f32 volume = 1.0f;
 
-            UAudio_AddSampleSound((u16)info->sound, &actor->position, 1.0f, volume);
+            UAudio_AddSampleSound((u16)info->sound, &actor->position, VOLUMES);
         }
     }
     if (actor->touching && actor->touching->vehicle) {
@@ -913,9 +1098,15 @@ void Tumbler_Explode(GroundActor *actor)
         speed = body->speed;
         velocity = &body->velocity;
 moving:
+#ifdef VERSION_RELEASE
+        if (speed < MPH(10.0f)) {
+            scale = 0.25f;
+        } else
+#else
         if (speed < MPH(10.0f)) {
             scale = 0.0f;
         }
+#endif
         if (speed > MPH(50.0f)) {
             scale = 1.0f;
         } else {
@@ -936,7 +1127,7 @@ moving:
             ClearQuad(&partsVelocity);
         }
         Tumbler_CreateFragmentedActors(ACTOR_OBJECT(actor), actor->model, &actor->position, &partsVelocity,
-                                       actor->bouncerKind);
+                                       actor->bouncerKind NO_OWNER);
     }
     if (actor->fragments) {
         if (velocity) {
@@ -945,7 +1136,7 @@ moving:
             ClearQuad(&fragmentsVelocity);
         }
         Tumbler_CreateFragmentedActors(ACTOR_OBJECT(actor), actor->fragments, &actor->position, &fragmentsVelocity,
-                                       actor->bouncerKind);
+                                       actor->bouncerKind NO_OWNER);
     }
     if (actor->model && actor->model->fragments) {
         if (actor->bouncerKind < 0) {

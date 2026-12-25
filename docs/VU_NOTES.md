@@ -5,11 +5,18 @@ Facts below come from the micro code itself, from the C code, or from the image.
 simulator written for this work (random inputs). The simulator has no exact pipeline timing, and nothing
 was run on a console or in an emulator.
 
+Micro addresses are those of the prototype, unless the text says release. The last section tells what is
+different in the release.
+
 ## Check
 
     python3 tools/vu.py                  assemble both files, compare every byte and label
     python3 tools/vu.py -l LLVU0_A.dsm   listing with micro addresses
     python3 tools/vu.py -t               self-test of the instruction table
+    make vu VERSION=release              the same check for the release
+
+One source serves both versions: `.ifdef VERSION_RELEASE`, `.ifndef`, `.else`, `.endif`. The release has no map, so
+only the bytes and the 48 values of `DS_suipVUEntryPoints` are compared there. Other labels are carried over.
 
 ## Conventions
 
@@ -215,3 +222,41 @@ positions (w = alpha as an integer), +0x7F 6 rotations of 3 rows, one for each 4
 **Glow.** Input: center, axis x, axis y, radii (x inner, y outer), inner color, outer color, GIF tag, vertices
 {x, y, z, flags}. Position = `center + radius * (x * axis x + y * axis y)`. Flag bit 0: inner radius and color, else
 outer. Flag bit 1: no draw. Ends with [e], and the next MSCNT starts at GlowStart.
+
+---------------------------------------------------------------------------------------------------
+
+# Release (2001-03-21)
+
+The VU0 code is the same, byte for byte, at `0x1D7C00`. The VU1 code is at `0x1D8730` to `0x1DB470` (its DMA tag has 0x2D3
+quadwords after it): 1,440 pairs, 86 fewer than the prototype. No program was added or removed. Two things changed.
+
+**The vertex counters are gone.** Each program lost the 4 or 5 pairs that added its vertex count to 0x7B-0x7D; those
+quadwords are not used now. `LLVU1_ReadAndResetCollectDataCounter` is gone from the C also. LambLit, LambLit_Clip,
+SpecLit, EnvMap, Glow, Particle_Clip, Particle, ShadowMask, PreLit, PreLit_Clip, `IntersectWithPlan`, FastClip,
+AnimPreLit, AnimPreLit_Clip, FlatRect, FlatRectFix and FlatCyl had one each. ExploFaces had none and did not change.
+
+**LambLit and LambLit_Clip were scheduled again**, with the same input, output and formula.
+
+- The light sum starts with `ambient * 1`, not `ambient * max(0, 1 + w part of the light rows)`. The result is the same
+  if the w components of the light rows are 0, which was not checked.
+- LambLit: the loop has 18 pairs for each vertex, not 19, and it also does the last vertex of a strip. The
+  prototype did that vertex after the loop: 13 pairs there, now 2.
+- LambLit_Clip: 23 pairs for each vertex, not 25. The last vertex still has its own code.
+- The word with the ADC bit is not masked with 0x8000. It is 0 or 0xFFFFFFFF, so the bit is the same, and the other
+  bits of that word are set also.
+
+| No. | Program, micro address of X_LdMat | Clip version |
+| --- | --- | --- |
+| 0 | Txt_PreLit 0x281 | Txt_PreLit_Clip 0x2BF |
+| 1 | Txt_LambLit 0x07C | Txt_LambLit_Clip 0x0B4 |
+| 2 | Txt_SpecLit 0x100 | Txt_SpecLit_Clip 0x104 |
+| 3 | Txt_EnvMap 0x15F | Txt_EnvMap_Clip 0x163 |
+| 4 | Txt_PreLit 0x281 | Txt_PreLit_FastClip 0x3CA |
+| 5 | Txt_AnimPreLit 0x402 | Txt_AnimPreLit_Clip 0x445 |
+| 6 | Sld_Particle 0x215 | Sld_Particle_Clip 0x1E6 |
+| 7 | Sld_FlatRect 0x494 | the same |
+| 8 | Sld_FlatRectFix 0x4F5 | the same |
+| 9 | Sld_FlatCyl 0x541 | the same |
+| 10 | Txt_ShadowMask 0x247 | the same |
+| 11 | Sld_ExploFaces 0x000 | the same |
+| - | GlowStartLdMat 0x1B2 (`ColGlow_MakeShapes` has 0xD90, the same in bytes) | |

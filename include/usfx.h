@@ -189,6 +189,7 @@ void PyroTrail_InitColorShifting(PyroTrail *trail, f32 *times);
 void PyroTrail_Simulate(PyroTrail *trail, f32 dt);
 void PyroTrail_Render(PyroTrail *trail);
 void PyroTrail_Destroy(PyroTrail *trail);
+InvincibleSFX *InvincibleSFX_Create(InvincibleSFXInit *init);
 InvincibleSFX *InvincibleSFX_Add(InvincibleSFXInit *init);
 void InvincibleSFX_Simulate(InvincibleSFX *system, f32 dt);
 void InvincibleSFX_Render(InvincibleSFX *system);

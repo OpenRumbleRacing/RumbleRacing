@@ -650,8 +650,8 @@ void SFX_InitPowerup(PowerUpActor *self)
 
 #endif
 #ifdef VERSION_RELEASE
-    if (self->base.model) {
-        baseRadius = self->base.radius;
+    if (self->icon.model) {
+        baseRadius = self->icon.radius;
         radius = self->radius;
         if (baseRadius > radius) {
             radius = baseRadius;

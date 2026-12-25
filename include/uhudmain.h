@@ -57,7 +57,7 @@ typedef struct {
     HU_Color color;
     s32      shown;
     s32      pending;
-    s32      unk_28;
+    f32      flash;
     u8       unk_2C[4];
 } HU_StuntCounter;
 ASSERT_SIZE(HU_StuntCounter, 0x30);
@@ -73,7 +73,7 @@ typedef struct {
     HU_Gear     lastGear;
     u8          unk_B32[2];
     HU_GraphicElement digits;
-    u8          unk_B7C[4];
+    s32         shownRpm;
     HU_StuntCounter stunt;
     HU_PickedUp pickedUp[2];
     HU_InUse    inUse[4];
@@ -128,6 +128,9 @@ void HU_vSetViewportCarInfo(s32 viewport, s32 speed, s32 rpm, s32 gear, f32 draf
 void HU_vSetViewportOpponentInfo(s32 viewport, u8 opponent);
 void HU_vPostLoadingInit(void);
 void HU_vInitModule(void);
+#ifdef VERSION_RELEASE
+void HU_vCloseModule(void);
+#endif
 void HU_vManageViewport(s32 viewport, s32 ticks);
 void HU_vKillInUsePowerUp(s32 viewport, s32 slot);
 void HU_vKillAllPickedUpPowerUp(s32 viewport);

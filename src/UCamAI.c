@@ -269,7 +269,7 @@ typedef struct {
     Actor          *saved;
     f32             time;
 #ifdef VERSION_RELEASE
-    f32             waitTime;
+    f32             resetTime;
 #endif
 } CameraDummyTarget;
 
@@ -277,6 +277,19 @@ extern s32          gbFinishLineCameraSelected[2];
 extern s32          gReplayMode[2];
 extern CameraZone  *gpCurrentZone[2];
 extern s32          giSavedCamera[2];
+#ifdef VERSION_RELEASE
+extern s32          giSavedReplayCamera[2];
+extern CarActor    *gCarList[8];
+extern s32          gNumCarsInRace;
+extern u8           gGameStatus;
+#define REPLAY_SAVED_CAMERA giSavedReplayCamera
+#define COCKPIT_SOUND_CHANNEL(player) -1
+#define IS_REPLAY_OVER() (gGameStatus == 13)
+#else
+#define REPLAY_SAVED_CAMERA giSavedCamera
+#define COCKPIT_SOUND_CHANNEL(player) (player)
+#define IS_REPLAY_OVER() 0
+#endif
 extern AICameraList gReplayCameraAIList[2];
 extern AICameraList gPlayerCameraAIList[2];
 extern CameraZone  *gpCameraZoneList;
@@ -319,6 +332,7 @@ void CameraAI_SetZoneCamera(s32 player, CameraZone *zone);
 STATIC s32 CameraAI_GetIdealMatrix(FollowerCameraAI *ai, s32 player, Mat44 *matrix);
 void ReplayAICameraList_Set(s32 player, s32 camera);
 STATIC void CameraZone_LinkCameras(void);
+CameraAI *AICamera_GetAICamera(s32 player);
 s32  CameraAI_CheckForZoneChange(s32 player, Vehicle *vehicle);
 void CameraAI_Update(CameraAI *ai, s32 player, f32 dt);
 void ReplayCamera_SelectRandomCamera(s32 player, u32 cameras);
@@ -537,7 +551,7 @@ STATIC void CameraDummyTarget_InitModule(void)
         gDummyCameraTarget[i].saved = NULL;
         gDummyCameraTarget[i].time = 0.0f;
 #ifdef VERSION_RELEASE
-        gDummyCameraTarget[i].waitTime = 0.0f;
+        gDummyCameraTarget[i].resetTime = 0.0f;
 #endif
         gDummyCameraTarget[i].object = Circular_MemAllocFunc(sizeof(PhysicalObject), 2, OBJECT_ALIGN);
         ((ActorBody *)gDummyCameraTarget[i].object)->unk_00 = 0;
@@ -578,6 +592,11 @@ void CameraDummyTarget_Set(s32 player, void *actor, f32 time)
     Actor *last = gCameraTarget[player].actor;
     PhysicalObject *object = gDummyCameraTarget[player].object;
 
+#ifdef VERSION_RELEASE
+    if (AICamera_GetAICamera(player)->flags & 1) {
+        ReplayAICameraList_Set(player, 2);
+    }
+#endif
     if (last && !gDummyCameraTarget[player].saved) {
         gDummyCameraTarget[player].saved = last;
     }
@@ -598,6 +617,71 @@ void CameraDummyTarget_Reset(s32 player)
     gDummyCameraTarget[player].actor = NULL;
 }
 
+#ifdef VERSION_RELEASE
+STATIC Actor *CameraDummyTarget_FindActor(CameraDummyTarget *target, Vec4 *position)
+{
+    Actor *nearest = NULL;
+    f32 best = 7.5f;
+    s32 i;
+    Vec4 delta;
+    f32 distance;
+
+    for (i = 0; i < gNumCarsInRace; i++) {
+        Actor *car = (Actor *)gCarList[i];
+
+        if (car != target->saved) {
+            Vec_Sub(&delta, &car->position, position);
+            distance = Vec_Length3(&delta);
+            if (distance < best) {
+                best = distance;
+                nearest = car;
+            }
+        }
+    }
+    return nearest;
+}
+
+STATIC void CameraDummyTarget_Update(s32 player, f32 dt)
+{
+    Actor *actor;
+
+    if (gDummyCameraTarget[player].actor) {
+        if (gDummyCameraTarget[player].actor->id == 0) {
+            actor = CameraDummyTarget_FindActor(&gDummyCameraTarget[player], &gDummyCameraTarget[player].actor->position);
+            gDummyCameraTarget[player].resetTime = gDummyCameraTarget[player].time;
+            if (actor) {
+                CameraDummyTarget_Set(player, actor, 0.0f);
+            } else {
+                gDummyCameraTarget[player].actor = NULL;
+            }
+            return;
+        }
+        Mat_CopyTo(gDummyCameraTarget[player].actor->axes, &gDummyCameraTarget[player].object->body->matrix);
+        if (gDummyCameraTarget[player].actor->vehicle) {
+            CopyQuadTo(&((Physics *)gDummyCameraTarget[player].actor->vehicle->body)->velocity,
+                       &gDummyCameraTarget[player].object->body->velocity);
+            CopyQuadTo(&((Physics *)gDummyCameraTarget[player].actor->vehicle->body)->spin,
+                       &gDummyCameraTarget[player].object->body->spin);
+            ((PhysicalObject *)gDummyCameraTarget[player].actor->vehicle)->flags |= OBJECT_TUMBLING;
+        } else {
+            Vec_Scale(&gDummyCameraTarget[player].object->body->velocity, &gDummyCameraTarget[player].actor->direction,
+                      gDummyCameraTarget[player].actor->speed);
+            ClearQuad(&gDummyCameraTarget[player].object->body->spin);
+            gDummyCameraTarget[player].object->flags |= OBJECT_TUMBLING;
+        }
+    }
+    if (gDummyCameraTarget[player].resetTime > 0.0f) {
+        gDummyCameraTarget[player].object->flags |= OBJECT_TUMBLING;
+        ClearQuad(&gDummyCameraTarget[player].object->body->velocity);
+        ClearQuad(&gDummyCameraTarget[player].object->body->spin);
+        gDummyCameraTarget[player].resetTime -= dt;
+        if (gDummyCameraTarget[player].resetTime <= 0.0f) {
+            gDummyCameraTarget[player].resetTime = 0.0f;
+            CameraDummyTarget_Reset(player);
+        }
+    }
+}
+#else
 STATIC void CameraDummyTarget_Update(s32 player, f32 dt)
 {
     if (gDummyCameraTarget[player].actor) {
@@ -626,6 +710,7 @@ STATIC void CameraDummyTarget_Update(s32 player, f32 dt)
         }
     }
 }
+#endif
 
 STATIC void CameraAI_InitObject(CameraAI *ai, CameraAIInit *init)
 {
@@ -991,6 +1076,20 @@ STATIC void CameraAI_SimulateCockpitCamera(CameraAI *ai, s32 player, f32 dt)
     CAMERA_FULL_BLUR(ai);
 }
 
+#ifdef VERSION_RELEASE
+STATIC s32 CameraAI_GetCockpitMatrix(CameraAI *ai, s32 player, Mat44 *matrix)
+{
+    if (ai->camera && gCameraTarget[ai->target].matrix) {
+        Mat_Copy33(matrix, gCameraTarget[ai->target].matrix);
+        CopyQuadTo(&gCameraTarget[ai->target].matrix->row[3], &matrix->row[3]);
+        Vec_AddScaledTo(&matrix->row[3], &matrix->row[3], &gCameraTarget[ai->target].matrix->row[1], 0.03125f);
+        Vec_AddScaledTo(&matrix->row[3], &matrix->row[3], &gCameraTarget[ai->target].matrix->row[2], 0.0625f);
+        return 1;
+    }
+    return 0;
+}
+#endif
+
 CameraAI *CameraAI_CreateCockpitCamera(CameraAIInit *init)
 {
     CameraAI *ai = Circular_MemAllocFunc(sizeof(CameraAI), 2, OBJECT_ALIGN);
@@ -998,6 +1097,9 @@ CameraAI *CameraAI_CreateCockpitCamera(CameraAIInit *init)
     CameraAI_InitObject(ai, init);
     ai->simulate = CameraAI_SimulateCockpitCamera;
     ai->init = NULL;
+#ifdef VERSION_RELEASE
+    ai->getMatrix = CameraAI_GetCockpitMatrix;
+#endif
     return ai;
 }
 
@@ -1485,6 +1587,15 @@ CameraAI *CameraAI_CreateFlyerCamera(FlyerCameraInit *init)
     return (CameraAI *)ai;
 }
 
+#ifdef VERSION_RELEASE
+STATIC void CameraAI_SelectFlyerCamera(s32 player)
+{
+    ReplayAICameraList_Set(player, 2);
+}
+#else
+#define CameraAI_SelectFlyerCamera(player) ReplayAICameraList_Set(player, 2)
+#endif
+
 STATIC void CameraAI_SimulateMountedWatchCamera(WatchCameraAI *ai, s32 player, f32 dt)
 {
     Vehicle *vehicle;
@@ -1513,11 +1624,11 @@ STATIC void CameraAI_SimulateMountedWatchCamera(WatchCameraAI *ai, s32 player, f
         Mat_MulLoaded(&ai->camera->CAMERA_MATRIX, gCameraTarget[ai->target].matrix);
         height = 0.09375f;
         if (Camera_KeepOnTrack((CameraAI *)ai, &gCameraTarget[ai->target].matrix->row[3], 1, height)) {
-            ReplayAICameraList_Set(player, 2);
+            CameraAI_SelectFlyerCamera(player);
         }
         if ((ai->camera->actor && ai->camera->actor->touching) ||
             (gCameraTarget[ai->target].vehicle->flags & OBJECT_LOOSE)) {
-            ReplayAICameraList_Set(player, 2);
+            CameraAI_SelectFlyerCamera(player);
         }
         if (ai->blurX != 0.0f || ai->blurZ != 0.0f) {
             if (gCameraTarget[ai->target].vehicle->flags & OBJECT_ON_GROUND) {
@@ -1776,11 +1887,11 @@ STATIC void CameraAI_SimulateHelicopterCamera(HelicopterCameraAI *ai, s32 player
         Mat_Load(gCameraTarget[ai->target].matrix);
         Vec_TransformLoaded(&ai->camera->CAMERA_MATRIX.row[3], &offset);
         if (Camera_KeepOnTrack((CameraAI *)ai, &gCameraTarget[ai->target].matrix->row[3], 1, 0.09375f)) {
-            ReplayAICameraList_Set(player, 2);
+            CameraAI_SelectFlyerCamera(player);
         }
         if ((ai->camera->actor && ai->camera->actor->touching) ||
             (gCameraTarget[ai->target].vehicle->flags & OBJECT_LOOSE)) {
-            ReplayAICameraList_Set(player, 2);
+            CameraAI_SelectFlyerCamera(player);
         }
         Camera_LookAtTarget(&ai->camera->CAMERA_MATRIX.row[3], &gCameraTarget[ai->target].matrix->row[3], &ai->camera->CAMERA_MATRIX);
         CopyQuadTo(gCameraTarget[ai->target].velocity, &ai->velocity);
@@ -2066,7 +2177,7 @@ STATIC void ReplayAICameraList_SelectTwisterCamera(s32 player)
 {
     AICameraList *list = &gReplayCameraAIList[player];
 
-    giSavedCamera[player] = list->current;
+    REPLAY_SAVED_CAMERA[player] = list->current;
     list->current = 8;
     CameraAI_Init(list->cameras[list->current], player);
 }
@@ -2075,8 +2186,8 @@ STATIC void ReplayAICameraList_RestoreCamera(s32 player)
 {
     AICameraList *list = &gReplayCameraAIList[player];
 
-    list->current = giSavedCamera[player];
-    giSavedCamera[player] = -1;
+    list->current = REPLAY_SAVED_CAMERA[player];
+    REPLAY_SAVED_CAMERA[player] = -1;
     CameraAI_Init(list->cameras[list->current], player);
 }
 
@@ -2091,14 +2202,14 @@ STATIC void ReplayAICameraList_Update(s32 player, f32 dt)
                                             gCameraTarget[player].actor->type == ACTOR_AI_CAR)) {
             vehicle = (Vehicle *)gCameraTarget[player].actor->vehicle;
             if (vehicle->flags & OBJECT_TIPPED) {
-                if (giSavedCamera[player] == -1) {
+                if (REPLAY_SAVED_CAMERA[player] == -1) {
                     if (vehicle->flags & OBJECT_IN_TWISTER) {
                         ReplayAICameraList_SelectTwisterCamera(player);
                     } else {
                         vehicle->flags |= OBJECT_TUMBLING;
                     }
                 }
-            } else if (giSavedCamera[player] != -1) {
+            } else if (REPLAY_SAVED_CAMERA[player] != -1) {
                 ReplayAICameraList_RestoreCamera(player);
             }
         }
@@ -2427,10 +2538,12 @@ void AICamera_Update(f32 dt)
 {
     s32 i, buttons, last;
 
+#ifndef VERSION_RELEASE
     if (gSpyCameraOn & 2) {
         AICamera_UpdateSpyCamera(0);
         return;
     }
+#endif
     for (i = 0; i < gNumPlayerView; i++) {
         CameraDummyTarget_Update(i, dt);
         if (!gLocalPlayers[i]) {
@@ -2441,9 +2554,9 @@ void AICamera_Update(f32 dt)
             last = gLocalPlayers[i]->driver->lastButtons;
         }
         if (buttons && (buttons & gUserKeysArray[i].camera) && !(last & gUserKeysArray[i].camera) &&
-            !gGlobalsBuffer->replay) {
+            !gGlobalsBuffer->replay && !IS_REPLAY_OVER()) {
             PlayerAICameraList_Next(i);
-            UAudio_AddCockpitSound(0x22, i);
+            UAudio_AddCockpitSound(0x22, COCKPIT_SOUND_CHANNEL(i));
         }
         if (gReplayMode[i]) {
             ReplayAICameraList_Update(i, dt);
@@ -2462,6 +2575,9 @@ void AICamera_InitModule(void)
     for (i = 0; i < 2; i++) {
         gpCurrentZone[i] = NULL;
         giSavedCamera[i] = -1;
+#ifdef VERSION_RELEASE
+        giSavedReplayCamera[i] = -1;
+#endif
     }
     gReplayMode[1] = 0;
     gReplayMode[0] = 0;
@@ -2482,12 +2598,20 @@ void AICamera_CloseModule(void)
     }
     gpCameraZoneList = NULL;
     for (i = 0; i < gNumPlayerView; i++) {
-        if (!gReplayMode[i]) {
+#ifndef VERSION_RELEASE
+        if (!gReplayMode[i])
+#endif
+        {
             if (gNumPlayerView > 1) {
                 gFEData.camera[1 + i] = giSavedCamera[i] != -1 ? (u8)giSavedCamera[i] : (u8)gPlayerCameraAIList[i].current;
             } else {
                 gFEData.camera[i] = giSavedCamera[i] != -1 ? (u8)giSavedCamera[i] : (u8)gPlayerCameraAIList[i].current;
             }
+#ifdef VERSION_RELEASE
+            if (gFEData.camera[i] < 3 || gFEData.camera[i] > 6) {
+                gFEData.camera[i] = 3;
+            }
+#endif
         }
     }
 }
@@ -2685,9 +2809,15 @@ STATIC s32 CameraAI_InsideZone(Vec4 *position, CameraZone *zone)
     return 0;
 }
 
+#ifdef VERSION_RELEASE
+#define CAMERA_USE_ZONE() ((Misc_Rand2() & 0xFF) >= 0x55)
+#else
+#define CAMERA_USE_ZONE() !(Misc_Rand2() & 1)
+#endif
+
 STATIC void CameraAI_SelectNewCameraFromZone(s32 player, CameraZone *zone)
 {
-    if ((zone->cameras & 1) && (!(zone->cameras & ~1) || !(Misc_Rand2() & 1))) {
+    if ((zone->cameras & 1) && (!(zone->cameras & ~1) || CAMERA_USE_ZONE())) {
         CameraAI_SetZoneCamera(player, zone);
     } else {
         ReplayCamera_SelectRandomCamera(player, zone->cameras);
@@ -2740,7 +2870,9 @@ void CameraAI_Update(CameraAI *ai, s32 player, f32 dt)
         ai->ground = ai->camera->ground;
     }
     ai->simulate(ai, player, dt);
+#ifndef VERSION_RELEASE
     Camera_UpdateFilter(ai->camera, dt);
+#endif
     Camera_UpdateTransformInfo(ai->camera);
 }
 

@@ -57,16 +57,31 @@ typedef struct {
     s32 lastButtons;
     s32 savedButtons;
     s32 wrongWayTime;
+#ifndef VERSION_RELEASE
     s32 powerUpHintTime;
+#endif
     s32 stuntTime;
     s32 stuntScore;
+#ifdef VERSION_RELEASE
+    s16 stuntLevel;
+    s16 stuntPhrase;
+    s32 bonusTime;
+    s16 bonusSeconds;
+    s16 bonusShown;
+#endif
     s32 unk_28;
     u8  unk_2C[4];
     s32 rumble;
     s32 rumbleTime;
+#ifndef VERSION_RELEASE
     u8  unk_38[4];
+#endif
 } CarDriver;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(CarDriver, 0x40);
+#else
 ASSERT_SIZE(CarDriver, 0x3C);
+#endif
 
 enum {
     AI_PEDAL_THROTTLE  = 0,
@@ -186,5 +201,9 @@ void ActCar_InitModule(void);
 void ActCar_PlaceCars(void);
 void StartLine_InitModule(void);
 void ActCar_FinishRace(void);
+#ifdef VERSION_RELEASE
+void ActCar_SaveHudDetail(void);
+void ActCar_RestoreFinishTimes(void);
+#endif
 
 #endif

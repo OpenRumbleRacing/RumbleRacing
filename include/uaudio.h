@@ -67,13 +67,28 @@ void UAudio_SwitchOffNormalAudio(void);
 void UAudio_AddCockpitSound(s32 sound, s32 player);
 u8 UAudio_GetMode(void);
 void UAudio_SetNumberOfPlayers(s32 count);
-u8 UAudio_GetSfxVolume(void);
-u8 UAudio_GetAnnouncerVolume(void);
-u8 UAudio_GetEngineVolume(void);
+s32 UAudio_GetSfxVolume(void);
+s32 UAudio_GetAnnouncerVolume(void);
+s32 UAudio_GetEngineVolume(void);
 void UAudio_UnloadBanks(void);
 void UAudio_StopStreamingMusic(s32 unused);
 void UAudio_StopStreamingSound(void);
+#ifdef VERSION_RELEASE
+void UAudio_SetMicrophones(void);
+void UAudio_SubInitModule(s32 frontEnd);
+void UAudio_StartFrontEndCars(s32 count);
+void UAudio_ResendCarData(void);
+void UAudio_StopFrontEndCars(void);
+void UAudio_StopCockpitSound(void);
+void UAudio_AddMessageSound(s32 sound, s32 player);
+void UAudio_SetStuntLevel(s32 player, s32 level);
+void UAudio_SendCommand20(void);
+void UAudio_MuteSfxAndEngines(void);
+void UAudio_RestoreSfxAndEngines(void);
+s32 UAudio_GetMovieVolume(void);
+#else
 void UAudio_SetMicrophones(u32 count);
 void UAudio_SubInitModule(void);
+#endif
 
 #endif

@@ -29,6 +29,9 @@ typedef struct Twister {
     ParticleSystem *debris1;
     ParticleSystem *debris2;
     ParticleSystem *particles;
+#ifdef VERSION_RELEASE
+    u8              team;
+#endif
     u8              surface;
     f32             fadeTime;
     s32             unk_06C;
@@ -61,7 +64,11 @@ extern Twister *gpTwister;
 
 void     Twister_InitModule(void);
 void     Twister_CloseModule(void);
+#ifdef VERSION_RELEASE
+Twister *Twister_Create(struct Vehicle *owner, u8 team, Vec4 *position, void *model1, void *model2);
+#else
 Twister *Twister_Create(struct Vehicle *owner, Vec4 *position, void *model1, void *model2);
+#endif
 void     Twister_Destroy(Twister *twister);
 void     Twister_Update(void *self, f32 dt);
 void     Twister_Render(Twister *twister);

@@ -69,22 +69,22 @@ SFXSurface *SFXSurface_Create(SFXSurfaceInit *init)
     f32 yawStep;
     f32 yaw;
 
-    surface = Circular_MemAllocFunc(sizeof(SFXSurface), 2, 16);
+    surface = Circular_MemAllocFunc(sizeof(SFXSurface), 2, OBJECT_ALIGN);
     if (!surface) {
         return NULL;
     }
-    surface->vertices = Circular_MemAllocFunc(init->rows * (init->columns * (s32)sizeof(Vec4)), 2, 16);
+    surface->vertices = Circular_MemAllocFunc(init->rows * (init->columns * (s32)sizeof(Vec4)), 2, OBJECT_ALIGN);
     if (!surface->vertices) {
         Circular_MemFreeFunc(surface);
         return NULL;
     }
-    surface->colors = Circular_MemAllocFunc(init->columns * (s32)sizeof(VP_Color) * init->rows, 2, 16);
+    surface->colors = Circular_MemAllocFunc(init->columns * (s32)sizeof(VP_Color) * init->rows, 2, OBJECT_ALIGN);
     if (!surface->colors) {
         Circular_MemFreeFunc(surface->vertices);
         Circular_MemFreeFunc(surface);
         return NULL;
     }
-    surface->packet = Circular_MemAllocFunc(SURFACE_PACKET_QUADS * 16, 2, 16);
+    surface->packet = Circular_MemAllocFunc(SURFACE_PACKET_QUADS * 16, 2, OBJECT_ALIGN);
     if (!surface->packet) {
         Circular_MemFreeFunc(surface->colors);
         Circular_MemFreeFunc(surface->vertices);

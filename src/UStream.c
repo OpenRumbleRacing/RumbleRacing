@@ -44,6 +44,12 @@ enum {
     FILE_AUDIO_VIDEO
 };
 
+#ifdef VERSION_RELEASE
+extern s8           gStreamReadingStopped;
+extern s32          gStreamNumBlocks;
+extern s32          gMusicRestarted;
+extern s32          gStreamReadErrors;
+#endif
 extern u8           gReadyMusicChunksBeingFreed;
 extern u8           gReadyMovieAudioChunksBeingFreed;
 extern u8           gLoadAlternateMusic;
@@ -96,7 +102,11 @@ extern s32  gSpecialInfoBufferLineNumber;
 
 void ExceptionAlert(void);
 
+#ifdef VERSION_RELEASE
+#define NUM_STREAM_BLOCKS gStreamNumBlocks
+#else
 #define NUM_STREAM_BLOCKS 8
+#endif
 
 extern VoiceOverGroup gVoiceOverGroups[NUM_VOICE_OVER_GROUPS];
 
@@ -275,6 +285,32 @@ STATIC void Stream_AssignStreamToMissionFile(void)
     file->eof = 0;
 }
 
+#ifdef VERSION_RELEASE
+STATIC void _readBufAsync(void)
+{
+    if (!gStreamReadingStopped) {
+        StreamFile *file = &gStrmCB[gCurStreamFileIndex];
+        StreamBlock *block = gFreeList[gFreeListConsumerHead];
+
+        if (block && !file->eof && file->fd >= 0) {
+            gFreeList[gFreeListConsumerHead] = 0;
+            if (++gFreeListConsumerHead == NUM_STREAM_BLOCKS) {
+                gFreeListConsumerHead = 0;
+            }
+            gCurrentReadBuf = block;
+            gCurrentReadBuf->position = file->position;
+            gCDBusy = 1;
+            if (File_ReadAsync(file->fd, block->data, STREAM_BLOCK_SIZE, file->position) < 0) {
+                gCDBusy = 0;
+                gStreamReadErrors++;
+                addToFreeList(gCurrentReadBuf);
+            } else {
+                gStreamReadErrors = 0;
+            }
+        }
+    }
+}
+#else
 STATIC void _readBufAsync(void)
 {
     StreamFile *file = &gStrmCB[gCurStreamFileIndex];
@@ -294,6 +330,7 @@ STATIC void _readBufAsync(void)
         }
     }
 }
+#endif
 
 STATIC void myAsyncReadCallback(s32 bytes, s32 error)
 {
@@ -304,6 +341,11 @@ STATIC void myAsyncReadCallback(s32 bytes, s32 error)
         gCDBusy = 0;
         return;
     }
+#ifdef VERSION_RELEASE
+    if (error) {
+        error = 5;
+    } else
+#endif
     if (bytes != STREAM_BLOCK_SIZE) {
         error = 5;
     }
@@ -352,8 +394,14 @@ STATIC void myAsyncReadCallback(s32 bytes, s32 error)
                 gFilledListProducerHead = 0;
             }
         }
+#ifdef VERSION_RELEASE
+        gStreamReadErrors = 0;
+#endif
     } else {
         addToFreeList(gCurrentReadBuf);
+#ifdef VERSION_RELEASE
+        gStreamReadErrors++;
+#endif
     }
     gCurrentReadBuf = NULL;
     gCDBusy = 0;
@@ -398,6 +446,7 @@ STATIC s32 loadStreamChunk(void *arg, void *data)
         }
         ((StreamParseInfo *)arg)->res = res = Circular_MemAllocFunc(chunk->u.header.size + ((s32)(extra + 0x34) + pad),
                                     chunk->u.header.flags, 0x40);
+#ifndef VERSION_RELEASE
         if (!((StreamParseInfo *)arg)->res) {
             u32 type = chunk->u.header.type;
 
@@ -406,6 +455,7 @@ STATIC s32 loadStreamChunk(void *arg, void *data)
             printf("Need to allocate %6d bytes but the biggest free block is %6d\n", chunk->u.header.size,
                    Circular_GetBiggerBlock());
         }
+#endif
         res->unk_14 = 0;
         ((StreamParseInfo *)arg)->loaded = 0;
         Mem_cpy(&res->flags, &chunk->u.header, extra + 0x1C);
@@ -870,7 +920,11 @@ STATIC void SM_ParseBufs(void)
                             gUrgentStreamWaiting = 0;
                             gVideoAudioClipMask |= CLIP_DONE;
                         }
+#ifdef VERSION_RELEASE
+                        if (gGamePauser == -1 || gMusicRestarted) {
+#else
                         if (gGamePauser == -1) {
+#endif
                             file->eof = 1;
                             Stream_StartMusic(1);
                         }
@@ -1050,9 +1104,18 @@ void Stream_Progress(void)
                     TG_vDownloadData(res);
                 } else {
                     if (gInFrontEnd) {
+#ifdef VERSION_RELEASE
+                        s32 slot;
+
+                        TX_sboPatch_Texture_Discarding = 0;
+                        slot = FE_AcceptCarTexture();
+                        if (slot >= 0) {
+                            res->key2 = slot + 2;
+#else
                         TX_sboPatch_Texture_Discarding = 0;
                         res->key2 = gFEndVRAMLoc + 2;
                         if (FE_AcceptCarTexture()) {
+#endif
                             TG_vDownloadData(res);
                         } else {
                             Circular_MemFreeFunc(res);
@@ -1079,8 +1142,13 @@ void Stream_Progress(void)
             case 'Cnet':
                 Network_DownloadData(res);
                 break;
+#ifdef VERSION_RELEASE
+            case 'Ceng':
+            case 'Cshd':
+#else
             case 'Cshd':
             case 'Ceng':
+#endif
             case 'Cvkh':
             case 'Cvkb':
                 UAudio_DownLoad(res);
@@ -1335,6 +1403,15 @@ void Stream_StartPossiblePlayBack(void)
     s32 stream;
     StreamFile *file;
 
+#ifdef VERSION_RELEASE
+    if (gGameStatus != 4 || (gInFrontEnd && gSimuTick <= 299)) {
+        return;
+    }
+    if (gAVClipDeadline && gSimuTick > gAVClipDeadline) {
+        Stream_FlushChannel();
+        return;
+    }
+#endif
     file = &gStrmCB[gCurStreamFileIndex];
     if (file->numRequests <= 0) {
         return;
@@ -1365,7 +1442,11 @@ void Stream_StartPossiblePlayBack(void)
             Stream_FreeFinishedChunks();
             gMusicStreamState = STREAM_SUSPENDED;
         }
+#ifdef VERSION_RELEASE
+        gStreamStartupTimer = gGameTick + 0x20D0;
+#else
         gStreamStartupTimer = gGameTick + 0x41A0;
+#endif
         gVideoAudioClipMask = CLIP_LOADING;
         gLastAVClipLoaded = stream;
         gUrgentStreamWaiting = 0;
@@ -1374,7 +1455,13 @@ void Stream_StartPossiblePlayBack(void)
     file->firstRequest = (file->firstRequest + 1) & (PLAYBACK_QUEUE_SIZE - 1);
     file->numRequests--;
     gChannelHaveBeenReset = 0;
+#ifdef VERSION_RELEASE
+    if (gVideoAudioClipMask != CLIP_LOADING) {
+        Stream_GetAVClip(0);
+    } else {
+#else
     if (gVideoAudioClipMask == CLIP_LOADING) {
+#endif
         StreamTocEntry *entry;
 
         entry = &file->toc->entries[stream];
@@ -1465,6 +1552,54 @@ void Stream_DownLoadData(Resource *res)
     }
 }
 
+#ifdef VERSION_RELEASE
+s32 Stream_GetRandomStreamIndex(u8 group, s32 interval)
+{
+    VoiceOverGroup *g;
+    s32 count;
+    s32 category;
+    s32 wait;
+    s32 frequency;
+    s32 now;
+    s32 i;
+
+    if (gGlobalsBuffer->voiceFrequency < 0) {
+        return -1;
+    }
+    if (gNumCarsInRace == 1) {
+        return -1;
+    }
+    category = group;
+    g = &gVoiceOverGroups[category];
+    count = g->count;
+    if (count <= 0) {
+        return -1;
+    }
+    if ((u32)Misc_Rand2() % 100 > gStreamProbabilities[category][frequency = gGlobalsBuffer->voiceFrequency]) {
+        return -1;
+    }
+    wait = interval * 1200;
+    now = gSimuTick;
+    wait += Stream_FloatToInt(1200.0f * gFrequencyMultipliers[frequency]);
+    if (wait > now - g->lastTime) {
+        return -1;
+    }
+    g->lastTime = now;
+    if (count == 1) {
+        i = 0;
+    } else {
+        i = (s32)((u32)Misc_Rand2() >> 1) % count;
+        if (i == g->last) {
+            i++;
+            if (i == count) {
+                i = 0;
+            }
+        }
+    }
+    g->last = i;
+    return g->first + i;
+}
+#else
 s32 Stream_GetRandomStreamIndex(u8 group, s32 interval)
 {
     VoiceOverGroup *g;
@@ -1512,6 +1647,7 @@ s32 Stream_GetRandomStreamIndex(u8 group, s32 interval)
     g->last = i;
     return g->first + i;
 }
+#endif
 
 s32 Stream_GetFirstStreamIndexForCategory(u8 category)
 {
@@ -1570,12 +1706,28 @@ s32 Stream_CloseStreamFile(s32 index)
     return index;
 }
 
+#ifdef VERSION_RELEASE
+void Stream_FinishReading(void)
+{
+    gStreamReadingStopped = 1;
+    do {
+        Stream_Progress();
+    } while (gCDBusy);
+    gStreamReadingStopped = 0;
+}
+#endif
+
 s32 Stream_OpenStreamFile(const char *name, u8 global)
 {
     s32 index;
     StreamFile *file;
     const char *fileName;
 
+#ifdef VERSION_RELEASE
+    if (gFilledList[gFilledListConsumerHead]) {
+        return -0x69;
+    }
+#endif
     if (gCDBusy) {
         return -0x68;
     }
@@ -1627,14 +1779,25 @@ s32 Stream_OpenStreamFile(const char *name, u8 global)
     return index;
 }
 
+#ifdef VERSION_RELEASE
+void Stream_InitModule(const char *name, s32 numBlocks)
+#else
 void Stream_InitModule(const char *name)
+#endif
 {
     StreamBlock *block;
     StreamBlock *prev;
     s32 i;
+#ifndef VERSION_RELEASE
     s32 error;
     char lines[25][80];
+#endif
 
+#ifdef VERSION_RELEASE
+    gStreamNumBlocks = numBlocks;
+    gMusicRestarted = 0;
+    gAVClipDeadline = 0;
+#endif
     gFirstUnexecData = NULL;
     gLastUnexecData = NULL;
     File_SetAsyncCallbackFunction(myAsyncReadCallback);
@@ -1695,6 +1858,12 @@ void Stream_InitModule(const char *name)
     gMovieAudioStreamState = STREAM_OFF;
     gNumOpenStreamFiles = 0;
     for (i = 0; i < 4; i++) {
+#ifdef VERSION_RELEASE
+        if (Stream_OpenStreamFile(name, !gInFrontEnd) >= 0) {
+            break;
+        }
+    }
+#else
         error = Stream_OpenStreamFile(name, !gInFrontEnd);
         if (error >= 0) {
             return;
@@ -1706,6 +1875,7 @@ void Stream_InitModule(const char *name)
     gSpecialInfoBuffer = lines;
     gSpecialInfoBufferLineNumber = i;
     ExceptionAlert();
+#endif
 }
 
 void Stream_StartMusic(s32 checkVolume)
@@ -1746,7 +1916,11 @@ void Stream_UpdateMusic(void)
             gLastAVClipLoaded = -1;
         }
         gStrmCB[gCurStreamFileIndex].state = FILE_MISSION;
+#ifdef VERSION_RELEASE
+        if (gGamePauser == -1 || gMusicRestarted) {
+#else
         if (gGamePauser == -1) {
+#endif
             if (gMusicStreamState == STREAM_SUSPENDED || gMusicStreamState == STREAM_OFF) {
                 gStrmCB[gCurStreamFileIndex].eof = 1;
                 Stream_StartMusic(1);
@@ -1754,6 +1928,13 @@ void Stream_UpdateMusic(void)
         }
     }
 }
+
+#ifdef VERSION_RELEASE
+void Stream_RestartMusic(void)
+{
+    gMusicRestarted = 1;
+}
+#endif
 
 StreamAudioChunk *Stream_GetNextMusicChunk(void)
 {

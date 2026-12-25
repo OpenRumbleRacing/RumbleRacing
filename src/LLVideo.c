@@ -52,6 +52,12 @@ typedef struct {
 #define VIDEO_FIRST_FEED 32
 #endif
 
+#ifdef VERSION_RELEASE
+#define CLEAR_SWAP       1
+#define CLEAR_SLOW       2
+#define CLEAR_FADE_AUDIO 4
+#endif
+
 typedef struct {
     VI_Chunk *slots[VIDEO_RING_SLOTS];
     s32 writeIndex;
@@ -91,7 +97,12 @@ typedef struct {
     s32 slot;
     u8  playing;
     u8  ended;
+#ifdef VERSION_RELEASE
+    u8  noData;
+    u8  unk_1DD873;
+#else
     u8  unk_1DCA6E[2];
+#endif
     s32 vram;
     s32 format;
     s32 bufferWidth;
@@ -223,7 +234,7 @@ STATIC void VI_vInitStreamRingBuffer(VI_StreamRingBuffer *ring)
     ring->writeIndex = 0;
     ring->readIndex = 0;
     ring->count = 0;
-    for (i = 0; i < 128; i++) {
+    for (i = 0; i < VIDEO_RING_SLOTS; i++) {
         ring->slots[i] = NULL;
     }
 }
@@ -232,16 +243,38 @@ STATIC s32 VI_iAddDataToStreamRingBuffer(VI_StreamRingBuffer *ring, VI_Chunk *ch
 {
     s32 index = ring->writeIndex;
 
+#ifndef VERSION_RELEASE
     ring->slots[index] = chunk;
+#endif
     ring->writeIndex++;
-    if (ring->writeIndex == 128) {
+    if (ring->writeIndex == VIDEO_RING_SLOTS) {
         ring->writeIndex = 0;
     }
     ring->count++;
+#ifdef VERSION_RELEASE
+    ring->slots[index] = chunk;
+#endif
     VI_vIncreaseStreamChunkUsage(chunk);
     return index;
 }
 
+#ifdef VERSION_RELEASE
+STATIC VI_Chunk *VI_spGetDataFromRingBuffer(VI_StreamRingBuffer *ring)
+{
+    VI_Chunk *chunk;
+
+    if (!ring->count) {
+        return NULL;
+    }
+    chunk = ring->slots[ring->readIndex];
+    ring->readIndex++;
+    if (ring->readIndex == VIDEO_RING_SLOTS) {
+        ring->readIndex = 0;
+    }
+    ring->count--;
+    return chunk;
+}
+#else
 STATIC VI_Chunk *VI_spGetDataFromRingBuffer(VI_StreamRingBuffer *ring)
 {
     char lines[25][80];
@@ -258,12 +291,13 @@ STATIC VI_Chunk *VI_spGetDataFromRingBuffer(VI_StreamRingBuffer *ring)
     }
     chunk = ring->slots[ring->readIndex];
     ring->readIndex++;
-    if (ring->readIndex == 128) {
+    if (ring->readIndex == VIDEO_RING_SLOTS) {
         ring->readIndex = 0;
     }
     ring->count--;
     return chunk;
 }
+#endif
 
 STATIC s32 VI_iMpegNoData(Mpeg *mpeg, void *data, void *arg)
 {
@@ -276,6 +310,13 @@ STATIC s32 VI_iMpegNoData(Mpeg *mpeg, void *data, void *arg)
     }
     chunk = VI_spGetDataFromRingBuffer(&video->ring);
     video->chunk = chunk;
+#ifdef VERSION_RELEASE
+    if (!chunk) {
+        sceMpegInit();
+        video->noData = 1;
+        return 0;
+    }
+#endif
     if (!chunk->isLast) {
         sceMpegAddBs(mpeg, chunk->data, chunk->size - 16);
     } else {
@@ -301,6 +342,64 @@ STATIC void VI_vSetVideoSequenceWidthAndHeight(VI_Video *video, s32 width, s32 h
     PI_vPrepareLoadImageIntoVRAM(&video->loader, video->image, video->vram, video->width, video->height, 0);
 }
 
+#ifdef VERSION_RELEASE
+void VI_vClearCurrentFrameBuffer(u8 flags)
+{
+    Vec4 v[2];
+    Vec4 color;
+    s32 i;
+    s32 n;
+    s32 volume;
+
+    if (flags & CLEAR_FADE_AUDIO) {
+        volume = UAudio_GetMovieVolume();
+    }
+    DL_vSetCurrentDisplayList(0);
+    DL_vSetCurrentDisplayListOffset(0);
+    DL_vSetDisplayListPosition(DL_FIRST, 0.0f);
+    Vec4_Assign(&color, 0.0f, 0.0f, 0.0f, (flags & CLEAR_SLOW) ? 0.39f : 0.0f);
+    PR_SetColor(&color);
+    Rect_Set(v, 0.0f, 0.0f, 1.0f, 1.0f);
+    PR_vSetCurrentViewport(0, 0, 512, 448);
+    DL_vWaitForEndOfDrawing();
+    n = (flags & CLEAR_SLOW) ? 30 : (flags & CLEAR_SWAP) ? 2 : 1;
+    for (i = 0; i < n; i++) {
+        DL_vClearCurrentBuffer();
+        DS_vClearCurrentBuffer();
+        PR_vClearCurrentBuffer();
+        if (flags & CLEAR_SWAP) {
+            DS_SetScissor(0.0f, 511.0f, 0.0f, 223.0f);
+        } else {
+            DS_SetScissor(0.0f, 511.0f, 0.0f, 447.0f);
+        }
+        DS_SetAlpha(ALPHA_ABCD(1, 2, 0, 2));
+        DS_SetPrimMode(PRMODE_ABE);
+        DS_SetTest(TEST_ALPHA_OFF(ATST_GEQUAL, 0x80, AFAIL_FB_ONLY) | TEST_Z(ZTST_ALWAYS));
+        DS_vAddChangingStates();
+        DS_FlushStates();
+        PR_vAddPrimsToDisplayList(6, v, NULL, NULL, 2);
+        Input_Update();
+        if (!(flags & CLEAR_SWAP)) {
+            Displ_WaitVBL();
+        }
+        DL_vDisplayAllDisplayLists();
+        DL_vWaitForEndOfDrawing();
+        if (flags & CLEAR_SWAP) {
+            Displ_SwapScreens();
+        }
+        if (flags & CLEAR_FADE_AUDIO) {
+            UAudio_SetMovieVolume(volume * (n - 1 - i) / (n - 1));
+            UAudio_Cycle();
+        }
+    }
+    if (flags & CLEAR_SLOW) {
+        VI_vClearCurrentFrameBuffer(flags & CLEAR_SWAP);
+    }
+    if (flags & CLEAR_FADE_AUDIO) {
+        UAudio_SetMovieVolume(volume);
+    }
+}
+#else
 void VI_vClearCurrentFrameBuffer(s32 swap, s32 slow)
 {
     Vec4 v[2];
@@ -343,6 +442,7 @@ void VI_vClearCurrentFrameBuffer(s32 swap, s32 slow)
         }
     }
 }
+#endif
 
 void VI_vInitModule(void)
 {
@@ -440,6 +540,9 @@ void VI_vPlayVideoSequence(VI_Video *video)
     video->playing = 1;
     video->frame = -1;
     video->ended = 0;
+#ifdef VERSION_RELEASE
+    video->noData = 0;
+#endif
     sceMpegReset(&video->mpeg);
     video->lastTime = TI_sReadCounter(0);
     VI_vInitialVideoSequenceFeed(video);
@@ -454,7 +557,11 @@ void VI_vManageVideo(void)
         video = VI_spCurrentVideoMgr_g->videos[i];
         if (video && video->playing && VI_boIsPictureDue(video)) {
             video->lastTime = TI_sReadCounter(0);
+#ifdef VERSION_RELEASE
+            if (video->noData || sceMpegIsEnd(&video->mpeg)) {
+#else
             if (sceMpegIsEnd(&video->mpeg)) {
+#endif
                 video->ended = 1;
                 VI_vStopVideoSequence(video);
             } else if (sceMpegGetPicture(&video->mpeg, video->image, 0x38000) >= 0) {
@@ -632,11 +739,37 @@ void VI_vPlayFullScreenVideoSequence(VI_Video *video, s32 (*callback)(VI_Video *
         DL_vWaitForEndOfDrawing();
     }
     VI_vStopVideoSequence(video);
+#ifdef VERSION_RELEASE
+    VI_vClearCurrentFrameBuffer(CLEAR_SLOW | CLEAR_FADE_AUDIO);
+#else
     VI_vClearCurrentFrameBuffer(0, 1);
+#endif
     VI_vRestoreDisplayStatesAfterFullScreenVideo();
     VI_vRestoreDisplayAfterFullScreenVideo();
 }
 
+#ifdef VERSION_RELEASE
+void VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, s32 (*callback)(VI_Video *video, void *arg),
+                                                     void *arg, u8 flags)
+{
+    s32 stream;
+    VI_Video *video;
+
+    VI_vClearCurrentFrameBuffer(flags | CLEAR_SWAP);
+    UAudio_SwitchAudio(0);
+    Stream_StartMovieAudio();
+    stream = Stream_OpenStreamFile(name, 0);
+    if (stream != -1) {
+        video = VI_spCreateVideoSequence();
+        VI_spBindVideoSequence(0, video);
+        VI_vPlayFullScreenVideoSequence(video, callback, arg);
+        VI_vFreeVideoSequence(video);
+        UAudio_SwitchAudio(0);
+        Stream_CloseStreamFile(stream);
+    }
+    UAudio_SwitchAudio(1);
+}
+#else
 void VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, s32 (*callback)(VI_Video *video, void *arg),
                                                      void *arg, s32 slow)
 {
@@ -668,6 +801,7 @@ void VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, s32 (*callback)
     }
     UAudio_SwitchAudio(1);
 }
+#endif
 
 GLOBAL(VI_VideoMgr *VI_spCurrentVideoMgr_g);
 GLOBAL(u8 VI_sVideoMgr_g[0x24]);

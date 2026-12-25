@@ -62,8 +62,15 @@ typedef struct {
     f32 stuntPuffY;
     f32 stopWatchX;
     f32 stopWatchY;
+#ifdef VERSION_RELEASE
+    f32 gearScale;
+#endif
 } HU_Config;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(HU_Config, 0x100);
+#else
 ASSERT_SIZE(HU_Config, 0xFC);
+#endif
 
 #define HU_ITEM_POWERUPS      0x0001
 #define HU_ITEM_CAR           0x0002
@@ -106,6 +113,12 @@ ASSERT_SIZE(HU_PowerUpInfo, 0x80);
 
 #define TICKS_PER_SECOND 1200
 
+#ifdef VERSION_RELEASE
+#define HU_STUNT_DIVISOR 1000000
+#else
+#define HU_STUNT_DIVISOR 100000
+#endif
+
 STATIC void HU_vLaunchStopWatchSequence(HU_Viewport *vp);
 
 static HU_HUDMgr *HU_gspCurrentHUDMgr_s;
@@ -116,6 +129,9 @@ extern u32            HU_uipItemConfigs_s[5];
 extern HU_Config      HU_fpHudConfigs_s[6];
 extern Vec4           HU_xpSpeedNumbersUVs_s[11][2];
 extern s8             HU_epGearMoves_s[8][8][4];
+#ifdef VERSION_RELEASE
+extern HU_MoveInit    HU_spRemovePickedUpMoverMoveInit_s[1];
+#endif
 extern HU_MoveInit    HU_spRemovePowerUpMoverMoveInit_s[1];
 extern HU_MoveInit    HU_spPowerUpImmediateUseMoverMoveInit_s[3];
 extern HU_MoveInit    HU_spPowerUpEndOfValidityMoverMoveInit_s[1];
@@ -152,6 +168,13 @@ s32   Hud_GetDeltaTime(CarActor *car, char *out);
 
 #define HU_CONFIG(vp) HU_fpHudConfigs_s[(vp)->viewConfig]
 #define HU_ITEMS(vp)  HU_uipItemConfigs_s[(vp)->itemConfig]
+
+#ifdef VERSION_RELEASE
+static inline f32 HU_GetGearScale(HU_Viewport *vp)
+{
+    return HU_CONFIG(vp).gearScale;
+}
+#endif
 
 static inline f32 HU_Clamp(f32 x, f32 min, f32 max)
 {
@@ -199,6 +222,15 @@ static inline s8 HU_GetPowerUpGroup(HU_PowerUpType type)
 
 #pragma fast_fptosi on
 
+#ifdef VERSION_RELEASE
+extern char *HU_cppTimeLabels_s[4];
+
+STATIC char *HU_cpGetTimeLabel(u8 label)
+{
+    return HU_cppTimeLabels_s[label];
+}
+#endif
+
 STATIC HU_ViewConfig HU_eGetViewportViewConfig(HU_Viewport *vp)
 {
     return vp->viewConfig;
@@ -229,8 +261,10 @@ STATIC void HU_vSetViewportItemsInfosFromGameData(HU_Viewport *vp, f32 dt)
     CarActor *car;
     Vehicle *vehicle;
     s32 gear;
+#ifndef VERSION_RELEASE
     s32 teamMate;
     s32 i;
+#endif
     s32 time;
     s32 lapTime;
     u8 flashLap;
@@ -239,6 +273,11 @@ STATIC void HU_vSetViewportItemsInfosFromGameData(HU_Viewport *vp, f32 dt)
     s32 config;
 
     car = (CarActor *)gCameraTarget[vp->player].actor;
+#ifdef VERSION_RELEASE
+    if (car != NULL && car->type != 1 && car->type != 7) {
+        return;
+    }
+#endif
     vehicle = car->car;
     gear = vehicle->control.engine.gear;
     if (gear < 0 || gSimuTick < 3 * TICKS_PER_SECOND || car->finishTime) {
@@ -250,6 +289,9 @@ STATIC void HU_vSetViewportItemsInfosFromGameData(HU_Viewport *vp, f32 dt)
                            (s32)vehicle->control.engine.smoothSpeed, gear, vehicle->draft);
     HU_vSetViewportOpponentInfo(vp->player, HU_IsBehind(Hud_GetDeltaTime(car, vp->opponentTime)));
 
+#ifdef VERSION_RELEASE
+    HU_vSetViewportCurrentPositions(vp->player, car->place + 1, 0);
+#else
     teamMate = -1;
     for (i = 0; i < gNumCarsInRace; i++) {
         if (gCarList[i] != car && car->team == gCarList[i]->team) {
@@ -258,6 +300,7 @@ STATIC void HU_vSetViewportItemsInfosFromGameData(HU_Viewport *vp, f32 dt)
         }
     }
     HU_vSetViewportCurrentPositions(vp->player, car->place + 1, teamMate + 1);
+#endif
     HU_vSetViewportNumberOfOpponents(vp->player, gNumCarsInRace);
 
     lapTime = time = gSimuTick;
@@ -309,13 +352,17 @@ STATIC void HU_vSetViewportItemsInfosFromGameData(HU_Viewport *vp, f32 dt)
 
 STATIC void HU_vBuild6DigitsString(char *out, s32 number, s32 unused)
 {
-    s32 divisor = 100000;
+    s32 divisor = HU_STUNT_DIVISOR;
     s32 leading = 1;
     s32 digit;
 
     do {
         digit = number / divisor;
+#ifdef VERSION_RELEASE
+        if (leading && digit == 0 && divisor != 1) {
+#else
         if (leading && digit == 0) {
+#endif
             out++;
         } else {
             *out++ = digit + '0';
@@ -350,6 +397,105 @@ STATIC void HU_vIdleStuntCounter(HU_Viewport *vp)
     vp->stunt.state = HU_STUNT_IDLE;
 }
 
+#ifdef VERSION_RELEASE
+#define STUNT_FLASH_POINTS 25000
+
+STATIC void HU_vManageStuntCounter(HU_Viewport *vp, f32 dt)
+{
+    char string[0x80];
+    HU_PuffInit puff;
+    HU_Color color;
+    HU_StuntCounter *stunt = &vp->stunt;
+
+    stunt->time += dt;
+    if (stunt->pending) {
+        if (stunt->pending < 100) {
+            stunt->shown += stunt->pending;
+            stunt->pending = 0;
+        } else {
+            stunt->shown += 100;
+            stunt->pending -= 100;
+        }
+    }
+    if (stunt->flash == 0.0f &&
+        stunt->shown / STUNT_FLASH_POINTS != (stunt->shown + stunt->pending) / STUNT_FLASH_POINTS) {
+        stunt->flash = 0.2f;
+    }
+    if (stunt->flash > 0.0f) {
+        stunt->flash -= dt;
+        if (stunt->flash < 0.0f) {
+            stunt->flash = 0.0f;
+        }
+        color.x = 0.95f;
+        color.y = 0.45f;
+        color.z = 0.95f;
+        color.w = 0.5f;
+    } else {
+        color.x = 0.95f;
+        color.y = 0.95f;
+        color.z = 0.95f;
+        color.w = 0.5f;
+    }
+    switch (stunt->state) {
+    case HU_STUNT_IDLE:
+        stunt->scale = 1.0f;
+        CopyQuad(&stunt->color, &color);
+        break;
+    case HU_STUNT_START:
+        stunt->scale = 1.0f;
+        CopyQuad(&stunt->color, &color);
+        stunt->time = 0.0f;
+        stunt->state = HU_STUNT_GROW;
+        break;
+    case HU_STUNT_COUNT:
+        stunt->time = HU_CLAMP(stunt->time, 0.0f, 0.4f);
+        CopyQuad(&stunt->color, &color);
+        stunt->scale = 1.0f;
+        if (stunt->time == 0.4f) {
+            stunt->time = 0.0f;
+            stunt->state = HU_STUNT_GROW;
+        }
+        break;
+    case HU_STUNT_GROW:
+        stunt->time = HU_CLAMP(stunt->time, 0.0f, 0.1f);
+        CopyQuad(&stunt->color, &color);
+        stunt->color.z = 1.0f - 10.0f * stunt->time;
+        stunt->scale = 1.0f + 5.0f * stunt->time;
+        if (stunt->time == 0.1f) {
+            stunt->time = 0.0f;
+            stunt->state = HU_STUNT_SHRINK;
+            HU_vBuildStuntCounterString(string, stunt->shown + stunt->pending);
+            HU_vBuildGraphicElementString(&puff.element, string, 1);
+            puff.x = HU_CONFIG(vp).stuntPuffX;
+            puff.y = HU_CONFIG(vp).stuntPuffY;
+            puff.color0.x = 1.0f;
+            puff.color0.y = 1.0f;
+            puff.color0.z = 0.0f;
+            puff.color0.w = 0.2f;
+            puff.color1.x = 0.0f;
+            puff.color1.y = 0.0f;
+            puff.color1.z = 1.0f;
+            puff.color1.w = 0.0f;
+            puff.scale0 = 1.5f;
+            puff.scale1 = 4.0f;
+            puff.duration = 1.0f;
+            puff.mustRender = &vp->showStunts;
+            HU_vAddPuff(&vp->utils.puffs, &puff);
+        }
+        break;
+    case HU_STUNT_SHRINK:
+        stunt->time = HU_CLAMP(stunt->time, 0.0f, 0.25f);
+        CopyQuad(&stunt->color, &color);
+        stunt->color.z = 4.0f * stunt->time;
+        stunt->scale = 1.5f - 2.0f * stunt->time;
+        if (stunt->time == 0.25f) {
+            stunt->time = 0.0f;
+            stunt->state = HU_STUNT_IDLE;
+        }
+        break;
+    }
+}
+#else
 STATIC void HU_vManageStuntCounter(HU_Viewport *vp, f32 dt)
 {
     char string[0x80];
@@ -438,6 +584,7 @@ STATIC void HU_vManageStuntCounter(HU_Viewport *vp, f32 dt)
         break;
     }
 }
+#endif
 
 STATIC void HU_vAddStuntCounterString(HU_Viewport *vp, const char *string)
 {
@@ -609,7 +756,11 @@ STATIC void HU_vManageGear(HU_Viewport *vp)
     vp->lastGear = vp->gear;
 }
 
+#ifdef VERSION_RELEASE
+STATIC void HU_vDisplayRPMNeedle(HU_Viewport *vp, f32 dx, f32 dy, f32 dt)
+#else
 STATIC void HU_vDisplayRPMNeedle(HU_Viewport *vp, f32 dx, f32 dy)
+#endif
 {
     Vec4 vertices[6];
     Vec4 colors[6];
@@ -629,9 +780,27 @@ STATIC void HU_vDisplayRPMNeedle(HU_Viewport *vp, f32 dx, f32 dy)
     f32 meterX;
     f32 meterY;
 
+#ifdef VERSION_RELEASE
+    vertex = vertices;
+    color = colors;
+    if (vp->shownRpm < vp->rpm) {
+        vp->shownRpm = (s32)((f32)vp->shownRpm + 6000.0f * dt);
+        if (vp->shownRpm > vp->rpm) {
+            vp->shownRpm = vp->rpm;
+        }
+    }
+    if (vp->shownRpm > vp->rpm) {
+        vp->shownRpm = (s32)((f32)vp->shownRpm - 6000.0f * dt);
+        if (vp->shownRpm < vp->rpm) {
+            vp->shownRpm = vp->rpm;
+        }
+    }
+    rpm = vp->shownRpm;
+#else
     rpm = vp->rpm;
     vertex = vertices;
     color = colors;
+#endif
     rpm = HU_CLAMP(rpm, 0, 9000);
     scale = HU_CONFIG(vp).meter.scale;
     w = vp->meter.halfW * scale;
@@ -675,10 +844,18 @@ STATIC void HU_vDisplayRPMNeedle(HU_Viewport *vp, f32 dx, f32 dy)
     PR_vAddPrimsToDisplayList(PRIM_TRIANGLE_STRIP, vertices, colors, NULL, 6);
 }
 
+#ifdef VERSION_RELEASE
+STATIC void HU_vDisplayCarInfos(HU_Viewport *vp, f32 dt)
+#else
 STATIC void HU_vDisplayCarInfos(HU_Viewport *vp)
+#endif
 {
     if (HU_ITEMS(vp) & HU_ITEM_CAR) {
+#ifdef VERSION_RELEASE
+        HU_vDisplayRPMNeedle(vp, 0.0f, 0.0f, dt);
+#else
         HU_vDisplayRPMNeedle(vp, 0.0f, 0.0f);
+#endif
         HU_vDisplayDrafting(vp, 0.0f, 0.0f);
         HU_vDisplayCarMeter(vp, 0.0f, 0.0f);
         HU_vDisplaySpeed(vp, 0.0f, 0.0f);
@@ -820,6 +997,9 @@ STATIC void HU_vDisplayTrackTimes(HU_Viewport *vp, f32 dt)
     f32 x;
     f32 y;
     f32 scale;
+#ifdef VERSION_RELEASE
+    char *label;
+#endif
 
     if (HU_eGetViewportViewConfig(vp) >= HU_VIEW_STUNTS) {
         if (!(HU_ITEMS(vp) & HU_ITEM_CLOCK_TIMES)) {
@@ -833,19 +1013,34 @@ STATIC void HU_vDisplayTrackTimes(HU_Viewport *vp, f32 dt)
         scale = HU_CONFIG(vp).timeLabel.scale;
         y = HU_CONFIG(vp).timeLabel.y;
         x = HU_CONFIG(vp).timeLabel.x;
+#ifdef VERSION_RELEASE
+        label = HU_cpGetTimeLabel(2);
+        HU_vAddString(x, y, scale, label, HU_STRING_TIME, HU_COLOR_WHITE);
+#else
         HU_vAddString(x, y, scale, "Left:", HU_STRING_TIME, HU_COLOR_WHITE);
+#endif
     } else if (HU_boMustDisplayBestTrackTime(vp)) {
         HU_vBuildTimeString(time, vp->trackTimes[1]);
         scale = HU_CONFIG(vp).timeLabel.scale;
         y = HU_CONFIG(vp).timeLabel.y;
         x = HU_CONFIG(vp).timeLabel.x;
+#ifdef VERSION_RELEASE
+        label = HU_cpGetTimeLabel(1);
+        HU_vAddString(x, y, scale, label, HU_STRING_TIME, HU_COLOR_WHITE);
+#else
         HU_vAddString(x, y, scale, "Best:", HU_STRING_TIME, HU_COLOR_WHITE);
+#endif
     } else {
         HU_vBuildTimeString(time, vp->trackTimes[0]);
         scale = HU_CONFIG(vp).timeLabel.scale;
         y = HU_CONFIG(vp).timeLabel.y;
         x = HU_CONFIG(vp).timeLabel.x;
+#ifdef VERSION_RELEASE
+        label = HU_cpGetTimeLabel(0);
+        HU_vAddString(x, y, scale, label, HU_STRING_TIME, HU_COLOR_WHITE);
+#else
         HU_vAddString(x, y, scale, "Total:", HU_STRING_TIME, HU_COLOR_WHITE);
+#endif
     }
     if (vp->trackTimeFlags[1]) {
         color = HU_COLOR_RED;
@@ -877,7 +1072,12 @@ STATIC void HU_vDisplayTrackTimes(HU_Viewport *vp, f32 dt)
         scale = HU_CONFIG(vp).lapTimeLabel.scale;
         y = HU_CONFIG(vp).lapTimeLabel.y;
         x = HU_CONFIG(vp).lapTimeLabel.x;
+#ifdef VERSION_RELEASE
+        label = HU_cpGetTimeLabel(3);
+        HU_vAddString(x, y, scale, label, HU_STRING_TIME, HU_COLOR_WHITE);
+#else
         HU_vAddString(x, y, scale, "Lap:", HU_STRING_TIME, HU_COLOR_WHITE);
+#endif
         if (vp->trackTimeFlags[0]) {
             lapColor = HU_COLOR_GREEN;
             vp->lapFlash += dt;
@@ -960,6 +1160,10 @@ STATIC void HU_vInitStuntInfos(HU_Viewport *vp)
 {
     HU_vIdleStuntCounter(vp);
     vp->stunt.shown = 0;
+#ifdef VERSION_RELEASE
+    vp->stunt.pending = 0;
+    vp->stunt.flash = 0.0f;
+#endif
 }
 
 STATIC void HU_vInitCarInfos(HU_Viewport *vp)
@@ -993,11 +1197,19 @@ STATIC void HU_vInitCarInfos(HU_Viewport *vp)
         move->y0 = y + move->y0 * scale;
         move->x1 = x + move->x1 * scale;
         move->y1 = y + move->y1 * scale;
+#ifdef VERSION_RELEASE
+        move->scale0 = move->scale0 * scale * HU_GetGearScale(vp);
+        move->scale1 = move->scale1 * scale * HU_GetGearScale(vp);
+#else
         move->scale0 *= scale;
         move->scale1 *= scale;
+#endif
         move++;
     }
     vp->lastGear = 0;
+#ifdef VERSION_RELEASE
+    vp->shownRpm = 0;
+#endif
     HU_vAddGearMoveToMover(vp, 0);
 }
 
@@ -1036,6 +1248,13 @@ STATIC void HU_vInitViewport(HU_Viewport *vp, s32 player)
     HU_vInitCarInfos(vp);
     HU_vInitStuntInfos(vp);
 }
+
+#ifdef VERSION_RELEASE
+STATIC void HU_vShutViewport(HU_Viewport *vp)
+{
+    HU_vShutViewportUtilities(&vp->utils);
+}
+#endif
 
 STATIC void HU_vInitPowerUpMoveInfos(HU_MoverInit *mover, s32 *info)
 {
@@ -1098,6 +1317,19 @@ STATIC s32 HU_iStorePickedUp(HU_Viewport *vp, HU_Mover *mover, HU_PowerUpType ty
     return i;
 }
 
+#ifdef VERSION_RELEASE
+STATIC void HU_vLaunchRemovePickedUpSequence(HU_Viewport *vp, HU_Mover *mover, f32 x0, f32 y0, f32 x1, f32 y1)
+{
+    HU_spRemovePickedUpMoverMoveInit_s[0].x0 = x0;
+    HU_spRemovePickedUpMoverMoveInit_s[0].y0 = y0;
+    HU_spRemovePickedUpMoverMoveInit_s[0].x1 = x1;
+    HU_spRemovePickedUpMoverMoveInit_s[0].y1 = y1;
+    HU_vAddAllMoverMovesInMoveArray(mover, HU_spRemovePickedUpMoverMoveInit_s, 1);
+}
+#else
+#define HU_vLaunchRemovePickedUpSequence HU_vLaunchRemoveSequence
+#endif
+
 STATIC void HU_vLaunchRemoveSequence(HU_Viewport *vp, HU_Mover *mover, f32 x0, f32 y0, f32 x1, f32 y1)
 {
     HU_spRemovePowerUpMoverMoveInit_s[0].x0 = x0;
@@ -1124,10 +1356,11 @@ STATIC void HU_vRemovePickedUpPowerUpAndLaunchSequence(HU_Viewport *vp, s32 slot
         col = (i + 1) % (s32)config->pickedUp.perRow;
         toRow = i / (s32)config->pickedUp.perRow;
         toCol = i % (s32)config->pickedUp.perRow;
-        HU_vLaunchRemoveSequence(vp, vp->pickedUp[i + 1].mover, HU_SLOT_X(config->pickedUp, scale, col, row),
-                                 HU_SLOT_Y(config->pickedUp, scale, col, row),
-                                 HU_SLOT_X(config->pickedUp, scale, toCol, toRow),
-                                 HU_SLOT_Y(config->pickedUp, scale, toCol, toRow));
+        HU_vLaunchRemovePickedUpSequence(vp, vp->pickedUp[i + 1].mover,
+                                         HU_SLOT_X(config->pickedUp, scale, col, row),
+                                         HU_SLOT_Y(config->pickedUp, scale, col, row),
+                                         HU_SLOT_X(config->pickedUp, scale, toCol, toRow),
+                                         HU_SLOT_Y(config->pickedUp, scale, toCol, toRow));
         vp->pickedUp[i] = vp->pickedUp[i + 1];
     }
     vp->numPickedUp--;
@@ -1473,6 +1706,17 @@ void HU_vInitModule(void)
 {
 }
 
+#ifdef VERSION_RELEASE
+void HU_vCloseModule(void)
+{
+    s32 player;
+
+    for (player = 0; player < 2; player++) {
+        HU_vShutViewport(&HU_gspCurrentHUDMgr_s->viewports[player]);
+    }
+}
+#endif
+
 void HU_vManageViewport(s32 viewport, s32 ticks)
 {
     HU_Viewport *vp = &HU_gspCurrentHUDMgr_s->viewports[viewport];
@@ -1483,7 +1727,11 @@ void HU_vManageViewport(s32 viewport, s32 ticks)
     HU_vManageStuntCounter(vp, dt);
     HU_vManageGear(vp);
     HU_vDisplayTrackMap(vp);
+#ifdef VERSION_RELEASE
+    HU_vDisplayCarInfos(vp, dt);
+#else
     HU_vDisplayCarInfos(vp);
+#endif
     HU_vManageViewportUtilities(&vp->utils, gGamePauser >= 0 ? 0.0f : dt);
     HU_vManagePickedUpPowerUps(vp, dt);
     HU_vManageInUsePowerUps(vp, dt);

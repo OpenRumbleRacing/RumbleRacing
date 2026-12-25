@@ -108,6 +108,11 @@ typedef struct {
 ASSERT_SIZE(HU_Puff, 0xC0);
 
 #define HU_POOL_SIZE 40
+#ifdef VERSION_RELEASE
+#define HU_PUFF_POOL_SIZE 50
+#else
+#define HU_PUFF_POOL_SIZE HU_POOL_SIZE
+#endif
 
 #pragma enumsalwaysint off
 typedef enum { HU_MOVE_OVER_REMOVE, HU_MOVE_OVER, HU_MOVE_RUNNING } BYTE_ENUM HU_MoveState;
@@ -219,6 +224,16 @@ static inline void HU_AddStringWithShadow(const char *string, u8 color, f32 x, f
                       HU_xpFontColors_s[color].w);
     FO_vAddStringToDisplayList(x, y, string);
 }
+
+#ifdef VERSION_RELEASE
+static inline s32 HU_IsBlinkOn(f32 time)
+{
+    if (HU_Fraction(2.0f * time) < 0.5f) {
+        return 1;
+    }
+    return 0;
+}
+#endif
 
 STATIC s32 HU_iGetNumberOfMovesInMoverMoves(HU_MoverMoves *moves)
 {
@@ -614,10 +629,20 @@ STATIC u8 HU_boManageTimer(HU_Timer *timer, HU_NodeMgr *puffs, f32 dt)
                 HU_vAddTimerDotPuff(timer, puffs, numDots);
             }
             timer->numDots = numDots;
+#ifdef VERSION_RELEASE
+            if (timer->mustRender && *timer->mustRender) {
+                if (timer->period - t < 3.0f) {
+                    result = HU_IsBlinkOn(t);
+                }
+                HU_vRenderTimerDots(timer, numDots);
+                HU_vRenderWrapCounter(timer);
+            }
+#else
             if (timer->mustRender && *timer->mustRender && result) {
                 HU_vRenderTimerDots(timer, numDots);
                 HU_vRenderWrapCounter(timer);
             }
+#endif
             break;
         }
         break;
@@ -719,20 +744,28 @@ STATIC void HU_vInitPuffMgr(HU_NodeMgr *mgr)
     HU_Puff *puff;
     s32 i;
 
-    mgr->size = HU_POOL_SIZE;
-    mgr->pool = Circular_MemAllocFunc(HU_POOL_SIZE * sizeof(HU_Puff), 2, 16);
+    mgr->size = HU_PUFF_POOL_SIZE;
+    mgr->pool = Circular_MemAllocFunc(HU_PUFF_POOL_SIZE * sizeof(HU_Puff), 2, 16);
     mgr->active = NULL;
     mgr->free = NULL;
     puff = (HU_Puff *)mgr->pool;
-    for (i = 0; i < HU_POOL_SIZE; i++) {
+    for (i = 0; i < HU_PUFF_POOL_SIZE; i++) {
         puff->node.next = &puff->node;
         puff->node.prev = &puff->node;
         HU_LIST_ADD(mgr->free, &puff->node);
         puff++;
     }
-    mgr->numFree = HU_POOL_SIZE;
+    mgr->numFree = HU_PUFF_POOL_SIZE;
     mgr->numActive = 0;
 }
+
+#ifdef VERSION_RELEASE
+STATIC void HU_vShutPuffMgr(HU_NodeMgr *mgr)
+{
+    Circular_MemFreeFunc(mgr->pool);
+    mgr->pool = NULL;
+}
+#endif
 
 STATIC void HU_vSetPuffMgrScalingAndOffset(HU_NodeMgr *mgr, f32 x, f32 y, f32 scale)
 {
@@ -833,7 +866,11 @@ STATIC HU_MoveState HU_eManageMoverMove(HU_NodeMgr *mgr, HU_Mover *mover, HU_Mov
     *outX = x;
     *outY = y;
     if (init->mustRender) {
+#ifdef VERSION_RELEASE
+        if (*init->mustRender && (render || !(move->init.flags & HU_MOVE_BLINK))) {
+#else
         if (*init->mustRender && render) {
+#endif
             if (init->flags & 1) {
                 shadow.x = 0.0f;
                 shadow.y = 0.0f;
@@ -929,6 +966,14 @@ STATIC void HU_vInitMoverMgr(HU_NodeMgr *mgr)
     }
 }
 
+#ifdef VERSION_RELEASE
+STATIC void HU_vShutMoverMgr(HU_NodeMgr *mgr)
+{
+    Circular_MemFreeFunc(mgr->pool);
+    mgr->pool = NULL;
+}
+#endif
+
 STATIC void HU_vSetMoverMgrScalingAndOffset(HU_NodeMgr *mgr, f32 x, f32 y, f32 scale)
 {
     mgr->offsetX = x;
@@ -948,6 +993,14 @@ void HU_vInitViewportUtilities(HU_Utilities *utils)
     HU_vInitPuffMgr(&utils->puffs);
     HU_vInitMoverMgr(&utils->movers);
 }
+
+#ifdef VERSION_RELEASE
+void HU_vShutViewportUtilities(HU_Utilities *utils)
+{
+    HU_vShutPuffMgr(&utils->puffs);
+    HU_vShutMoverMgr(&utils->movers);
+}
+#endif
 
 void HU_vSetViewportUtilitiesScalingAndOffset(HU_Utilities *utils, f32 x, f32 y, f32 scale)
 {
@@ -995,6 +1048,11 @@ void HU_vAddPuff(HU_NodeMgr *mgr, HU_PuffInit *init)
     f32 speed;
 
     node = mgr->free;
+#ifdef VERSION_RELEASE
+    if (node == NULL) {
+        return;
+    }
+#endif
     HU_LIST_REMOVE(mgr->free, node);
     mgr->numFree--;
     HU_LIST_ADD(mgr->active, node);
@@ -1093,8 +1151,19 @@ void HU_vAddString(f32 x, f32 y, f32 scale, const char *string, HU_StringMode mo
         FO_vSetCurrentScaleFactor(scale, scale);
         HU_AddStringWithShadow(string, color, x, y, scale);
         break;
+#ifdef VERSION_RELEASE
+    case HU_STRING_STUNTS:
+        FO_vSetCurrentFont(0);
+        FO_vSetCurrentTextMode(FO_TEXT_MIDDLE | FO_TEXT_RIGHT);
+        FO_sgspCurrentFontMgr->current.advanceMode = FO_ADVANCE_GLYPH;
+        FO_vSetCurrentScaleFactor(scale, scale);
+        HU_AddStringWithShadow(string, color, x, y, scale);
+        break;
+    case HU_STRING_OPPONENT_TIME:
+#else
     case HU_STRING_OPPONENT_TIME:
     case HU_STRING_STUNTS:
+#endif
         FO_vSetCurrentFont(0);
         FO_vSetCurrentTextMode(FO_TEXT_MIDDLE | FO_TEXT_CENTER);
         FO_sgspCurrentFontMgr->current.advanceMode = FO_ADVANCE_GLYPH;

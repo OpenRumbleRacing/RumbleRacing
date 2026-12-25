@@ -56,6 +56,9 @@ typedef struct Shockwave {
     f32       dustPeriod;
     f32       dustSpread;
     u16       number;
+#ifdef VERSION_RELEASE
+    u8        team;
+#endif
     s32       unk_1FC;
     f32       force;
     u8        unk_204[0xC];
@@ -75,22 +78,25 @@ Shockwave *Shockwave_Create(ShockwaveInit *init)
     f32 ground;
     s32 i;
 
-    wave = Circular_MemAllocFunc(sizeof(Shockwave), 2, 16);
+    wave = Circular_MemAllocFunc(sizeof(Shockwave), 2, OBJECT_ALIGN);
     if (!wave) {
         return NULL;
     }
-    wave->vertices = Circular_MemAllocFunc(SHOCKWAVE_VERTICES * sizeof(Vec4), 2, 16);
+    wave->vertices = Circular_MemAllocFunc(SHOCKWAVE_VERTICES * sizeof(Vec4), 2, OBJECT_ALIGN);
     if (!wave->vertices) {
         Circular_MemFreeFunc(wave);
         return NULL;
     }
-    wave->colors = Circular_MemAllocFunc(SHOCKWAVE_VERTICES * sizeof(VP_Color), 2, 16);
+    wave->colors = Circular_MemAllocFunc(SHOCKWAVE_VERTICES * sizeof(VP_Color), 2, OBJECT_ALIGN);
     if (!wave->colors) {
         Circular_MemFreeFunc(wave->vertices);
         Circular_MemFreeFunc(wave);
         return NULL;
     }
     wave->flags = init->flags;
+#ifdef VERSION_RELEASE
+    wave->team = init->team;
+#endif
     wave->number = init->number;
     if (init->vehicle) {
         CopyQuad(&wave->velocity, &((PhysicalObject *)init->vehicle)->body->velocity);
@@ -245,7 +251,12 @@ STATIC void Shockwave_Simulate(Shockwave *wave, f32 dt)
         actor = Kernel_ReturnActorList();
         halfWidth = wave->width / 2.0f;
         for (; actor; actor = actor->next) {
+#ifdef VERSION_RELEASE
+            if (actor->number == wave->number || actor->team == wave->team ||
+                (actor->type == ACTOR_SIMPLE_GROUND && ((GroundActor *)actor)->groundFlags & GROUND_NO_SHOCKWAVE)) {
+#else
             if (actor->number == wave->number || (actor->type == ACTOR_SIMPLE_GROUND && ((GroundActor *)actor)->groundFlags & GROUND_NO_SHOCKWAVE)) {
+#endif
                 continue;
             }
             object = (PhysicalObject *)actor->vehicle;

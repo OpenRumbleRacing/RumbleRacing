@@ -373,6 +373,7 @@ STATIC u8 SH_boBuildShadowMesh(Camera *camera, Vec4 *position, f32 radius, f32 h
                     if (y <= 1.0f + position->y && !(y < height - 1.3f)) {
                         if (Shadow_AddPolygon(out, polygon, vertices)) {
                             mgr->numPolygons++;
+#ifndef VERSION_RELEASE
                             if (out->texCoords[0].extra) {
                                 gPrimitiveCounters[3] += 2;
                                 gSequenceCounters[3] += 2;
@@ -380,6 +381,7 @@ STATIC u8 SH_boBuildShadowMesh(Camera *camera, Vec4 *position, f32 radius, f32 h
                                 gPrimitiveCounters[3]++;
                                 gSequenceCounters[3]++;
                             }
+#endif
                             out++;
                             if (mgr->numPolygons == mgr->maxPolygons) {
                                 goto full;
@@ -474,7 +476,9 @@ STATIC void SH_vDrawShadowIntoShadowBuffer(OL_Element *element, Camera *camera, 
         if (son->header->dataWords) {
             DL_vAddDataToDisplayList(son->data, son->header->dataWords >> 2);
         }
+#ifndef VERSION_RELEASE
         OL_vUpdateCounters(son);
+#endif
     }
     {
         f32 ratio = 1.0f;

@@ -242,7 +242,11 @@ STATIC void Object3D_InitFragmentVIFHeaders(Object3D_Fragments *fragments)
         frag->tex0Reg[0] = texture->numLevels - 1 ? GS_TEX0_1 : GS_TEX0_1 + 1;
         frag->miptbp1 = TX_MIPTBP1(texture);
         frag->miptbp1Reg[0] = GS_MIPTBP1_1;
+#ifdef VERSION_RELEASE
+        frag->prmode = (u64)alpha << 6 | PRMODE_TME | (s64)(texture->numLevels - 1 ? 0 : 1) << 9;
+#else
         frag->prmode = PRMODE_ABE | PRMODE_TME | (s64)(texture->numLevels - 1 ? 0 : 1) << 9;
+#endif
         frag->prmodeReg[0] = GS_PRMODE;
         frag->clamp = TX_CLAMP(texture);
         frag->clampReg[0] = texture->numLevels - 1 ? GS_CLAMP_1 : GS_CLAMP_1 + 1;

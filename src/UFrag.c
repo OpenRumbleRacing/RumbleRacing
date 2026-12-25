@@ -101,7 +101,7 @@ FragSystem *Frag_Create(FragInit *init)
 
     numVertices = init->object->model->fragments->count * FRAG_VERTICES;
     size = FRAG_BUFFER_SIZE(numVertices);
-    system = Circular_MemAllocFunc(size * 2 + sizeof(FragSystem) + numVertices * sizeof(FragMotion), 2, 16);
+    system = Circular_MemAllocFunc(size * 2 + sizeof(FragSystem) + numVertices * sizeof(FragMotion), 2, OBJECT_ALIGN);
     if (!system) {
         return NULL;
     }

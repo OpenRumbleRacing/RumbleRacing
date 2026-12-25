@@ -148,9 +148,15 @@ Vehicle *CarInit_CreateVehiclePhysicsFrontEnd(s32 player, Vec4 *position, s32 nu
     Vehicle *vehicle;
     Vec4 direction;
 
+#ifdef VERSION_RELEASE
+    car = Circular_MemAllocFunc(sizeof(CarActor), 2, 64);
+#else
     car = Circular_MemAllocFunc(sizeof(CarActor), 2, 16);
+#endif
     car->driver = Circular_MemAllocFunc(sizeof(CarDriver), 2, 16);
+#ifndef VERSION_RELEASE
     car->driver->powerUpHintTime = -1;
+#endif
     car->driver->wrongWayTime = -1;
     car->driver->unk_28 = 0;
     car->driver->hudDetail = 0;
@@ -189,6 +195,9 @@ Vehicle *CarInit_CreateVehiclePhysics(CarActor *car, Object3D *models, Vec4 *dir
     s32 level;
     s32 carType;
     s32 exhausts;
+#ifdef VERSION_RELEASE
+    s32 flags;
+#endif
     VehicleAssembly *extra = NULL;
     s32 i;
 
@@ -201,7 +210,16 @@ Vehicle *CarInit_CreateVehiclePhysics(CarActor *car, Object3D *models, Vec4 *dir
         models = models->next;
     }
     CopyQuad(&init.position, &car->position);
+#ifdef VERSION_RELEASE
+    if (car->type == 1) {
+        flags = 0x80;
+    } else {
+        flags = 0x100;
+    }
+    Object_Init(ACTOR_OBJECT(car), parts[CAR_PART_BODY], flags);
+#else
     Object_Init(ACTOR_OBJECT(car), parts[CAR_PART_BODY], 0);
+#endif
     choice = &gCarSetup.cars[car->number - FIRST_CAR];
     level = choice->level;
     carType = choice->carType;

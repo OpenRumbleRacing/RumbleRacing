@@ -85,7 +85,11 @@ void FO_vInitModule(void)
     packet->fScaleY = 1.0f;
     packet->fbRatioX = 1.0f;
     packet->fbRatioY = 0.5f;
+#ifdef VERSION_RELEASE
+    packet->font = 0;
+#else
     packet->font = 10;
+#endif
     packet->colorIndex = FO_COLOR_DEFAULT;
     packet->zoneEnabled = 0;
     packet->textMode = 0;
@@ -105,7 +109,9 @@ void FO_vInitModule(void)
     for (i = 0; i < NUM_FONTS; i++) {
         FO_sgspCurrentFontMgr->spFonts[i] = NULL;
     }
+#ifndef VERSION_RELEASE
     FO_vLoadDefaultFont(10);
+#endif
 }
 
 void FO_vCloseModule(void)
@@ -135,9 +141,11 @@ void FO_vFreeFontID(s32 font)
 
 void FO_vSetCurrentFont(s32 font)
 {
+#ifndef VERSION_RELEASE
     if (font == -1) {
         font = 10;
     }
+#endif
     FO_sgspCurrentFontMgr->current.font = font;
 }
 

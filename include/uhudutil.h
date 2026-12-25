@@ -82,6 +82,7 @@ ASSERT_SIZE(HU_MoveInit, 0xB0);
 #define HU_MOVE_REMOVE     1
 #define HU_MOVE_START_PUFF 2
 #define HU_MOVE_END_PUFF   4
+#define HU_MOVE_BLINK      8
 
 typedef struct {
     HU_GraphicElement element;
@@ -139,6 +140,9 @@ typedef enum {
 #pragma enumsalwaysint reset
 
 void      HU_vInitViewportUtilities(HU_Utilities *utils);
+#ifdef VERSION_RELEASE
+void      HU_vShutViewportUtilities(HU_Utilities *utils);
+#endif
 void      HU_vSetViewportUtilitiesScalingAndOffset(HU_Utilities *utils, f32 x, f32 y, f32 scale);
 void      HU_vManageViewportUtilities(HU_Utilities *utils, f32 dt);
 void      HU_vBuildGraphicElementString(HU_GraphicElement *element, const char *string, s32 font);

@@ -34,7 +34,7 @@ help:
 	@echo '  make threshold                re-derive the -sdatathreshold value'
 	@echo '  make clean                    remove build/ and asm/'
 	@echo
-	@echo 'VERSION=release selects the release for every target but vu, equiv and threshold (now: $(VERSION))'
+	@echo 'VERSION=release selects the release for every target but equiv and threshold (now: $(VERSION))'
 	@echo 'Compiler flags: $(CFLAGS)'
 
 check-orig:
@@ -70,7 +70,7 @@ match: check-orig check-tools
 quick: check-orig check-tools
 	@$(PYTHON) tools/quick.py $(FUNC)
 
-vu: proto-only check-orig
+vu: check-orig
 	@$(PYTHON) tools/vu.py
 
 permute: check-orig check-tools
