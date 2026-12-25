@@ -69,7 +69,7 @@ For a list of all the bugs, see [docs/BUGS.md](docs/BUGS.md). To see the comment
 | `include/` | The header files. |
 | `config/` | The symbol list of the release. |
 | `tools/` | The scripts that compare, disassemble and examine the code. |
-| `docs/` | Notes about the micro code, the passwords, the differences between the versions, and the bugs. |
+| `docs/` | Notes about the micro code, the passwords, the differences between the versions, the bugs, and the debug tools. |
 | `orig/` | The original files. You supply them. |
 | `asm/`, `build/` | Files that the tools make. |
 
