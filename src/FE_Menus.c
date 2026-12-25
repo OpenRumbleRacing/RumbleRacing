@@ -172,7 +172,7 @@ extern s32 gSimuTick;
 extern s16 gFECurrentLocale;
 s32   FE_SetupCupImage(s32 cup, s32 slot);
 void  FE_RenderTrackImage(s32 slot, s32 x, s32 y, s32 a, s32 b);
-void  FE_RenderInterfaceModel(s32 a, s32 model, f32 x, f32 y, f32 scale, f32 yaw, f32 pitch, f32 roll);
+void  FE_RenderInterfaceModel(s32 a, f32 x, f32 y, f32 scale, f32 yaw, f32 pitch, f32 roll, s32 model);
 void  FE_ConfigController(s32 player, s32 a, s32 b);
 void  Input_SetVibrationStatus(s32 port, s32 on);
 void  Input_VibrateBuzz(s32 port, s32 on);
@@ -2214,8 +2214,8 @@ prev:
                 f32 pitch = 0.0f;
                 f32 roll = 0.0f;
 
-                FE_RenderInterfaceModel(0, 3 - gFEData.champs1[gFEData.hallCup][0].award, posX, posY, 1.14f, yaw,
-                                        pitch, roll);
+                FE_RenderInterfaceModel(0, posX, posY, 1.14f, yaw, pitch, roll,
+                                        3 - gFEData.champs1[gFEData.hallCup][0].award);
             }
         } else {
             FE_DrawString(200, 200, 200, FE_FindTextRes(2604), 348, 315, 1);
@@ -2229,7 +2229,8 @@ prev:
                 f32 x = 348.0f;
                 f32 y = 380.0f;
 
-                FE_RenderInterfaceModel(0, 3 - gFEData.champs1[gFEData.hallCup][0].award, x, y, 1.14f, 0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f);
+                FE_RenderInterfaceModel(0, x, y, 1.14f, 0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f,
+                                        3 - gFEData.champs1[gFEData.hallCup][0].award);
             }
         } else {
             FE_DrawString(200, 200, 200, FE_FindTextRes(2604), 348, 315, 1);
@@ -2238,14 +2239,15 @@ prev:
         if (gFEData.champs2[gFEData.hallCup][0].time) {
 #endif
 #ifdef VERSION_RELEASE
-            FE_RenderInterfaceModel(0, 3 - gFEData.champs2[gFEData.hallCup][0].award, 348.0f, i + 380, 1.14f,
-                                    0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f);
+            FE_RenderInterfaceModel(0, 348.0f, i + 380, 1.14f, 0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f,
+                                    3 - gFEData.champs2[gFEData.hallCup][0].award);
 #else
             {
                 f32 yaw = 0.017453292f * (f32)(fe->angle % 360);
                 f32 pitch = 0.0f;
 
-                FE_RenderInterfaceModel(0, 3 - gFEData.champs2[gFEData.hallCup][0].award, 348.0f, 380.0f, 1.14f, yaw, pitch, 0.0f);
+                FE_RenderInterfaceModel(0, 348.0f, 380.0f, 1.14f, yaw, pitch, 0.0f,
+                                        3 - gFEData.champs2[gFEData.hallCup][0].award);
             }
 #endif
         } else {
@@ -3220,10 +3222,11 @@ prev:
                         f32 roll = 0.0f;
                         f32 posX = 0.0f;
 
-                        FE_RenderInterfaceModel(0, 4, posX, posY, 1.0f, 0.0f, 0.0f, roll);
+                        FE_RenderInterfaceModel(0, posX, posY, 1.0f, 0.0f, 0.0f, roll, 4);
                     }
 #else
-                    FE_RenderInterfaceModel(0, 4, 0.0f, -((FE_SLIDE_END - fe->lockTime[0]) / 5000.0f), 1.0f, 0.0f, 0.0f, 0.0f);
+                    FE_RenderInterfaceModel(0, 0.0f, -((FE_SLIDE_END - fe->lockTime[0]) / 5000.0f), 1.0f, 0.0f,
+                                            0.0f, 0.0f, 4);
 #endif
                 }
                 FE_RenderTrack(0, 1, 0);
@@ -3252,8 +3255,8 @@ prev:
                     {
                         f32 posY = 340.0f;
 
-                        FE_RenderInterfaceModel(0, 0, 385.0f, posY, 3.4f, 0.017453292f * (fe->angle % 360), 0.0f,
-                                                0.0f);
+                        FE_RenderInterfaceModel(0, 385.0f, posY, 3.4f, 0.017453292f * (fe->angle % 360), 0.0f,
+                                                0.0f, 0);
                     }
 #else
                     {
@@ -3262,7 +3265,7 @@ prev:
                         f32 posY = 340.0f;
                         f32 scale = 3.4f;
 
-                        FE_RenderInterfaceModel(0, 0, posX, posY, scale, yaw, 0.0f, 0.0f);
+                        FE_RenderInterfaceModel(0, posX, posY, scale, yaw, 0.0f, 0.0f, 0);
                     }
 #endif
                 }
@@ -3392,7 +3395,7 @@ prev:
                         f32 posY = -((FE_SLIDE_END - fe->lockTime[i]) / 5000.0f);
                         f32 pitch = 0.0f;
 
-                        FE_RenderInterfaceModel(i, 4, posX, posY, 1.0f, 0.0f, pitch, 0.0f);
+                        FE_RenderInterfaceModel(i, posX, posY, 1.0f, 0.0f, pitch, 0.0f, 4);
                     }
                 }
                 FE_RenderTrack(i, 2, 0);
@@ -3406,15 +3409,16 @@ prev:
                         f32 scale = 2.9f;
                         f32 posY = top + 157;
 
-                        FE_RenderInterfaceModel(i, 0, posX, posY, scale, 0.017453292f * (fe->angle % 360), 0.0f,
-                                                0.0f);
+                        FE_RenderInterfaceModel(i, posX, posY, scale, 0.017453292f * (fe->angle % 360), 0.0f, 0.0f,
+                                                0);
                     }
 #else
                     {
                         f32 posY = top + 157;
                         f32 scale = 2.9f;
 
-                        FE_RenderInterfaceModel(i, 0, 425.0f, posY, scale, 0.017453292f * (fe->angle % 360), 0.0f, 0.0f);
+                        FE_RenderInterfaceModel(i, 425.0f, posY, scale, 0.017453292f * (fe->angle % 360), 0.0f,
+                                                0.0f, 0);
                     }
 #endif
                 }
@@ -3962,19 +3966,7 @@ prev:
             }
             PR_vSetCurrentViewportFromCamera(fe->camera[0]);
             FE_DecorateString(1, FE_FindTextRes(4011), 88, 350);
-#ifdef VERSION_RELEASE
-            {
-                f32 posX = 88.0f;
-                f32 posY = 344.0f;
-                f32 scale = 3.3124f;
-                f32 yaw = 0.017453292f * (fe->angle % 360);
-                f32 pitch = 0.0f;
-
-                FE_RenderInterfaceModel(0, 0, posX, posY, scale, yaw, pitch, 0.0f);
-            }
-#else
-            FE_RenderInterfaceModel(0, 0, 88.0f, 344.0f, 3.3124f, 0.017453292f * (fe->angle % 360), 0.0f, 0.0f);
-#endif
+            FE_RenderInterfaceModel(0, 88.0f, 344.0f, 3.3124f, 0.017453292f * (fe->angle % 360), 0.0f, 0.0f, 0);
         } else {
             opacity = fe->screenVar / 10000.0f;
             if (gFEData.teamRace) {
@@ -4020,7 +4012,7 @@ prev:
             }
             PR_vSetCurrentViewportFromCamera(fe->camera[0]);
             FE_DecorateString(1, FE_FindTextRes(4011), 88, 350);
-            FE_RenderInterfaceModel(0, 0, 88.0f, 344.0f, 3.38f, 0.017453292f * (fe->angle % 360), 0.0f, 0.0f);
+            FE_RenderInterfaceModel(0, 88.0f, 344.0f, 3.38f, 0.017453292f * (fe->angle % 360), 0.0f, 0.0f, 0);
         } else {
             opacity = fe->screenVar / 10000.0f;
             if (gFEData.raceType != FE_RACE_SHOWDOWN && gFEData.raceType != FE_RACE_2P_SHOWDOWN) {
@@ -4887,21 +4879,14 @@ void FE_HandleET_ChampAwards(void)
     FE_SetFontDropShadow(0.0f, 0.0f);
     PR_vSetCurrentViewportFromCamera(fe->camera[0]);
 #ifdef VERSION_RELEASE
-    {
-        f32 pitch = 0.0f;
-        f32 roll = 0.0f;
-        f32 scale = 1.21f;
-
-        FE_RenderInterfaceModel(0, 3 - fe->awards[n].award, 107.0f, 167.0f, scale,
-                                0.017453292f * (f32)(fe->angle % 360), pitch, roll);
-    }
+    FE_RenderInterfaceModel(0, 107.0f, 167.0f, 1.21f, 0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f,
+                            3 - fe->awards[n].award);
 #else
     {
-        f32 posX = 107.0f;
-        f32 yaw = 0.017453292f * (f32)(fe->angle % 360);
-        f32 scale = 1.21f;
+        f32 pitch = 0.0f;
 
-        FE_RenderInterfaceModel(0, 3 - fe->awards[n].award, posX, 167.0f, scale, yaw, 0.0f, 0.0f);
+        FE_RenderInterfaceModel(0, 107.0f, 167.0f, 1.21f, 0.017453292f * (f32)(fe->angle % 360), pitch, 0.0f,
+                                3 - fe->awards[n].award);
     }
 #endif
     FE_GrabInputs();

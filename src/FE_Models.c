@@ -621,7 +621,7 @@ void FE_SimulateTrack(s32 numViewports)
     }
 }
 
-void FE_RenderInterfaceModel(s32 player, s32 model, f32 x, f32 y, f32 scale, f32 yaw, f32 pitch, f32 roll)
+void FE_RenderInterfaceModel(s32 player, f32 x, f32 y, f32 scale, f32 yaw, f32 pitch, f32 roll, s32 model)
 {
     f32 fov;
 

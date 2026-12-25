@@ -841,70 +841,68 @@ void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *posit
         if (model->parts) {
             count = model->parts->count;
             for (i = 0; i < count; i++) {
+                part = Circular_MemAllocFunc(sizeof(Object3D_Slot), 2, TUMBLER_ALIGN);
+                if (part) {
+                    Object3D_GetBreakableParts(model, i, part);
+                    Vec_Normalize3(&speed, &part->object.boxMin);
+                    Vec_Scale3(&speed, &speed, info->speedMin + info->speedRange * Misc_RandFloat());
+                    speed.w = 0.0f;
+                    Mat_Load(&object->matrix);
+                    Vec_RotateLoaded(&speed, &speed);
 #ifdef VERSION_RELEASE
-                part = Circular_MemAllocFunc(sizeof(Object3D_Slot), 2, 64);
-                if (!part) {
-                    return;
-                }
-#else
-                part = Circular_MemAllocFunc(sizeof(Object3D_Slot), 2, 16);
-                if (!part) {
-                    break;
-                }
-#endif
-                Object3D_GetBreakableParts(model, i, part);
-                Vec_Normalize3(&speed, &part->object.boxMin);
-                Vec_Scale3(&speed, &speed, info->speedMin + info->speedRange * Misc_RandFloat());
-                speed.w = 0.0f;
-                Mat_Load(&object->matrix);
-                Vec_RotateLoaded(&speed, &speed);
-#ifdef VERSION_RELEASE
-                if (part->object.boxMax.v[0] < 0.003125f || part->object.boxMax.v[1] < 0.003125f ||
-                    part->object.boxMax.v[2] < 0.003125f) {
-                    init.lifetime = 2.0f;
-                } else {
-                    init.lifetime = info->lifetime;
-                }
-#endif
-                speed.y += info->riseMin + info->riseRange * Misc_RandFloat();
-                if (velocity) {
-                    Vec_Add(&speed, velocity, &speed);
-                }
-                actor = Tumbler_CreateActor(object, &part->object, PIECE_POSITION, &speed, piece, &init, 0);
-                if (actor) {
-                    actor->groundFlags |= GROUND_PIECE;
-                    if (info->flags & BOUNCER_EXPLODES) {
-                        actor->groundFlags |= GROUND_EXPLODES;
-                    }
-                    TUMBLER(actor)->body->spin.x = info->spinMin + info->spinRange * Misc_RandFloat();
-                    TUMBLER(actor)->body->spin.y = info->spinMin + info->spinRange * Misc_RandFloat();
-                    TUMBLER(actor)->body->spin.z = info->spinMin + info->spinRange * Misc_RandFloat();
-                    TUMBLER(actor)->body->spin.w = 0.0f;
-#ifdef VERSION_RELEASE
-                    if (kind == BOUNCER_DEBRIS) {
-                        TUMBLER(actor)->flags |= OBJECT_SPINS_CARS;
-                        TUMBLER(actor)->time = gSimuTick;
-                        TUMBLER(actor)->owner = owner;
-                        TUMBLER(actor)->body->maxSpeed = MPH(600.0f);
-                    }
-#else
-                    if (kind == 3) {
-                        actor->vehicle->flags |= OBJECT_SPINS_CARS;
-                    }
-#endif
-                } else {
-                    Circular_MemFreeFunc(part);
-                    return;
-                }
-#ifdef VERSION_RELEASE
-                if (count > 5) {
-                    if (numPieces <= MAX_PIECES - 1) {
-                        pieces[numPieces++] = actor;
+                    if (part->object.boxMax.v[0] < 0.003125f || part->object.boxMax.v[1] < 0.003125f ||
+                        part->object.boxMax.v[2] < 0.003125f) {
+                        init.lifetime = 2.0f;
                     } else {
-                        actor->flags |= ACTOR_FLAG_NOT_LISTED;
+                        init.lifetime = info->lifetime;
                     }
-                }
 #endif
+                    speed.y += info->riseMin + info->riseRange * Misc_RandFloat();
+                    if (velocity) {
+                        Vec_Add(&speed, velocity, &speed);
+                    }
+                    actor = Tumbler_CreateActor(object, &part->object, PIECE_POSITION, &speed, piece, &init, 0);
+                    if (actor) {
+                        actor->groundFlags |= GROUND_PIECE;
+                        if (info->flags & BOUNCER_EXPLODES) {
+                            actor->groundFlags |= GROUND_EXPLODES;
+                        }
+                        TUMBLER(actor)->body->spin.x = info->spinMin + info->spinRange * Misc_RandFloat();
+                        TUMBLER(actor)->body->spin.y = info->spinMin + info->spinRange * Misc_RandFloat();
+                        TUMBLER(actor)->body->spin.z = info->spinMin + info->spinRange * Misc_RandFloat();
+                        TUMBLER(actor)->body->spin.w = 0.0f;
+#ifdef VERSION_RELEASE
+                        if (kind == BOUNCER_DEBRIS) {
+                            TUMBLER(actor)->flags |= OBJECT_SPINS_CARS;
+                            TUMBLER(actor)->time = gSimuTick;
+                            TUMBLER(actor)->owner = owner;
+                            TUMBLER(actor)->body->maxSpeed = MPH(600.0f);
+                        }
+#else
+                        if (kind == 3) {
+                            actor->vehicle->flags |= OBJECT_SPINS_CARS;
+                        }
+#endif
+                    } else {
+                        Circular_MemFreeFunc(part);
+                        return;
+                    }
+#ifdef VERSION_RELEASE
+                    if (count > 5) {
+                        if (numPieces <= MAX_PIECES - 1) {
+                            pieces[numPieces++] = actor;
+                        } else {
+                            actor->flags |= ACTOR_FLAG_NOT_LISTED;
+                        }
+                    }
+#endif
+                } else {
+#ifdef VERSION_RELEASE
+                    return;
+#else
+                    break;
+#endif
+                }
             }
 #ifdef VERSION_RELEASE
             if (count > 5) {
@@ -940,10 +938,14 @@ void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *posit
                     }
                 }
             }
-#endif
+        } else {
+            Tumbler_CreateActor(object, model, position, velocity, piece, &init, 0);
+        }
+#else
             return;
         }
         Tumbler_CreateActor(object, model, position, velocity, piece, &init, 0);
+#endif
     }
 }
 
