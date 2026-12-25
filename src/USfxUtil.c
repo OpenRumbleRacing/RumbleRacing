@@ -79,7 +79,7 @@ s32 ObjectPool_Init(ObjectPool *pool, s32 size, s32 count)
 {
     s32 i;
 
-    pool->buffer = Circular_MemAllocFunc(size * count, 2, 0x10);
+    pool->buffer = Circular_MemAllocFunc(size * count, 2, OBJECT_ALIGN);
     if (!pool->buffer) {
         return 0;
     }

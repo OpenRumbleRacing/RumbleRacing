@@ -328,10 +328,20 @@ STATIC void HU_vBuild6DigitsString(char *out, s32 number, s32 unused)
 
 STATIC void HU_vBuildStuntCounterString(char *out, s32 points)
 {
+#ifdef VERSION_RELEASE
+    if (points > 9999999) {
+        points = 9999999;
+    }
+#else
     if (points > 99999) {
         points = 99999;
     }
+#endif
+#ifdef VERSION_RELEASE
+    strcpy(out, "       ");
+#else
     strcpy(out, "      ");
+#endif
     HU_vBuild6DigitsString(out, points, 0);
 }
 

@@ -64,7 +64,11 @@ typedef struct {
     CAMERA_AI_FIELDS
     CameraZone *zone;
     CameraZone *link;
+#ifdef VERSION_RELEASE
+    u8          unk_08C[4];
+#else
     u8          unk_088[8];
+#endif
     Vec4        center;
     f32         pitch;
     f32         yaw;
@@ -119,7 +123,11 @@ typedef struct {
     f32               stillForce;
     f32               heightDamping;
     f32               lift;
+#ifdef VERSION_RELEASE
+    u8                unk_FC[4];
+#else
     u8                unk_F8[8];
+#endif
 } FlyerCameraAI;
 ASSERT_SIZE(FlyerCameraAI, 0x100);
 
@@ -139,7 +147,11 @@ typedef struct {
     s32   onWheel;
     u8    unk_134[0xC];
 } WatchCameraAI;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(WatchCameraAI, 0x150);
+#else
 ASSERT_SIZE(WatchCameraAI, 0x140);
+#endif
 
 typedef struct {
     CAMERA_AI_FIELDS
@@ -158,7 +170,11 @@ typedef struct {
     f32  strength;
     u8   unk_BC[4];
 } FollowerCameraAI;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(FollowerCameraAI, 0xD0);
+#else
 ASSERT_SIZE(FollowerCameraAI, 0xC0);
+#endif
 
 typedef struct {
     CAMERA_AI_FIELDS
@@ -167,7 +183,11 @@ typedef struct {
     f32 unk_88;
     f32 speed;
 } HelicopterCameraAI;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(HelicopterCameraAI, 0xA0);
+#else
 ASSERT_SIZE(HelicopterCameraAI, 0x90);
+#endif
 
 typedef struct {
     f32 fov;
@@ -248,6 +268,9 @@ typedef struct {
     PhysicalObject *object;
     Actor          *saved;
     f32             time;
+#ifdef VERSION_RELEASE
+    f32             waitTime;
+#endif
 } CameraDummyTarget;
 
 extern s32          gbFinishLineCameraSelected[2];
@@ -358,10 +381,10 @@ static inline void Vec_AddScaledInto(const void *a, const void *b, f32 s, void *
     }
 
 #define CAMERA_FIND_TERRAIN(ai, line) \
-    (ai)->camera->ground = TrkInfo_GetTerrainInfoFunc(&(ai)->camera->terrain, &(ai)->camera->matrix.row[3], \
+    (ai)->camera->ground = TrkInfo_GetTerrainInfoFunc(&(ai)->camera->terrain, &(ai)->camera->CAMERA_MATRIX.row[3], \
                                                       &(ai)->camera->normal, "UCamAI.c", line); \
     if (!(ai)->camera->terrain) { \
-        Interface_GetNearestValidTerrainInfo(&(ai)->camera->terrain, &(ai)->camera->matrix.row[3], \
+        Interface_GetNearestValidTerrainInfo(&(ai)->camera->terrain, &(ai)->camera->CAMERA_MATRIX.row[3], \
                                              &(ai)->camera->ground, &(ai)->camera->normal); \
     }
 
@@ -405,8 +428,8 @@ static inline void Vec_AddScaledInto(const void *a, const void *b, f32 s, void *
     } \
     CameraAI_Update(ai, player, dt); \
     if ((ai)->camera->actor) { \
-        CopyQuadTo(&(ai)->camera->matrix.row[3], &(ai)->camera->actor->position); \
-        CopyQuadTo(&(ai)->camera->matrix.row[3], &(ai)->camera->actor->center); \
+        CopyQuadTo(&(ai)->camera->CAMERA_MATRIX.row[3], &(ai)->camera->actor->position); \
+        CopyQuadTo(&(ai)->camera->CAMERA_MATRIX.row[3], &(ai)->camera->actor->center); \
         (ai)->camera->actor->terrain = (ai)->camera->terrain; \
         (ai)->camera->actor->touching = NULL; \
     }
@@ -507,7 +530,10 @@ STATIC void CameraDummyTarget_InitModule(void)
         gDummyCameraTarget[i].actor = NULL;
         gDummyCameraTarget[i].saved = NULL;
         gDummyCameraTarget[i].time = 0.0f;
-        gDummyCameraTarget[i].object = Circular_MemAllocFunc(sizeof(PhysicalObject), 2, 16);
+#ifdef VERSION_RELEASE
+        gDummyCameraTarget[i].waitTime = 0.0f;
+#endif
+        gDummyCameraTarget[i].object = Circular_MemAllocFunc(sizeof(PhysicalObject), 2, OBJECT_ALIGN);
         ((ActorBody *)gDummyCameraTarget[i].object)->unk_00 = 0;
         ((ActorBody *)gDummyCameraTarget[i].object)->destroy = NULL;
         ((ActorBody *)gDummyCameraTarget[i].object)->simulate = NULL;
@@ -704,8 +730,8 @@ STATIC s32 Camera_KeepOnTrack(CameraAI *ai, Vec4 *target, s32 useCeiling, f32 he
     f32 d;
 
     moved = 0;
-    if (gCameraTarget[ai->target].vehicle && ai->camera->matrix.row[3].y < ai->ground + height) {
-        ai->camera->matrix.row[3].y = ai->ground + height;
+    if (gCameraTarget[ai->target].vehicle && ai->camera->CAMERA_MATRIX.row[3].y < ai->ground + height) {
+        ai->camera->CAMERA_MATRIX.row[3].y = ai->ground + height;
     }
     fence = &contact;
     fence->hit = 0;
@@ -718,18 +744,18 @@ STATIC s32 Camera_KeepOnTrack(CameraAI *ai, Vec4 *target, s32 useCeiling, f32 he
     halfSize.y = 0.125f;
     halfSize.z = 0.125f;
     Vec_SetOrigin(&middle);
-    count = TrkInfo_CollideBBoxWithFencesFunc(&ai->camera->matrix, &middle, &halfSize, fences, "UCamAI.c", 722);
+    count = TrkInfo_CollideBBoxWithFencesFunc(&ai->camera->CAMERA_MATRIX, &middle, &halfSize, fences, "UCamAI.c", 722);
     if (count) {
-        Collide_CollideBBoxWithFences(fence, fences, count, &ai->camera->matrix.row[3], &ai->velocity, &middle,
+        Collide_CollideBBoxWithFences(fence, fences, count, &ai->camera->CAMERA_MATRIX.row[3], &ai->velocity, &middle,
                                       ai->ground);
         if (contact.hit > 0) {
             Vec_Scale(&push, &contact.normal, contact.depth);
-            Vec_Add(&ai->camera->matrix.row[3], &push, &ai->camera->matrix.row[3]);
+            Vec_Add(&ai->camera->CAMERA_MATRIX.row[3], &push, &ai->camera->CAMERA_MATRIX.row[3]);
             moved = 1;
         }
     }
     if (target) {
-        PhysicsInterface_FenceTestFunc(target, &ai->camera->matrix.row[3], &normal, &point, &unknown, &hit, "UCamAI.c",
+        PhysicsInterface_FenceTestFunc(target, &ai->camera->CAMERA_MATRIX.row[3], &normal, &point, &unknown, &hit, "UCamAI.c",
                                        802);
         if (hit >= 0) {
             Vec_Sub(&delta, &point, target);
@@ -739,21 +765,21 @@ STATIC s32 Camera_KeepOnTrack(CameraAI *ai, Vec4 *target, s32 useCeiling, f32 he
                 normal.z = -normal.z;
                 normal.w = normal.w;
             }
-            Vec_Sub(&delta, &ai->camera->matrix.row[3], &point);
+            Vec_Sub(&delta, &ai->camera->CAMERA_MATRIX.row[3], &point);
             d = 0.125f + Vec_Dot(&delta, &normal);
             Vec_Scale(&delta, &normal, d);
-            Vec_Add(&ai->camera->matrix.row[3], &delta, &ai->camera->matrix.row[3]);
+            Vec_Add(&ai->camera->CAMERA_MATRIX.row[3], &delta, &ai->camera->CAMERA_MATRIX.row[3]);
             hit = 1;
         }
         CAMERA_FIND_TERRAIN(ai, 816);
         if (ai->camera->terrain) {
             goto place;
         } else {
-            Vec_Sub(&delta, &ai->camera->matrix.row[3], target);
+            Vec_Sub(&delta, &ai->camera->CAMERA_MATRIX.row[3], target);
             Vec_Normalize(&delta, &delta);
             Vec_Scale(&delta, &delta, 0.03125f);
             for (i = 0; i < 16; i++) {
-                Vec_Add(&ai->camera->matrix.row[3], &ai->camera->matrix.row[3], &delta);
+                Vec_Add(&ai->camera->CAMERA_MATRIX.row[3], &ai->camera->CAMERA_MATRIX.row[3], &delta);
                 CAMERA_FIND_TERRAIN(ai, 825);
                 if (ai->camera->terrain) {
                     hit = 1;
@@ -765,7 +791,7 @@ STATIC s32 Camera_KeepOnTrack(CameraAI *ai, Vec4 *target, s32 useCeiling, f32 he
         CAMERA_FIND_TERRAIN(ai, 836);
     }
     if (!ai->camera->terrain) {
-        CopyQuadTo(target, &ai->camera->matrix.row[3]);
+        CopyQuadTo(target, &ai->camera->CAMERA_MATRIX.row[3]);
         CAMERA_FIND_TERRAIN(ai, 841);
         moved = 1;
     }
@@ -773,7 +799,7 @@ place:
     CAMERA_FIND_TERRAIN(ai, 846);
 found:
     if (useCeiling) {
-        CameraAI_UpdateCeiling(ai, &ai->camera->matrix.row[3]);
+        CameraAI_UpdateCeiling(ai, &ai->camera->CAMERA_MATRIX.row[3]);
     }
     return moved;
 }
@@ -788,10 +814,13 @@ STATIC void CameraAI_Init(CameraAI *ai, s32 player)
     Camera_SetFieldOfView(ai->camera, 1, ai->fov);
     ai->ceiling = 0.0f;
     ai->unk_50 = 0;
+#ifdef VERSION_RELEASE
+    ai->unk_80 = 0;
+#endif
     if (ai->init) {
         ai->init(ai, player);
     }
-    CameraAI_UpdateCeiling(ai, &ai->camera->matrix.row[3]);
+    CameraAI_UpdateCeiling(ai, &ai->camera->CAMERA_MATRIX.row[3]);
     ai->camera->unk_650 = 4;
 }
 
@@ -807,14 +836,14 @@ STATIC void CameraAI_InitZoneCamera(ZoneCameraAI *ai, s32 player)
     Vec4 way;
 
     if (ai->zoneFlags & ZONE_CAMERA_PLACE) {
-        CopyQuadTo(&ai->position, &ai->camera->matrix.row[3]);
-        mat44flt_EulerAngles(ai->pitch, ai->yaw, 0.0f, &ai->camera->matrix);
+        CopyQuadTo(&ai->position, &ai->camera->CAMERA_MATRIX.row[3]);
+        mat44flt_EulerAngles(ai->pitch, ai->yaw, 0.0f, &ai->camera->CAMERA_MATRIX);
         Camera_UpdateTransformInfo(ai->camera);
         CAMERA_FIND_TERRAIN(ai, 899);
         ZONE_CAMERA_FIND_OTHER_TERRAIN(ai, 916, 918, 920);
     }
     if (ai->zone && (ai->zone->flags & CAMERA_ZONE_ZOOM)) {
-        Vec_SubTo(&way, &gCameraTarget[ai->target].matrix->row[3], &ai->camera->matrix.row[3]);
+        Vec_SubTo(&way, &gCameraTarget[ai->target].matrix->row[3], &ai->camera->CAMERA_MATRIX.row[3]);
         ai->targetDistance = Vec_Length(&way);
     }
     if (ai->zone) {
@@ -845,30 +874,30 @@ STATIC void CameraAI_SimulateZoneCamera(ZoneCameraAI *ai, s32 player, f32 dt)
             ai->fov += ai->fovSpeed * dt;
             Camera_SetFieldOfView(ai->camera, 1, ai->fov);
         } else {
-            Vec_SubTo(&way, &gCameraTarget[ai->target].matrix->row[3], &ai->camera->matrix.row[3]);
+            Vec_SubTo(&way, &gCameraTarget[ai->target].matrix->row[3], &ai->camera->CAMERA_MATRIX.row[3]);
             ai->fov = Camera_ComputeFieldOfViewByObjectReference(ai->zone->fov, ai->targetDistance, Vec_Length(&way));
             Camera_SetFieldOfView(ai->camera, 1, ai->fov);
         }
         Vec_Scale(&ai->position, &ai->way, ai->moved);
         Vec_AddTo(&ai->position, &ai->start, &ai->position);
-        CopyQuadTo(&ai->position, &ai->camera->matrix.row[3]);
+        CopyQuadTo(&ai->position, &ai->camera->CAMERA_MATRIX.row[3]);
         if (ai->zoneFlags & CAMERA_ZONE_AIM) {
-            Camera_LookAtTarget(&ai->camera->matrix.row[3], &gCameraTarget[ai->target].matrix->row[3],
-                                &ai->camera->matrix);
+            Camera_LookAtTarget(&ai->camera->CAMERA_MATRIX.row[3], &gCameraTarget[ai->target].matrix->row[3],
+                                &ai->camera->CAMERA_MATRIX);
         } else {
             ai->pitch += ai->pitchSpeed * dt;
             ai->yaw += ai->yawSpeed * dt;
-            mat44flt_EulerAngles(ai->pitch, ai->yaw, 0.0f, &ai->camera->matrix);
+            mat44flt_EulerAngles(ai->pitch, ai->yaw, 0.0f, &ai->camera->CAMERA_MATRIX);
         }
         CAMERA_FIND_TERRAIN(ai, 976);
         ZONE_CAMERA_FIND_OTHER_TERRAIN(ai, 993, 996, 998);
     } else if (ai->camera && gCameraTarget[ai->target].matrix && (ai->zoneFlags & CAMERA_ZONE_AIM)) {
         if (ai->zone && (ai->zone->flags & CAMERA_ZONE_ZOOM)) {
-            Vec_SubTo(&way2, &gCameraTarget[ai->target].matrix->row[3], &ai->camera->matrix.row[3]);
+            Vec_SubTo(&way2, &gCameraTarget[ai->target].matrix->row[3], &ai->camera->CAMERA_MATRIX.row[3]);
             ai->fov = Camera_ComputeFieldOfViewByObjectReference(ai->zone->fov, ai->targetDistance, Vec_Length(&way2));
             Camera_SetFieldOfView(ai->camera, 1, ai->fov);
         }
-        Camera_LookAtTarget(&ai->camera->matrix.row[3], &gCameraTarget[ai->target].matrix->row[3], &ai->camera->matrix);
+        Camera_LookAtTarget(&ai->camera->CAMERA_MATRIX.row[3], &gCameraTarget[ai->target].matrix->row[3], &ai->camera->CAMERA_MATRIX);
     }
     CAMERA_FULL_BLUR(ai);
     ClearQuad(&ai->velocity);
@@ -927,7 +956,7 @@ void CameraAI_SetZoneCamera(s32 player, CameraZone *zone)
 
 CameraAI *CameraAI_CreateZoneCamera(ZoneCameraInit *init)
 {
-    ZoneCameraAI *ai = Circular_MemAllocFunc(sizeof(ZoneCameraAI), 2, 16);
+    ZoneCameraAI *ai = Circular_MemAllocFunc(sizeof(ZoneCameraAI), 2, OBJECT_ALIGN);
 
     CameraAI_InitObject((CameraAI *)ai, &init->base);
     ai->blurX = init->base.blurX;
@@ -944,7 +973,7 @@ STATIC void CameraAI_SimulateCockpitCamera(CameraAI *ai, s32 player, f32 dt)
     Vec4 position;
 
     if (ai->camera && gCameraTarget[ai->target].matrix) {
-        Mat_Copy33(&ai->camera->matrix, gCameraTarget[ai->target].matrix);
+        Mat_Copy33(&ai->camera->CAMERA_MATRIX, gCameraTarget[ai->target].matrix);
         CopyQuadTo(&gCameraTarget[ai->target].matrix->row[3], &position);
         Vec_AddScaledTo(&position, &position, &gCameraTarget[ai->target].matrix->row[1], 0.03125f);
         Vec_AddScaledTo(&position, &position, &gCameraTarget[ai->target].matrix->row[2], 0.0625f);
@@ -958,7 +987,7 @@ STATIC void CameraAI_SimulateCockpitCamera(CameraAI *ai, s32 player, f32 dt)
 
 CameraAI *CameraAI_CreateCockpitCamera(CameraAIInit *init)
 {
-    CameraAI *ai = Circular_MemAllocFunc(sizeof(CameraAI), 2, 16);
+    CameraAI *ai = Circular_MemAllocFunc(sizeof(CameraAI), 2, OBJECT_ALIGN);
 
     CameraAI_InitObject(ai, init);
     ai->simulate = CameraAI_SimulateCockpitCamera;
@@ -995,7 +1024,7 @@ STATIC void CameraAI_InitFlyerCamera(FlyerCameraAI *ai, s32 player)
 
     if (gCameraTarget[ai->target].matrix) {
         Mat_SetIdentity(&ai->body->matrix);
-        Mat_CopyTo(&ai->camera->matrix, &ai->body->matrix);
+        Mat_CopyTo(&ai->camera->CAMERA_MATRIX, &ai->body->matrix);
         if (ai->flyerFlags & FLYER_START) {
             Vec_AddScaledInto(&gCameraTarget[ai->target].matrix->row[3], &gCameraTarget[ai->target].matrix->row[2], 9.375f, &ai->body->matrix.row[3]);
             ai->body->matrix.row[3].y += 1.875f;
@@ -1353,7 +1382,7 @@ STATIC void CameraAI_SimulateFlyerCamera(FlyerCameraAI *ai, s32 player, f32 dt)
         }
     }
     CAMERA_FULL_BLUR(ai);
-    Mat_CopyTo(&ai->body->matrix, &ai->camera->matrix);
+    Mat_CopyTo(&ai->body->matrix, &ai->camera->CAMERA_MATRIX);
     FLYER_CLEAR_FORCES(ai);
     CAMERA_FIND_TERRAIN(ai, 1624);
     CopyQuadTo(&ai->body->velocity, &ai->velocity);
@@ -1364,11 +1393,11 @@ CameraAI *CameraAI_CreateFlyerCamera(FlyerCameraInit *init)
     VectorClusterColliderInit clusterInit;
     VectorClusterColliderInit *cluster;
     SphericalPhysicsInit sphere;
-    FlyerCameraAI *ai = Circular_MemAllocFunc(sizeof(FlyerCameraAI), 2, 16);
+    FlyerCameraAI *ai = Circular_MemAllocFunc(sizeof(FlyerCameraAI), 2, OBJECT_ALIGN);
 
     CameraAI_InitObject((CameraAI *)ai, &init->base);
     cluster = &clusterInit;
-    cluster->poly = Circular_MemAllocFunc(4, 2, 16);
+    cluster->poly = Circular_MemAllocFunc(4, 2, OBJECT_ALIGN);
     cluster->flags = 0x80000047;
     cluster->box.minX = -0.1875f;
     cluster->box.maxX = 0.1875f;
@@ -1475,7 +1504,7 @@ STATIC void CameraAI_SimulateMountedWatchCamera(WatchCameraAI *ai, s32 player, f
             }
         }
         Mat_Load(&ai->matrices[ai->watchPoint]);
-        Mat_MulLoaded(&ai->camera->matrix, gCameraTarget[ai->target].matrix);
+        Mat_MulLoaded(&ai->camera->CAMERA_MATRIX, gCameraTarget[ai->target].matrix);
         height = 0.09375f;
         if (Camera_KeepOnTrack((CameraAI *)ai, &gCameraTarget[ai->target].matrix->row[3], 1, height)) {
             ReplayAICameraList_Set(player, 2);
@@ -1514,7 +1543,7 @@ CameraAI *CameraAI_CreateMountedWatchCamera(WatchCameraInit *init)
     s32 i;
     WatchCameraAI *ai;
 
-    ai = Circular_MemAllocFunc(sizeof(WatchCameraAI), 2, 16);
+    ai = Circular_MemAllocFunc(sizeof(WatchCameraAI), 2, OBJECT_ALIGN);
     CameraAI_InitObject((CameraAI *)ai, &init->base);
     ai->numWatchPoints = init->numWatchPoints;
     ai->watchPoint = 0;
@@ -1578,7 +1607,7 @@ STATIC void CameraAI_SimulateFollower(FollowerCameraAI *ai, s32 player, f32 dt)
         back = ai->carBack;
         up = ai->carUp;
         lookUp = ai->carLookUp;
-        CopyQuadTo(&ai->camera->matrix.row[3], &last);
+        CopyQuadTo(&ai->camera->CAMERA_MATRIX.row[3], &last);
         if (vehicle->flags & OBJECT_TUMBLING) {
             stiffness = ai->stiffness;
             ai->strength = 0.0f;
@@ -1613,13 +1642,13 @@ STATIC void CameraAI_SimulateFollower(FollowerCameraAI *ai, s32 player, f32 dt)
                 }
             }
         }
-        Vec_SubTo(&way, &ai->camera->matrix.row[3], &gCameraTarget[ai->target].matrix->row[3]);
+        Vec_SubTo(&way, &ai->camera->CAMERA_MATRIX.row[3], &gCameraTarget[ai->target].matrix->row[3]);
         Vec_Normalize(&way, &way);
         if (rigid) {
             Vec_Scale(&v, &way, ai->distance);
-            Vec_AddInto(&gCameraTarget[ai->target].matrix->row[3], &v, &ai->camera->matrix.row[3]);
+            Vec_AddInto(&gCameraTarget[ai->target].matrix->row[3], &v, &ai->camera->CAMERA_MATRIX.row[3]);
         }
-        Vec_Sub(&error, &ai->camera->matrix.row[3], &goal);
+        Vec_Sub(&error, &ai->camera->CAMERA_MATRIX.row[3], &goal);
         distance = Vec_Length3(&error);
         if (distance > 3.125f) {
             Vec_Scale3(&error, &error, 1.25f / distance);
@@ -1632,17 +1661,17 @@ STATIC void CameraAI_SimulateFollower(FollowerCameraAI *ai, s32 player, f32 dt)
             Vec_Add(&change, &push, &change);
         }
         Vec_Scale(&v, &ai->speed, dt);
-        Vec_Add(&position, &v, &ai->camera->matrix.row[3]);
+        Vec_Add(&position, &v, &ai->camera->CAMERA_MATRIX.row[3]);
         Vec_Scale(&change, &change, dt);
-        Vec_Sub(&drag, &position, &ai->camera->matrix.row[3]);
+        Vec_Sub(&drag, &position, &ai->camera->CAMERA_MATRIX.row[3]);
         Vec_Scale(&drag, &drag, ai->damping);
         Vec_Add(&change, &drag, &change);
         Vec_Add(&ai->speed, &change, &ai->speed);
         Vec_Scale(&v, &ai->speed, dt);
         if (!(gCameraTarget[ai->target].vehicle->flags & OBJECT_TUMBLING) || !rigid) {
-            Vec_Add(&ai->camera->matrix.row[3], &v, &position);
+            Vec_Add(&ai->camera->CAMERA_MATRIX.row[3], &v, &position);
         }
-        Vec_SubTo(&way, &ai->camera->matrix.row[3], &gCameraTarget[ai->target].matrix->row[3]);
+        Vec_SubTo(&way, &ai->camera->CAMERA_MATRIX.row[3], &gCameraTarget[ai->target].matrix->row[3]);
         VEC_NORMALIZE_SAFELY(way, distance);
         if (rigid) {
             if (ai->axis == 2 && gCameraTarget[ai->target].matrix &&
@@ -1658,14 +1687,14 @@ STATIC void CameraAI_SimulateFollower(FollowerCameraAI *ai, s32 player, f32 dt)
                 }
             }
             Vec_Scale(&v, &way, ai->distance);
-            Vec_AddInto(&gCameraTarget[ai->target].matrix->row[3], &v, &ai->camera->matrix.row[3]);
+            Vec_AddInto(&gCameraTarget[ai->target].matrix->row[3], &v, &ai->camera->CAMERA_MATRIX.row[3]);
         } else if (distance > 3.75f) {
-            Vec_AddScaledInto(&gCameraTarget[ai->target].matrix->row[3], &way, 3.75f, &ai->camera->matrix.row[3]);
+            Vec_AddScaledInto(&gCameraTarget[ai->target].matrix->row[3], &way, 3.75f, &ai->camera->CAMERA_MATRIX.row[3]);
         }
         Camera_KeepOnTrack((CameraAI *)ai, &gCameraTarget[ai->target].matrix->row[3], 1, up);
         CopyQuadTo(&gCameraTarget[ai->target].matrix->row[3], &v);
         v.y += lookUp;
-        Camera_LookAtTarget(&ai->camera->matrix.row[3], &v, &ai->camera->matrix);
+        Camera_LookAtTarget(&ai->camera->CAMERA_MATRIX.row[3], &v, &ai->camera->CAMERA_MATRIX);
         CopyQuadTo(gCameraTarget[ai->target].velocity, &ai->velocity);
     }
     CAMERA_FULL_BLUR(ai);
@@ -1692,14 +1721,14 @@ STATIC s32 CameraAI_GetIdealMatrix(FollowerCameraAI *ai, s32 player, Mat44 *matr
 
 STATIC void CameraAI_InitFollower(FollowerCameraAI *ai, s32 player)
 {
-    CameraAI_GetIdealMatrix(ai, player, &ai->camera->matrix);
+    CameraAI_GetIdealMatrix(ai, player, &ai->camera->CAMERA_MATRIX);
     ClearQuad(&ai->speed);
     ai->strength = 1.0f;
 }
 
 CameraAI *CameraAI_CreateFollower(FollowerCameraInit *init)
 {
-    FollowerCameraAI *ai = Circular_MemAllocFunc(sizeof(FollowerCameraAI), 2, 16);
+    FollowerCameraAI *ai = Circular_MemAllocFunc(sizeof(FollowerCameraAI), 2, OBJECT_ALIGN);
 
     CameraAI_InitObject((CameraAI *)ai, &init->base);
     ai->simulate = (CameraAISimulateFunc)CameraAI_SimulateFollower;
@@ -1739,7 +1768,7 @@ STATIC void CameraAI_SimulateHelicopterCamera(HelicopterCameraAI *ai, s32 player
         offset.w = 1.0f;
         ai->angle += ai->speed * dt;
         Mat_Load(gCameraTarget[ai->target].matrix);
-        Vec_TransformLoaded(&ai->camera->matrix.row[3], &offset);
+        Vec_TransformLoaded(&ai->camera->CAMERA_MATRIX.row[3], &offset);
         if (Camera_KeepOnTrack((CameraAI *)ai, &gCameraTarget[ai->target].matrix->row[3], 1, 0.09375f)) {
             ReplayAICameraList_Set(player, 2);
         }
@@ -1747,7 +1776,7 @@ STATIC void CameraAI_SimulateHelicopterCamera(HelicopterCameraAI *ai, s32 player
             (gCameraTarget[ai->target].vehicle->flags & OBJECT_LOOSE)) {
             ReplayAICameraList_Set(player, 2);
         }
-        Camera_LookAtTarget(&ai->camera->matrix.row[3], &gCameraTarget[ai->target].matrix->row[3], &ai->camera->matrix);
+        Camera_LookAtTarget(&ai->camera->CAMERA_MATRIX.row[3], &gCameraTarget[ai->target].matrix->row[3], &ai->camera->CAMERA_MATRIX);
         CopyQuadTo(gCameraTarget[ai->target].velocity, &ai->velocity);
     } else {
         ClearQuad(&ai->velocity);
@@ -1757,7 +1786,7 @@ STATIC void CameraAI_SimulateHelicopterCamera(HelicopterCameraAI *ai, s32 player
 
 CameraAI *CameraAI_CreateHelicopterCamera(HelicopterCameraInit *init)
 {
-    HelicopterCameraAI *ai = Circular_MemAllocFunc(sizeof(HelicopterCameraAI), 2, 16);
+    HelicopterCameraAI *ai = Circular_MemAllocFunc(sizeof(HelicopterCameraAI), 2, OBJECT_ALIGN);
 
     CameraAI_InitObject((CameraAI *)ai, &init->base);
     ai->simulate = (CameraAISimulateFunc)CameraAI_SimulateHelicopterCamera;
@@ -2308,7 +2337,7 @@ STATIC void AICamera_UpdateSpyCamera(s32 player)
         if (ai && (camera = ai->camera) != NULL) {
             if (gSpyCameraOn & 1) {
                 CopyQuadTo(&gCameraTarget[ai->target].matrix->row[3], &currentSpyTarget);
-                mat44flt_ExtractEulerAngles(&camera->matrix, &cameraYaw, &cameraPitch, &cameraRoll);
+                mat44flt_ExtractEulerAngles(&camera->CAMERA_MATRIX, &cameraYaw, &cameraPitch, &cameraRoll);
             }
             if (buttons & 4) {
                 SPY_GET_STICK(x, stick[2]);
@@ -2334,11 +2363,11 @@ STATIC void AICamera_UpdateSpyCamera(s32 player)
             if (buttons & 1) {
                 speed = buttons & 2 ? 16.0f : 2.0f;
                 SPY_GET_STICK(x, stick[2]);
-                Vec_AddScaled(&currentSpyTarget, &camera->matrix.row[0], &currentSpyTarget, SPY_STICK_SPEED * (speed * x));
+                Vec_AddScaled(&currentSpyTarget, &camera->CAMERA_MATRIX.row[0], &currentSpyTarget, SPY_STICK_SPEED * (speed * x));
                 SPY_GET_STICK(x, stick[3]);
-                Vec_AddScaled(&currentSpyTarget, &camera->matrix.row[1], &currentSpyTarget, SPY_STICK_SPEED * (speed * x));
+                Vec_AddScaled(&currentSpyTarget, &camera->CAMERA_MATRIX.row[1], &currentSpyTarget, SPY_STICK_SPEED * (speed * x));
                 SPY_GET_STICK(x, stick[1]);
-                Vec_AddScaled(&currentSpyTarget, &camera->matrix.row[2], &currentSpyTarget, SPY_STICK_SPEED * (speed * x));
+                Vec_AddScaled(&currentSpyTarget, &camera->CAMERA_MATRIX.row[2], &currentSpyTarget, SPY_STICK_SPEED * (speed * x));
             }
             if (buttons & 8) {
                 SPY_GET_STICK(x, stick[2]);
@@ -2347,9 +2376,9 @@ STATIC void AICamera_UpdateSpyCamera(s32 player)
                 cameraPitch += SPY_STICK_SPEED * x;
                 speed = buttons & 2 ? 16.0f : 2.0f;
                 SPY_GET_STICK(x, stick[0]);
-                Vec_AddScaled(&target, &camera->matrix.row[0], &currentSpyTarget, SPY_STICK_SPEED * (speed * x));
+                Vec_AddScaled(&target, &camera->CAMERA_MATRIX.row[0], &currentSpyTarget, SPY_STICK_SPEED * (speed * x));
                 SPY_GET_STICK(x, stick[1]);
-                Vec_AddScaled(&target, &camera->matrix.row[2], &target, SPY_STICK_SPEED * (speed * x));
+                Vec_AddScaled(&target, &camera->CAMERA_MATRIX.row[2], &target, SPY_STICK_SPEED * (speed * x));
                 poly = NULL;
                 TrkInfo_GetTerrainInfoFunc(&poly, &currentSpyTarget, NULL, "UCamAI.c", 3166);
                 if (poly) {
@@ -2381,8 +2410,8 @@ STATIC void AICamera_UpdateSpyCamera(s32 player)
             direction.w = 1.0f;
             Vec_AddScaled3(&position, &direction, &currentSpyTarget, -cameraDist);
             Camera_SetYawPitchRollF(camera, 1, cameraYaw, cameraPitch, cameraRoll);
-            CopyQuad(&camera->matrix.row[3], &position);
-            Mat_Copy(&camera->world, &camera->matrix);
+            CopyQuad(&camera->CAMERA_MATRIX.row[3], &position);
+            Mat_Copy(&camera->world, &camera->CAMERA_MATRIX);
             Camera_UpdateTransformInfo(camera);
         }
     }
@@ -2459,7 +2488,7 @@ void AICamera_CloseModule(void)
 
 CameraZone *CameraAI_AddZone(void)
 {
-    CameraZone *zone = Circular_MemAllocFunc(sizeof(CameraZone), 2, 16);
+    CameraZone *zone = Circular_MemAllocFunc(sizeof(CameraZone), 2, OBJECT_ALIGN);
 
     if (!gpCameraZoneList) {
         zone->next = NULL;

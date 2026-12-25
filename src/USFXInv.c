@@ -62,7 +62,7 @@ InvincibleSFX *InvincibleSFX_Create(InvincibleSFXInit *init)
     s32 i;
     PyroTrailInit trail;
 
-    system = Circular_MemAllocFunc(sizeof(InvincibleSFX), 2, 0x10);
+    system = Circular_MemAllocFunc(sizeof(InvincibleSFX), 2, OBJECT_ALIGN);
     if (!system) {
         return NULL;
     }

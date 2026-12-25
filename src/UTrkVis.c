@@ -71,7 +71,11 @@ STATIC void TK_vBuildStateBatches(DS_Batch **batches, Camera *camera)
     DS_EnableTransform(DS_TO_WCLIP, 1);
     Camera_UpdateClippingPlanesWithScaleFactor(camera, NULL);
     DS_vSetCameraClippingPlanes(camera);
+#ifdef VERSION_RELEASE
+    TK_SetTex1(camera, 0x160);
+#else
     TK_SetTex1(camera, 0x1E0);
+#endif
     batches[TK_BATCH_DRAW_CLIP]->poolMark = 0;
     batch = batches[TK_BATCH_DRAW_CLIP];
     DS_RecordBatch(batch);

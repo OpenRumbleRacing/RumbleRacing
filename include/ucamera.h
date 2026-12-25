@@ -70,6 +70,9 @@ typedef struct Camera {
     f32   frameRatio;
     f32   nearZ;
     f32   farZ;
+#ifdef VERSION_RELEASE
+    u8    unk_4B4[4];
+#endif
     f32   tanX;
     f32   tanY;
     CameraAngle angleX;
@@ -78,7 +81,9 @@ typedef struct Camera {
     CameraAngle doubleY;
     CameraAngle gsX;
     CameraAngle gsY;
+#ifndef VERSION_RELEASE
     u8    unk_4EC[4];
+#endif
     Vec4  planes[6];
     Vec4  points[6];
     f32   heading;
@@ -98,6 +103,12 @@ typedef struct Camera {
 } Camera;
 ASSERT_SIZE(Camera, 0x660);
 
+#ifdef VERSION_RELEASE
+#define CAMERA_MATRIX world
+#else
+#define CAMERA_MATRIX matrix
+#endif
+
 typedef struct CameraActor {
     ACTOR_FIELDS
     Camera *camera;
@@ -110,6 +121,12 @@ struct CameraAI;
 typedef void (*CameraAISimulateFunc)(struct CameraAI *ai, s32 player, f32 dt);
 typedef void (*CameraAIInitFunc)(struct CameraAI *ai, s32 player);
 typedef s32  (*CameraAIMatrixFunc)(struct CameraAI *ai, s32 player, Mat44 *matrix);
+
+#ifdef VERSION_RELEASE
+#define CAMERA_AI_NEW_FIELD s32 unk_80;
+#else
+#define CAMERA_AI_NEW_FIELD
+#endif
 
 #define CAMERA_AI_FIELDS \
     Camera *camera;           \
@@ -129,12 +146,17 @@ typedef s32  (*CameraAIMatrixFunc)(struct CameraAI *ai, s32 player, Mat44 *matri
     CameraAIMatrixFunc getMatrix;     \
     f32     ceiling;          \
     s32     unk_50; \
-    u8      unk_54[0x2C];
+    u8      unk_54[0x2C]; \
+    CAMERA_AI_NEW_FIELD
 
 typedef struct CameraAI {
     CAMERA_AI_FIELDS
 } CameraAI;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(CameraAI, 0x90);
+#else
 ASSERT_SIZE(CameraAI, 0x80);
+#endif
 
 CameraAI *AICamera_GetAICamera(s32 player);
 void Camera_SetFieldOfView(Camera *camera, s32 update, f32 fov);

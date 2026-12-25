@@ -7,6 +7,12 @@
 #define UCIRC_H
 #include "types.h"
 
+#ifdef VERSION_RELEASE
+#define OBJECT_ALIGN 64
+#else
+#define OBJECT_ALIGN 16
+#endif
+
 void  Circular_CloseModule(void);
 void *Circular_MemAllocFunc(s32 size, s32 flags, s32 align);
 void  Circular_MemFreeFunc(void *ptr);

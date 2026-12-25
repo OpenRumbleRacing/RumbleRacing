@@ -44,15 +44,26 @@ typedef void (*ColliderSimulateFunc)(PhysicalObject *object, struct Collider *se
 typedef void (*ColliderTerrainFunc)(struct Collider *self, Vec4 *position);
 typedef void (*ColliderPreProcessFunc)(struct Collider *self, Mat44 *matrix);
 
+#ifdef VERSION_RELEASE
+#define COLLIDER_NEW_FIELD_1 u8 unk_070[4];
+#define COLLIDER_PADDING     u8 unk_07C[4];
+#define COLLIDER_NEW_FIELD_2 u8 unk_1E0[4];
+#else
+#define COLLIDER_NEW_FIELD_1
+#define COLLIDER_PADDING     u8 unk_078[8];
+#define COLLIDER_NEW_FIELD_2
+#endif
+
 #define COLLIDER_FIELDS \
     ColliderSimulateFunc   simulate;      \
     ColliderTerrainFunc    terrain;       \
     ColliderPreProcessFunc preProcess;    \
     TrkPoly   **poly;                 \
     ColliderBox     box;                  \
+    COLLIDER_NEW_FIELD_1                  \
     f32             airTime;              \
     f32             ground;               \
-    u8              unk_078[8]; \
+    COLLIDER_PADDING                      \
     ColliderContact fence;                \
     ColliderContact floor;                \
     Vec4            groundNormal;         \
@@ -79,8 +90,14 @@ typedef void (*ColliderPreProcessFunc)(struct Collider *self, Mat44 *matrix);
     f32             groundTorque;         \
     f32             relativeSpeed;        \
     f32             hitForward;           \
+    COLLIDER_NEW_FIELD_2                  \
     u8              shape;                \
     u8              surface;
+
+typedef struct {
+    COLLIDER_FIELDS
+} SphericalCollider;
+ASSERT_SIZE(SphericalCollider, 0x1F0);
 
 typedef struct Collider {
     COLLIDER_FIELDS
@@ -88,12 +105,20 @@ typedef struct Collider {
     f32 bottom;
     f32 top;
 } Collider;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(Collider, 0x200);
+#else
 ASSERT_SIZE(Collider, 0x1F0);
+#endif
 
 typedef struct {
     COLLIDER_FIELDS
     s32          unk_1E4;
+#ifdef VERSION_RELEASE
+    u8           unk_1EC[4];
+#else
     u8           unk_1E8[8];
+#endif
     f32          grounds[2][4];
     Mat44        localCorners[2];
     Mat44        corners[2];
@@ -336,7 +361,7 @@ s32 Collider_Init(Collider *self, ColliderInit *init)
     self->flags = init->flags;
     poly = init->poly;
     if (poly == NULL) {
-        poly = Circular_MemAllocFunc(sizeof(TrkPoly *), 2, 16);
+        poly = Circular_MemAllocFunc(sizeof(TrkPoly *), 2, OBJECT_ALIGN);
         if (poly == NULL) {
             return 0;
         }
@@ -639,7 +664,7 @@ static inline s32 SphericalCollider_InitOrFree(Collider *self, SphericalCollider
 
 Collider *SphericalCollider_Create(SphericalColliderInit *init)
 {
-    Collider *self = Circular_MemAllocFunc(sizeof(Collider), 2, 16);
+    Collider *self = Circular_MemAllocFunc(sizeof(SphericalCollider), 2, OBJECT_ALIGN);
 
     if (self == NULL) {
         return NULL;
@@ -814,7 +839,7 @@ static inline s32 CylinderCollider_InitOrFree(Collider *self, CylinderColliderIn
 
 Collider *CylinderCollider_Create(CylinderColliderInit *init)
 {
-    Collider *self = Circular_MemAllocFunc(sizeof(Collider), 2, 16);
+    Collider *self = Circular_MemAllocFunc(sizeof(Collider), 2, OBJECT_ALIGN);
 
     if (self == NULL) {
         return NULL;
@@ -1381,7 +1406,7 @@ static inline s32 VectorClusterCollider_InitOrFree(VectorClusterCollider *self, 
 
 VectorClusterCollider *VectorClusterCollider_Create(VectorClusterColliderInit *init)
 {
-    VectorClusterCollider *self = Circular_MemAllocFunc(sizeof(VectorClusterCollider), 2, 16);
+    VectorClusterCollider *self = Circular_MemAllocFunc(sizeof(VectorClusterCollider), 2, OBJECT_ALIGN);
 
     if (self == NULL) {
         return NULL;

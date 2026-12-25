@@ -65,6 +65,9 @@ extern s32          gStreamStartupTimer;
 extern u8           gUrgentStreamWaiting;
 extern s32          gLastAVClipLoaded;
 extern u8           gVideoAudioClipMask;
+#ifdef VERSION_RELEASE
+extern s32          gAVClipDeadline;
+#endif
 extern Resource    *gLastUnexecData;
 extern Resource    *gFirstUnexecData;
 extern s8           gChannelHaveBeenReset;
@@ -147,6 +150,7 @@ s32   Variables_Parse(u8 *script, s32 a, s32 b, s32 c);
 void VI_vStreamDispatch(StreamChunk *chunk);
 
 s32  UAudio_GetAnnouncerVolumeToUse(void);
+s32  UAudio_GetMusicVolume(void);
 s32  UAudio_GetMusicVolumeToUse(void);
 void UAudio_InitStreamingSound(s32 clip);
 u8   UAudio_PlayStreamingSound(void);
@@ -1164,6 +1168,9 @@ void Stream_AudioStreamDone(void)
     if (!(gVideoAudioClipMask & (CLIP_PLAYING | CLIP_STARTING))) {
         gVideoAudioClipMask |= CLIP_DONE;
     }
+#ifdef VERSION_RELEASE
+    gAVClipDeadline = 0;
+#endif
 }
 
 s32 Stream_GetAVClip(s32 *clip)
@@ -1184,6 +1191,9 @@ s32 Stream_GetAVClip(s32 *clip)
         gVideoAudioClipMask |= CLIP_PLAYING | CLIP_STARTING;
         UAudio_InitStreamingSound(gLastAVClipLoaded);
         playing = UAudio_PlayStreamingSound();
+#ifdef VERSION_RELEASE
+        gAVClipDeadline = gSimuTick + 13200;
+#endif
         gVideoAudioClipMask &= ~CLIP_STARTING;
         if (!playing) {
             Stream_AudioStreamDone();
@@ -1700,7 +1710,11 @@ void Stream_InitModule(const char *name)
 
 void Stream_StartMusic(s32 checkVolume)
 {
+#ifdef VERSION_RELEASE
+    s32 volume = checkVolume ? UAudio_GetMusicVolume() : 1;
+#else
     s32 volume = checkVolume ? UAudio_GetMusicVolumeToUse() : 1;
+#endif
     StreamFile *file = &gStrmCB[gCurStreamFileIndex];
 
     if (file->numMusicBlocks && volume > 0 && file->eof) {

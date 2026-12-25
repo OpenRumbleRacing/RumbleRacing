@@ -175,6 +175,9 @@ typedef struct {
     f32  knob;
     s16  timeLimit;
     FE_Locks locks;
+#ifdef VERSION_RELEASE
+    u8   unk_234;
+#endif
     u8   difficulty;
     u8   powerUps;
     u8   setName;
@@ -226,6 +229,9 @@ typedef struct {
     s8   answer;
     u8   scansToWait;
     s32  slot;
+#ifdef VERSION_RELEASE
+    u8   unk_2644[0x3C];
+#endif
     MemCrd_DirEntry dir[20];
     s32  numDirEntries;
     s32  cardState;
@@ -243,7 +249,11 @@ typedef struct {
     u16 *title;
     u8   unk_50C8[0x38];
 } FE_Data;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(FE_Data, 0x5140);
+#else
 ASSERT_SIZE(FE_Data, 0x5100);
+#endif
 extern FE_Data gFEData;
 
 void FE_SetAlphaModifier(f32 tl, f32 tr, f32 br, f32 bl);

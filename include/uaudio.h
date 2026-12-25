@@ -68,7 +68,6 @@ void UAudio_AddCockpitSound(s32 sound, s32 player);
 u8 UAudio_GetMode(void);
 void UAudio_SetNumberOfPlayers(s32 count);
 u8 UAudio_GetSfxVolume(void);
-u8 UAudio_GetMusicVolume(void);
 u8 UAudio_GetAnnouncerVolume(void);
 u8 UAudio_GetEngineVolume(void);
 void UAudio_UnloadBanks(void);

@@ -167,6 +167,9 @@ typedef struct {
     s32         demoTimer;
     s32         idleTime;
     char        text[0xA0];
+#ifdef VERSION_RELEASE
+    s32         unk_0C0;
+#endif
     s16         question;
     s32         screenVar;
     s32         numSteps;
@@ -233,7 +236,11 @@ typedef struct {
     s8          carMode[2];
     u8          unk_7C6[2];
     FE_TrackName trackNames[8][2];
+#ifdef VERSION_RELEASE
+    u8          unk_8C8[0x14];
+#else
     u8          unk_8C8[0x18];
+#endif
     struct Object *splineMap;
     s8          unk_8E4;
     u8          unk_8E5[3];

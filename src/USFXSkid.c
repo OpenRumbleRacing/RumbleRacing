@@ -225,8 +225,8 @@ s32 SkidMark_Init(SkidMark *mark, SkidMarkInit *init)
     if (mark->maxStrips > 16) {
         mark->maxStrips = 16;
     }
-    mark->edges = Circular_MemAllocFunc(init->maxEdges * sizeof(SkidEdge), 2, 16);
-    mark->strips = Circular_MemAllocFunc(init->maxStrips * sizeof(SkidStrip), 2, 16);
+    mark->edges = Circular_MemAllocFunc(init->maxEdges * sizeof(SkidEdge), 2, OBJECT_ALIGN);
+    mark->strips = Circular_MemAllocFunc(init->maxStrips * sizeof(SkidStrip), 2, OBJECT_ALIGN);
     mark->currEdge = 0;
     mark->currStrip = 0;
     mark->firstStrip = 0;
@@ -266,7 +266,7 @@ s32 SkidMark_Init(SkidMark *mark, SkidMarkInit *init)
 
 SkidMark *SkidMark_Create(SkidMarkInit *init)
 {
-    SkidMark *mark = Circular_MemAllocFunc(sizeof(SkidMark), 2, 16);
+    SkidMark *mark = Circular_MemAllocFunc(sizeof(SkidMark), 2, OBJECT_ALIGN);
 
     if (!mark) {
         return NULL;

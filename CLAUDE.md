@@ -202,8 +202,9 @@ from the map itself.
 
 ## State
 
-Release: 1,006 of the 1,488 functions with a known address match, with no change to the C yet; 257 have no address.
-Of the 482 that fail, 97 differ by 1 to 3 words, mostly structure offsets.
+Release: 1,154 of the 1,488 functions with a known address match; 257 have no address. Of the 334 that fail, 25
+differ by 10 words or fewer. The layouts of `FE_Manager`, `FE_Data`, `FO_Font`, `FO_FontMgr`, `Camera`, `CameraAI`,
+`Collider`, `Particle`, `ST_Star` and `VI_Video` are done.
 
 Prototype, `make match`: 1,745 of 1,745, every function of the game's own C (`Hud_DrawLine` is not in the image and not counted). `make vu`: both
 micro code files. The raw-file path is `UStream.c` (blocks, chunks, decompression, queues),

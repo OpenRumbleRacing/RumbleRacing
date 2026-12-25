@@ -34,7 +34,13 @@ typedef struct {
 #define GROUND_KIND_WATER 7
 #define GROUND_KIND_18    18
 
-extern BouncerInfo gsBouncerBehavior[11];
+#ifdef VERSION_RELEASE
+#define NUM_BOUNCERS 13
+#else
+#define NUM_BOUNCERS 11
+#endif
+
+extern BouncerInfo gsBouncerBehavior[NUM_BOUNCERS];
 
 void VM_vAddObjectToCurrentViewportObjectsList(void *object, s32 arg);
 void Object_Init(Object *self, Object3D *model, s32 flags);
@@ -540,7 +546,7 @@ BouncerInfo *BouncerBehavior_GetInfoFromActor(GroundActor *actor)
 {
     s32 kind = actor->bouncerKind;
 
-    if (kind < 0 || kind >= 11) {
+    if (kind < 0 || kind >= NUM_BOUNCERS) {
         return NULL;
     }
     return &gsBouncerBehavior[kind];
@@ -548,7 +554,7 @@ BouncerInfo *BouncerBehavior_GetInfoFromActor(GroundActor *actor)
 
 BouncerInfo *BouncerBehavior_GetInfo(s32 kind)
 {
-    if (kind < 0 || kind >= 11) {
+    if (kind < 0 || kind >= NUM_BOUNCERS) {
         return NULL;
     }
     return &gsBouncerBehavior[kind];
@@ -782,7 +788,11 @@ void Tumbler_WakeUp(GroundActor *actor)
     init.unk_30.x = 1.0f;
     init.unk_30.y = 1.0f;
     init.unk_30.z = 1.0f;
+#ifdef VERSION_RELEASE
+    init.unk_30.w = 1.0f;
+#else
     init.unk_30.w = 0.0f;
+#endif
     init.gravity = info->gravity;
     init.bounce = info->bounce;
     init.friction = info->friction;
@@ -1015,4 +1025,4 @@ explode:
     }
 }
 
-GLOBAL(BouncerInfo gsBouncerBehavior[11]);
+GLOBAL(BouncerInfo gsBouncerBehavior[NUM_BOUNCERS]);

@@ -275,7 +275,7 @@ def main():
             got[i] = j, how + ' ?'
 
     # Data: the same instruction in both, so the same object.
-    seen = collections.defaultdict(collections.Counter)
+    seen, starts = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
     for i, (j, how) in got.items():
         if how.endswith('?'):
             continue
@@ -284,6 +284,8 @@ def main():
             s = kind == kind2 == 'data' and X.find(a)
             if s and s.name[0] not in '@$.':
                 seen[s][b - (a - s.addr), old[i].key == new[j].key] += 1
+                if a == s.addr:
+                    starts[s][b] += 1
     data, unsure = {}, 0
     for s, both in seen.items():
         v = collections.Counter()
@@ -291,7 +293,10 @@ def main():
             if equal or not any(e for _, e in both):
                 v[a] += n
         a, n = v.most_common(1)[0]
-        if n >= 0.8 * sum(v.values()):
+        b, m = starts[s].most_common(1)[0] if starts[s] else (0, 0)
+        if m > 1 and m >= 0.8 * sum(starts[s].values()):    # a member can move, the start of the object cannot
+            data[s] = b
+        elif n >= 0.8 * sum(v.values()):
             data[s] = a
         else:
             unsure += 1

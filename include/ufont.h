@@ -76,7 +76,11 @@ typedef struct {
 } FO_PacketList;
 ASSERT_SIZE(FO_PacketList, 0x1C404);
 
+#ifdef VERSION_RELEASE
+#define NUM_FONTS 10
+#else
 #define NUM_FONTS 11
+#endif
 
 typedef struct {
     s32            cluts[3];
@@ -87,7 +91,7 @@ typedef struct {
     FO_AddMode     addMode;
     u8             unk_205[3];
 } FO_FontMgr;
-ASSERT_SIZE(FO_FontMgr, 0x208);
+ASSERT_SIZE(FO_FontMgr, 0x1DC + NUM_FONTS * 4);
 
 extern FO_FontMgr *FO_sgspCurrentFontMgr;
 

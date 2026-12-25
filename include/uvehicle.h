@@ -491,10 +491,17 @@ typedef struct VehicleCollision {
     f32    minZ;
     f32    maxZ;
     f32    halfSize[3];
+#ifdef VERSION_RELEASE
+    u8     unk_044[0x30];
+    f32    airTime;
+    f32    ground;
+    u8     unk_07C[4];
+#else
     u8     unk_044[0x2C];
     f32    airTime;
     f32    ground;
     u8     unk_078[8];
+#endif
     Vec4   fencePoint;
     Vec4   fenceNormal;
     s16    fenceHit;
@@ -527,10 +534,17 @@ typedef struct VehicleCollision {
     u8     unk_1C4[0xC];
     f32    groundFriction;
     f32    groundTorque;
+#ifdef VERSION_RELEASE
+    u8     unk_1D8[0xC];
+    u8     shape;
+    s32    unk_1E4;
+    u8     unk_1EC[0xA4];
+#else
     u8     unk_1D8[8];
     u8     shape;
     s32    unk_1E4;
     u8     unk_1E8[0xA8];
+#endif
     Vec4   corners[2][4];
 } VehicleCollision;
 

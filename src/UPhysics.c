@@ -298,7 +298,7 @@ static inline s32 SphericalPhysics_InitOrFree(Physics *self, SphericalPhysicsIni
 
 Physics *SphericalPhysics_Create(SphericalPhysicsInit *init)
 {
-    Physics *self = Circular_MemAllocFunc(sizeof(Physics), 2, 16);
+    Physics *self = Circular_MemAllocFunc(sizeof(Physics), 2, OBJECT_ALIGN);
 
     if (self == NULL) {
         return NULL;
@@ -370,7 +370,7 @@ static inline s32 CylinderPhysics_InitOrFree(Physics *self, CylinderPhysicsInit 
 
 Physics *CylinderPhysics_Create(CylinderPhysicsInit *init)
 {
-    Physics *self = Circular_MemAllocFunc(sizeof(Physics), 2, 16);
+    Physics *self = Circular_MemAllocFunc(sizeof(Physics), 2, OBJECT_ALIGN);
 
     if (self == NULL) {
         return NULL;
@@ -445,7 +445,7 @@ static inline s32 BoxPhysics_InitOrFree(Physics *self, BoxPhysicsInit *init)
 
 Physics *BoxPhysics_Create(BoxPhysicsInit *init)
 {
-    Physics *self = Circular_MemAllocFunc(sizeof(Physics), 2, 16);
+    Physics *self = Circular_MemAllocFunc(sizeof(Physics), 2, OBJECT_ALIGN);
 
     if (self == NULL) {
         return NULL;

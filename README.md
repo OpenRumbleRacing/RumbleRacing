@@ -14,8 +14,8 @@ Prototype:
 
 Release:
 
-- Without changes to the source code, 1,006 functions agree with the release.
-- 482 functions do not agree, and 257 functions of the prototype have no known address in the release.
+- 1,154 functions agree with the release.
+- 334 functions do not agree, and 257 functions of the prototype have no known address in the release.
 - The micro code for VU0 is the same as in the prototype. The micro code for VU1 is different.
 
 The project compares each function with the original. It does not make a full game executable.

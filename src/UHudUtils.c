@@ -658,7 +658,11 @@ STATIC u8 HU_boManageTimer(HU_Timer *timer, HU_NodeMgr *puffs, f32 dt)
 STATIC void HU_vSetTimerDotsPosition(HU_Timer *timer, f32 x, f32 y)
 {
     timer->dots.x = x;
+#ifdef VERSION_RELEASE
+    timer->dots.y = 0.002f + y;
+#else
     timer->dots.y = 0.001f + y;
+#endif
 }
 
 STATIC void HU_vSetTimerPosition(HU_Timer *timer, f32 x, f32 y)

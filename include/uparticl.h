@@ -110,6 +110,19 @@ typedef struct {
 ASSERT_SIZE(ParticleSystemInit, 0x110);
 
 typedef struct {
+#ifdef VERSION_RELEASE
+    Vec4  position;
+    f32   sin;
+    f32   cos;
+    u8    unk_18[4];
+    f32   halfSize;
+    Vec4  color;
+    s32   kind;
+    s32   flags;
+    f32   life;
+    f32   unk_0C;
+    Vec4  velocity;
+#else
     s32   kind;
     s32   flags;
     f32   life;
@@ -121,6 +134,7 @@ typedef struct {
     u8    unk_38[4];
     f32   halfSize;
     Vec4  color;
+#endif
     f32   size;
     struct TrkPoly *poly;
     u8    unk_58[8];
@@ -132,7 +146,11 @@ typedef struct {
     f32   spinZ;
     u8    unk_78[8];
 } Particle;
+#ifdef VERSION_RELEASE
+#define SIMPLE_PARTICLE_SIZE 0x80
+#else
 #define SIMPLE_PARTICLE_SIZE 0x70
+#endif
 ASSERT_SIZE(Particle, 0x80);
 
 #define PARTICLE_INFO_FLAGS 0xFFFF

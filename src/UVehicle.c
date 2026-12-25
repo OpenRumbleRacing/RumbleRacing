@@ -2874,7 +2874,7 @@ STATIC void Vehicle_InitBasicVehicleAssembly(VehicleAssemblyInit *init, VehicleA
 
 VehicleAssembly *Vehicle_CreateBasicVehicleAssembly(VehicleAssemblyInit *init)
 {
-    VehicleAssembly *assembly = Circular_MemAllocFunc(sizeof(VehicleAssembly), 2, 16);
+    VehicleAssembly *assembly = Circular_MemAllocFunc(sizeof(VehicleAssembly), 2, OBJECT_ALIGN);
 
     Vehicle_InitBasicVehicleAssembly(init, assembly);
     return assembly;
@@ -2996,7 +2996,7 @@ STATIC void Vehicle_InitCarLevel2Assembly(VehicleAssemblyInit *init, CarLevel2As
 
 CarLevel2Assembly *Vehicle_CreateCarLevel2Assembly(VehicleAssemblyInit *init)
 {
-    CarLevel2Assembly *assembly = Circular_MemAllocFunc(sizeof(CarLevel2Assembly), 2, 16);
+    CarLevel2Assembly *assembly = Circular_MemAllocFunc(sizeof(CarLevel2Assembly), 2, OBJECT_ALIGN);
 
     Vehicle_InitCarLevel2Assembly(init, assembly);
     return assembly;
@@ -3086,7 +3086,7 @@ STATIC void Vehicle_InitRocketCarAssembly(VehicleAssemblyInit *init, RocketCarAs
 
 RocketCarAssembly *Vehicle_CreateRocketCarAssembly(VehicleAssemblyInit *init)
 {
-    RocketCarAssembly *assembly = Circular_MemAllocFunc(sizeof(RocketCarAssembly), 2, 16);
+    RocketCarAssembly *assembly = Circular_MemAllocFunc(sizeof(RocketCarAssembly), 2, OBJECT_ALIGN);
 
     Vehicle_InitRocketCarAssembly(init, assembly);
     return assembly;
@@ -3159,7 +3159,7 @@ STATIC void Vehicle_InitRoadCaptainExtraAssembly(RoadCaptainExtraAssemblyInit *i
 
 RoadCaptainExtraAssembly *Vehicle_CreateRoadCaptainExtraAssembly(RoadCaptainExtraAssemblyInit *init)
 {
-    RoadCaptainExtraAssembly *assembly = Circular_MemAllocFunc(sizeof(RoadCaptainExtraAssembly), 2, 16);
+    RoadCaptainExtraAssembly *assembly = Circular_MemAllocFunc(sizeof(RoadCaptainExtraAssembly), 2, OBJECT_ALIGN);
 
     Vehicle_InitRoadCaptainExtraAssembly(init, assembly);
     return assembly;
@@ -4636,7 +4636,7 @@ Vehicle *Vehicle_Create(VehicleInit *init)
     f32 top;
     f32 height;
 
-    vehicle = Circular_MemAllocFunc(sizeof(Vehicle), 2, 16);
+    vehicle = Circular_MemAllocFunc(sizeof(Vehicle), 2, OBJECT_ALIGN);
     vehicle->car = init->car;
     vehicle->powerups = 0;
     vehicle->shiftTimer = 0.0f;
@@ -5059,6 +5059,12 @@ f32 Vehicle_PredictHangTime(Vehicle *vehicle)
     return time + second;
 }
 
+#ifdef VERSION_RELEASE
+#define FAKE_OBJECT_FLAGS 0x51
+#else
+#define FAKE_OBJECT_FLAGS 0x11
+#endif
+
 void Vehicle_InitModule(void)
 {
     SFXSurfaceInit init;
@@ -5081,7 +5087,7 @@ void Vehicle_InitModule(void)
     init.unk_58 = -1;
     init.flags = SURFACE_COLORED;
     gpTireGlow = SFXSurface_Create(&init);
-    Object_Init(&gsFakeObjectWithSimpleShadowFlags, NULL, 0x11);
+    Object_Init(&gsFakeObjectWithSimpleShadowFlags, NULL, FAKE_OBJECT_FLAGS);
 }
 
 void Vehicle_CleanupModule(void)

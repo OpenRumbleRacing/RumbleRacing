@@ -44,7 +44,12 @@ extern AudioMainInfo gAudMainInfo;
 typedef struct AudioNode {
     s32               unk_00;
     u16               unk_04;
+#ifdef VERSION_RELEASE
+    u8                id;
+    u8                active;
+#else
     u16               id;
+#endif
     struct AudioNode *next;
     struct AudioNode *prev;
 } AudioNode;
@@ -1058,7 +1063,9 @@ STATIC StreamAudioChunk *UAudio_GetNextMovieAudioChunk(s32 unused)
 STATIC void UAudEE_InitEngineInfo(void)
 {
     gCarBankIndex = 2;
+#ifndef VERSION_RELEASE
     gCarLoadHeader.count = 0;
+#endif
 }
 
 STATIC void UAudEE_CloseEngines(void)
@@ -1216,6 +1223,9 @@ s32 UAudio_AddTravelSound(s16 sound, Vec4 *position, f32 a, f32 b)
     }
     List_AddTail(&gAmbUsedList, node);
     AmbientSoundWork(AUDIO_TRAVEL_ADD, sound, position, a, b, node->id);
+#ifdef VERSION_RELEASE
+    node->active = 1;
+#endif
     return node->id;
 }
 
@@ -1247,6 +1257,12 @@ void UAudio_DelTravelSound(s32 id)
     Vec4 position;
     AudioNode *node = &gAmbientSounds[id];
 
+#ifdef VERSION_RELEASE
+    if (!node->active) {
+        return;
+    }
+    node->active = 0;
+#endif
     List_DelItem(&gAmbUsedList, node);
     List_AddTail(&gAmbFreeList, node);
     AmbientSoundWork(AUDIO_TRAVEL_DELETE, 0, &position, 0.0f, 0.0f, id);

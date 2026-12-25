@@ -318,7 +318,11 @@ STATIC void Camera_CreateActor(Camera *camera)
     def.base.life = 100;
     def.base.damage = 0;
     def.camera = camera;
+#ifdef VERSION_RELEASE
+    def.radius = 0.25f;
+#else
     def.radius = 0.3125f;
+#endif
     def.base.position[0] = 0.0f;
     def.base.position[1] = 0.0f;
     def.base.position[2] = 0.0f;

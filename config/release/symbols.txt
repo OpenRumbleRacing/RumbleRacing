@@ -2780,6 +2780,7 @@
   001FD8E0 00001900 .bss	gstpTreadUVs	(USFXSkid.c)	; data
   00201530 0001F400 .bss	gPrimInfo	(LLPrims.c)	; data
   00220930 00007D00 .bss	xpTwisterRenderBuffer	(UTwister.c)	; data
+  00228640 00005100 .bss	gFEData	(FE_Core.c)	; data
   0022D780 00006000 .bss	gGrid_xpUVs	(FE_Utils.c)	; data
   00233780 00006000 .bss	gGrid_xpColors	(FE_Utils.c)	; data
   00239780 00006000 .bss	gGrid_xpVertices	(FE_Utils.c)	; data

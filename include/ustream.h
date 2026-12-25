@@ -13,7 +13,11 @@
 
 #define STREAM_BLOCK_SIZE    0x6000
 #define MAX_STREAM_FILES     2
+#ifdef VERSION_RELEASE
+#define MAX_READY_CHUNKS     64
+#else
 #define MAX_READY_CHUNKS     8
+#endif
 #define PLAYBACK_QUEUE_SIZE  8
 #define NUM_VOICE_OVER_GROUPS 77
 

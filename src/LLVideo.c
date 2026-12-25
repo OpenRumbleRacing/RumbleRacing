@@ -44,8 +44,16 @@ typedef struct {
     u8  data[1];
 } VI_Chunk;
 
+#ifdef VERSION_RELEASE
+#define VIDEO_RING_SLOTS 1024
+#define VIDEO_FIRST_FEED 64
+#else
+#define VIDEO_RING_SLOTS 128
+#define VIDEO_FIRST_FEED 32
+#endif
+
 typedef struct {
-    VI_Chunk *slots[128];
+    VI_Chunk *slots[VIDEO_RING_SLOTS];
     s32 writeIndex;
     s32 readIndex;
     s32 count;
@@ -68,10 +76,18 @@ typedef struct {
 typedef struct {
     u8  image[0xE0000];
     u8  work[VIDEO_WORK_SIZE];
+#ifdef VERSION_RELEASE
+    VI_StreamRingBuffer ring;
+    u8  unk_1DD80C[4];
+    Mpeg mpeg;
+    VI_Chunk *chunk;
+    PI_ImageLoader loader;
+#else
     Mpeg mpeg;
     VI_Chunk *chunk;
     PI_ImageLoader loader;
     VI_StreamRingBuffer ring;
+#endif
     s32 slot;
     u8  playing;
     u8  ended;
@@ -85,14 +101,20 @@ typedef struct {
     s32 height;
     f32 maxU;
     f32 maxV;
+#ifndef VERSION_RELEASE
     u8  unk_1DCA94[4];
+#endif
     s64 lastTime;
     f32 frameTime;
     s32 frame;
     u8  hasSize;
     u8  unk_1DCAA9[7];
 } VI_Video;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(VI_Video, 0x1DD8B0);
+#else
 ASSERT_SIZE(VI_Video, 0x1DCAB0);
+#endif
 
 typedef struct {
     VI_Video  *videos[8];
@@ -179,7 +201,7 @@ STATIC s32 VI_iManageStreamProgress(VI_Video *video)
 
 STATIC void VI_vInitialVideoSequenceFeed(VI_Video *video)
 {
-    while (VI_iManageStreamProgress(video) < 32) {
+    while (VI_iManageStreamProgress(video) < VIDEO_FIRST_FEED) {
         UAudio_UpdateMovie();
     }
 }

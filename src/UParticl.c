@@ -718,7 +718,7 @@ void ParticleFountain_DownloadInstance(Resource *res)
 
     def = (ParticleFountainDef *)((u8 *)Resources_GetDataInBuffer(res->data, res->size, 'tACT', res->key2) - 4);
     if ((!gSplitScreen || !(def->flags & FOUNTAIN_ONE_PLAYER)) && gFEData.lookBack == 1) {
-        fountain = Circular_MemAllocFunc(sizeof(ParticleFountain), 2, 16);
+        fountain = Circular_MemAllocFunc(sizeof(ParticleFountain), 2, OBJECT_ALIGN);
         if (!fountain) {
             Circular_MemFreeFunc(res);
             return;
@@ -1020,7 +1020,7 @@ ParticleSystem *ParticleSystem_Create(ParticleSystemInit *init)
     s32 size;
     Vec4 position;
 
-    system = Circular_MemAllocFunc(sizeof(ParticleSystem), 2, 16);
+    system = Circular_MemAllocFunc(sizeof(ParticleSystem), 2, OBJECT_ALIGN);
     if (!system) {
         return NULL;
     }
@@ -1049,7 +1049,7 @@ ParticleSystem *ParticleSystem_Create(ParticleSystemInit *init)
     system->capacity = system->capacityBlocks * 32;
     system->count = 0;
     system->first = 0;
-    system->particles = Circular_MemAllocFunc(system->capacity * ParticleSystem_GetParticleSize(system), 2, 16);
+    system->particles = Circular_MemAllocFunc(system->capacity * ParticleSystem_GetParticleSize(system), 2, OBJECT_ALIGN);
     if (!system->particles) {
         Circular_MemFreeFunc(system);
         return NULL;
@@ -2448,12 +2448,12 @@ ModelResourceList *ModelResourceList_CreateFromGlobals(s32 first, s32 last)
     s32 i;
     ModelResourceList *list;
 
-    list = Circular_MemAllocFunc(sizeof(ModelResourceList), 2, 16);
+    list = Circular_MemAllocFunc(sizeof(ModelResourceList), 2, OBJECT_ALIGN);
     if (!list) {
         return NULL;
     }
     list->count = last - first + 1;
-    list->models = Circular_MemAllocFunc(list->count * sizeof(void *), 2, 16);
+    list->models = Circular_MemAllocFunc(list->count * sizeof(void *), 2, OBJECT_ALIGN);
     if (!list->models) {
         Circular_MemFreeFunc(list);
         return NULL;

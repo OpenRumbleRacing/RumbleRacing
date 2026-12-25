@@ -308,7 +308,7 @@ PyroTrail *PyroTrail_Create(PyroTrailInit *init)
     f32 yaw;
     f32 pitch;
 
-    trail = Circular_MemAllocFunc(sizeof(PyroTrail), 2, 16);
+    trail = Circular_MemAllocFunc(sizeof(PyroTrail), 2, OBJECT_ALIGN);
     if (!trail) {
         return NULL;
     }

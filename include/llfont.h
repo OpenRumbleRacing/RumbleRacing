@@ -56,8 +56,14 @@ typedef struct {
 } FO_ImageHeader;
 ASSERT_SIZE(FO_ImageHeader, 0x10);
 
+#ifdef VERSION_RELEASE
+#define FO_DMA_BUFFER_SIZE 100000
+#else
+#define FO_DMA_BUFFER_SIZE 80000
+#endif
+
 typedef struct {
-    u8             unk_00000[0x13880];
+    u8             unk_00000[FO_DMA_BUFFER_SIZE];
     f32            lineHeight;
     s32            antialias;
     u64           *gifTag;
@@ -80,7 +86,7 @@ typedef struct {
     FO_DrawMode   drawMode;
     u8             unk_18AF5[0xB];
 } FO_Font;
-ASSERT_SIZE(FO_Font, 0x13CE0);
+ASSERT_SIZE(FO_Font, FO_DMA_BUFFER_SIZE + 0x460);
 
 void FO_vCreateCLUTs(s32 *cluts);
 void FO_vFreeFont(FO_Font *font);

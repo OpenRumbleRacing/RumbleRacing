@@ -35,6 +35,7 @@
 #define __abs(x) ((x) < 0 ? -(x) : (x))
 #endif
 
+u8 UAudio_GetMusicVolume(void);
 int   sprintf(char *out, const char *fmt, ...);
 void *Mem_set(void *dst, s32 value, s32 size);
 
