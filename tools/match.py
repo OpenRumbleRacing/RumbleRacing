@@ -46,10 +46,10 @@ def compile_unit(unit, flags=FLAGS, out=BUILD):
     obj = os.path.join(ROOT, out, unit[:-2] + '.o')
     if os.path.exists(obj):
         os.remove(obj)          # never compare against a stale object
-    r = subprocess.run([os.path.join(ROOT, 'tools', 'mwcc.sh'), '-c', *flags, *DEFINES,
-                        '-i', os.path.join(ROOT, 'include'), '-o', obj,
-                        os.path.join(ROOT, 'src', unit)],
-                       capture_output=True, text=True)
+    # Relative paths: the length of a full path can change the order in which mwcc loads constants.
+    r = subprocess.run([os.path.join('tools', 'mwcc.sh'), '-c', *flags, *DEFINES, '-i', 'include',
+                        '-o', os.path.relpath(obj, ROOT), 'src/' + unit],
+                       capture_output=True, text=True, cwd=ROOT)
     good = r.returncode == 0 and os.path.exists(obj)
     return unit, obj if good else None, r.stdout + r.stderr
 

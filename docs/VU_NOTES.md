@@ -1,123 +1,39 @@
-# Vector unit micro code
+# VU micro code: notes on LLVU0_A.dsm and LLVU1_A.dsm
 
-This document describes the micro code of the two vector units (VU0 and VU1) of Rumble Racing. It also gives the
-differences between the prototype (7 February 2001) and the release (21 March 2001).
+Facts below come from the micro code itself, from the C code, or from the image. Lines that start with
+**Inference** are not proven. Every formula was also compared with a run of the micro code in a small
+simulator written for this work (random inputs). The simulator has no exact pipeline timing, and nothing
+was run on a console or in an emulator.
 
-- `src/LLVU0_A.dsm` has the micro code for VU0. The game uses it for matrix and collision calculations.
-- `src/LLVU1_A.dsm` has the micro code for VU1. The game uses it to draw.
+Micro addresses are those of the prototype, unless the text says release. The last section tells what is
+different in the release.
 
-The facts come from the micro code, the C code and the two executables. We also compared each formula with the micro
-code in a small simulator, with random input. The simulator does not have the exact timing of the hardware. We did not
-run the micro code on a console or in an emulator.
+## Check
 
-## Differences between the versions
+    python3 tools/vu.py                  assemble both files, compare every byte and label
+    python3 tools/vu.py -l LLVU0_A.dsm   listing with micro addresses
+    python3 tools/vu.py -t               self-test of the instruction table
+    make vu VERSION=release              the same check for the release
 
-| | Prototype | Release |
-| --- | --- | --- |
-| VU0 code | 2,864 bytes | The same bytes |
-| VU1 code | 12,272 bytes | 11,584 bytes |
-| VU1 instruction pairs | 1,526 | 1,440 |
-| VU1 programs | 12 numbers, and the glow program | The same |
-| Vertex counters | Yes | No |
-| Loop of LambLit | 19 pairs for each vertex | 18 pairs for each vertex |
-| Loop of LambLit_Clip | 24 pairs for each vertex | 23 pairs for each vertex |
-
-No program was added or removed. Only two things changed: the vertex counters and the two LambLit programs.
-All programs keep the same input and drawing method.
-
-### The vertex counters
-
-In the prototype, most programs add their number of vertices to a counter in VU1 memory. The function
-`LLVU1_ReadAndResetCollectDataCounter` reads the counters after each frame. A command of the debug console shows them.
-The same function also examines the two GIF tags for cut triangles and tells the caller if they are damaged.
-
-The release does not have these counters, the function or the console. As a result, each program that had a counter is
-4 or 5 pairs shorter. LambLit and LambLit_Clip changed more (see below), and ExploFaces had no counter. The counters were not in the vertex loops. Thus, this change saves time only once for each strip or cut.
-
-### The LambLit programs
-
-The developers put the instructions of LambLit and LambLit_Clip in a new order. These are the results:
-
-| | Prototype | Release |
-| --- | --- | --- |
-| LambLit: last vertex of a strip | Has its own code after the loop (13 pairs) | Is in the loop. Only 2 pairs follow |
-| LambLit_Clip: last vertex of a strip | Has its own code after the loop | The same |
-| Ambient light | `ambient * max(0, 1 + w of the light rows)` | `ambient * 1` |
-| Word with the "no draw" bit | Only bit 15 can be set | Other bits can also be set |
-
-- The ambient light is the same if the `w` values of the light rows are 0. For an object with a matrix,
-  `Object3D_vSetLightingEnvironmentDisplayStates` sets them to 0. We did not examine the light data of other objects.
-- In the release, the "no draw" word is 0 or 0xFFFFFFFF. The prototype keeps only bit 15 (0x8000). Thus, bit 15 is the
-  same in the two versions.
-
-### Size of each routine
-
-The sizes are in instruction pairs.
-
-| Routine | Prototype | Release | Difference | Cause |
-| --- | --- | --- | --- | --- |
-| ExploFaces | 106 | 106 | 0 | |
-| `LoadMatrixAll` | 18 | 18 | 0 | |
-| LambLit | 73 | 56 | -17 | Counter, new order |
-| LambLit_Clip | 83 | 76 | -7 | Counter, new order |
-| SpecLit and SpecLit_Clip | 99 | 95 | -4 | Counter |
-| EnvMap and EnvMap_Clip | 87 | 83 | -4 | Counter |
-| Glow | 57 | 52 | -5 | Counter |
-| Particle_Clip | 51 | 47 | -4 | Counter |
-| Particle | 55 | 50 | -5 | Counter |
-| ShadowMask | 49 | 45 | -4 | Counter |
-| `LoadMatrix` | 13 | 13 | 0 | |
-| PreLit | 66 | 62 | -4 | Counter |
-| PreLit_Clip | 70 | 66 | -4 | Counter |
-| `FullClip` | 140 | 140 | 0 | |
-| `IntersectWithPlan` | 65 | 61 | -4 | Counter |
-| PreLit_FastClip | 60 | 56 | -4 | Counter |
-| AnimPreLit | 71 | 67 | -4 | Counter |
-| AnimPreLit_Clip | 83 | 79 | -4 | Counter |
-| FlatRect | 101 | 97 | -4 | Counter |
-| FlatRectFix | 80 | 76 | -4 | Counter |
-| FlatCyl | 99 | 95 | -4 | Counter |
-| **Total** | **1,526** | **1,440** | **-86** | |
-
-## How to examine the micro code
-
-| Command | Function |
-| --- | --- |
-| `make vu` | Assembles the two files and compares them with the prototype. |
-| `make vu VERSION=release` | Compares the two files with the release. |
-| `python3 tools/vu.py -l LLVU1_A.dsm` | Shows the code with its micro addresses. |
-| `python3 tools/vu.py -t` | Tests the instruction table of the assembler. |
-
-To use the release with `tools/vu.py`, put `VERSION=release` before the command.
-
-The two versions use the same source files. The directives `.ifdef VERSION_RELEASE`, `.ifndef`, `.else` and `.endif`
-select the code. The micro code agrees with the two executables, byte for byte.
-
-The release has no link map. Thus, for the release, the tool compares only the bytes and the 48 values of
-`DS_suipVUEntryPoints`. The other label names come from the prototype.
-
-The release has the VU0 code at `0x1D7C00` and the VU1 code from `0x1D8730` to `0x1DB470`. The DMA tag of the VU1 code
-has 0x2D3 quadwords after it.
+One source serves both versions: `.ifdef VERSION_RELEASE`, `.ifndef`, `.else`, `.endif`. The release has no map, so
+only the bytes and the 48 values of `DS_suipVUEntryPoints` are compared there. Other labels are carried over.
 
 ## Conventions
 
-- One source line is one instruction pair: the upper instruction, then the lower instruction. The two instructions
-  read the register values from before the pair.
-- A VU memory address is a number of quadwords. One quadword is 16 bytes.
-- A VU1 micro address is a number of instruction pairs. A VU0 micro address is a number of bytes, because `vcallms` uses bytes.
-- A matrix has four row vectors: `out = x*row0 + y*row1 + z*row2 + w*row3`.
-- Each vertex has 6 clip flags: +x 1, -x 2, +y 4, -y 8, +z 0x10, -z 0x20. The newest vertex has the lowest bits.
-- "No draw" is bit 15 of the last word of XYZ (the ADC bit). If it is set, the GS does not draw the triangle that ends
-  at that vertex.
+- One source line is one pair: upper half, then lower half. Both halves read the old register values.
+- VU memory addresses count quadwords. Micro addresses below count instruction pairs for VU1, and bytes
+  for VU0, because `vcallms` takes bytes.
+- Matrices are four row vectors: `out = x*row0 + y*row1 + z*row2 + w*row3`.
+- Clip flags, 6 bits per vertex, newest vertex lowest: +x 1, -x 2, +y 4, -y 8, +z 0x10, -z 0x20.
+- "No draw" for a vertex means that the ADC bit (bit 15 of the last word of XYZ) is set. The GS then does
+  not draw the triangle that ends at that vertex.
 
----
+---------------------------------------------------------------------------------------------------
 
 # VU0
 
-This part applies to the two versions.
-
-The C code puts the input in registers, starts a routine with `vcallms`, and stores the result from registers.
-All `vcallms` offsets in the C code agree with the labels.
+All data goes through registers. The C helpers load them, do `vcallms offset`, and store the result.
+All `vcallms` offsets in the C agree with the labels.
 
 | Offset | Routine | Input | Output |
 | --- | --- | --- | --- |
@@ -135,257 +51,212 @@ All `vcallms` offsets in the C code agree with the labels.
 | 0xA00 | VU0_ComputeFencePenetration | vf20-27, vf04, vf14 | vf15, vf17 |
 | 0xAD0 | VU0_ScaleB2WandTranspose | vf05-07, vf18 | vf01-03, vf05-07 |
 
-## Matrix routines
+**VU0_Mat1MulMat2, VU0_Mat1MulMat4.** `out[i] = sum over k of A[i][k] * B[k]`: first transform A, then B.
+The second routine is the same with other registers, so that two products can be started in turn
+(`Camera_SetupTransformation` does this). `Mat_MulLoaded` and `Camera_MulAll` call the first one. They are
+expanded in the camera, particle, car assembly, collision, twister, lightning and front end code.
 
-**VU0_Mat1MulMat2** multiplies two matrices: `out[i] = sum over k of A[i][k] * B[k]`. The result applies A first, then B.
-**VU0_Mat1MulMat4** does the same with other registers. Thus, `Camera_SetupTransformation` can start two
-multiplications one after the other. `Mat_MulLoaded` and `Camera_MulAll` use the first routine.
-These helpers are in the camera, particle, car assembly, collision, twister, lightning and front end code.
+**VU0_TransposeMat1InMat2AndMulVec.** `out[i] = dot(v, M[i])`, with 4 components. Called by
+`Vec_DotLoaded` in `VehicleSuspension_Simulate`.
+*Defect in the original:* the instruction that adds `M[3].w * v.w` is paired with the move that sets
+vf08.w, so it uses the old vf08.w. `out.w` is wrong by `(old vf08.w - M[3].w) * v.w`. The caller uses `out.w`
+(fourth wheel). There is no error if v.w is 0; whether it always is there was not checked.
 
-**VU0_TransposeMat1InMat2AndMulVec** calculates `out[i] = dot(v, M[i])` with 4 components.
-`Vec_DotLoaded` uses it in `VehicleSuspension_Simulate`.
+**VU0_TransposeXYZMat1InMat2AndMulVec.** The same for 3x3: rotates v by the inverse of a rotation;
+`out.w = v.w`. There is no [e] bit, so it runs on through VU0_GetElevNormal. vf10 stays correct, but
+vf11-17, vi01, vi02, ACC and Q change. Called by `Vec_InverseRotateLoaded` in the car, physics and collider code.
 
-> **Defect in the original:** one instruction uses vf08.w in the same pair that sets it. Thus, it gets the old value. The error in `out.w` is
-> `(old vf08.w - M[3].w) * v.w`. The caller uses `out.w` for the fourth wheel. There is no error if `v.w` is 0. We did
-> not examine if it is always 0.
+**VU0_GetElevNormal.** `n = (b-a) x (c-a)`, not normalized. `height` = y of the plane at the point's
+x and z. If `n.y == 0` (label `verticalWall`), height = a.y. Called by `TrkInfo_GetElevNormal`.
 
-**VU0_TransposeXYZMat1InMat2AndMulVec** does the same for a 3x3 matrix. It turns v by the inverse of a rotation, and
-`out.w = v.w`. The car, physics and collision code uses it through `Vec_InverseRotateLoaded`.
-This routine has no [e] bit. Thus, it continues into VU0_GetElevNormal. The result in vf10 stays correct, but vf11-17,
-vi01, vi02, ACC and Q change.
+**vu0_IsPointOverTrackPoly.** For the edges 1-3, 1-2, 2-3, 0-1, 3-0 (p to q), in vf15 to vf19:
+`side = (q.x-o.x)*(p.z-o.z) - (p.x-o.x)*(q.z-o.z)`. The CPU tests the signs. The edge 1-3 divides the
+quadrangle into two triangles. Called by `TrkInfo_IsPointOverTrackPoly`.
 
-**VU0_MatYPR** makes a rotation matrix from three angles. `mat44flt_EulerAngles` uses it.
+**VU0_MatYPR.** Input: vf05 = (sin a, 0, cos a, 0), vf06 = (0, cos b, sin b, 0), vf07 = (cos c, sin c, 0, 0).
+Output rows: `Rz(c) * Rx(b) * Ry(a)` with
+`Rz = [c s 0; -s c 0; 0 0 1]`, `Rx = [1 0 0; 0 c s; 0 -s c]`, `Ry = [c 0 -s; 0 1 0; s 0 c]`; w = 0.
+Called by `mat44flt_EulerAngles`.
 
-- Input: vf05 = (sin a, 0, cos a, 0), vf06 = (0, cos b, sin b, 0), vf07 = (cos c, sin c, 0, 0).
-- Output: the rows of `Rz(c) * Rx(b) * Ry(a)`, with w = 0.
-- `Rz = [c s 0; -s c 0; 0 0 1]`, `Rx = [1 0 0; 0 c s; 0 -s c]`, `Ry = [c 0 -s; 0 1 0; s 0 c]`.
+**VU0_InvertNormalized.** Rotation and translation only: transposes the rotation and transforms the
+negative translation with it. **VU0_InvertScaled** does the same for a matrix whose rows have a scale;
+vf19 holds the reciprocal scale of each row, which the routine squares and multiplies into vf15-17.
+Callers: the camera, `HashCol_TestFineCollision`, `OL_vBuildElementEnvironmentMappingMatrices`.
 
-**VU0_InvertNormalized** makes the inverse of a matrix that has only rotation and translation. It transposes
-the rotation, then uses the result to transform the negative translation.
-**VU0_InvertScaled** does the same for a matrix with a scale in its rows. vf19 has the reciprocal of each scale.
-The routine squares these values and multiplies vf15-17 by them. The camera, `HashCol_TestFineCollision` and
-`OL_vBuildElementEnvironmentMappingMatrices` use these routines.
-
-**VU0_ScaleB2WandTranspose** multiplies vf05, vf06 and vf07 by vf18.x, vf18.y and vf18.z. It puts the transpose of the
-result in vf01-03. It is the last routine and has no [e] bit. Thus, the VU continues after the end of the code. We do
-not know what stops it.
-
-## Track routines
-
-**VU0_GetElevNormal** calculates the normal of a triangle and the height of its plane at a point. `TrkInfo_GetElevNormal` uses it.
-
-- `n = (b-a) x (c-a)`. The length of n is not 1.
-- The height is the y value of the plane at the x and z of the point.
-- If `n.y` is 0 (label `verticalWall`), the height is `a.y`.
-
-**vu0_IsPointOverTrackPoly** finds on which side of five edges a point is. `TrkInfo_IsPointOverTrackPoly` uses it.
-
-- The edges are 1-3, 1-2, 2-3, 0-1 and 3-0. The results are in vf15 to vf19, in that order.
-- For an edge from p to q, `side = (q.x-o.x)*(p.z-o.z) - (p.x-o.x)*(q.z-o.z)`.
-- The CPU examines the signs. Edge 1-3 divides the four-sided polygon into two triangles.
-
-## Fence routines
-
-`TrkInfo_CollideBBoxWithFencesFunc` uses these three routines and VU0_ScaleB2WandTranspose.
-
-**VU0_BoxFenceCollision** finds if a box touches a flat rectangle (the fence). It uses the separating axis method.
-
-| Register | Input |
-| --- | --- |
-| vf05-07 | Box axes, multiplied by half the size |
-| vf01-03 | Transpose of vf05-07 |
-| vf12 | Up direction, multiplied by half the height |
-| vf13 | Direction along the fence, multiplied by half the length |
-| vf14 | Normal |
-| vf09-11 | Transpose of up, along and delta |
-| vf19 | (1.0, -, 0.001, -) |
-
-The routine examines 10 axes: the normal, 3 box axes, up x box axes, and along x box axes. An axis separates the shapes if:
+**VU0_BoxFenceCollision.** A separating axis test between a box and a flat rectangle (the fence).
+Input: vf05-07 = box axes times half size, vf01-03 = their transpose, vf12 = up times half height, vf13 = along
+times half length, vf14 = normal, vf09-11 = up, along and delta transposed, vf19 = (1.0, -, 0.001, -).
+For the 10 axes (normal, 3 box axes, up x box axes, along x box axes) the shapes are apart if
 
     sum |axis . box_i| + |axis . up| + |axis . along| + 0.001 - |axis . delta| < 0
 
-vi01 is 0 if an axis separates the shapes. If no axis separates them, vi01 is 1.
+vi01 = 0 as soon as one axis separates them, otherwise vi01 = 1. Called from
+`TrkInfo_CollideBBoxWithFencesFunc`, as are the three routines that follow.
 
-**VU0_Build8Corners** calculates the 8 corners of a box. vf05-08 = matrix, vf28 = half size, vf29 = offset.
+**VU0_Build8Corners.** vf05-08 = matrix, vf28 = half size, vf29 = offset. Corners in vf20 to vf27, signs of
+x y z: +++ ++- +-+ +-- -++ -+- --+ ---. vf18 and vf19 = smallest and largest x, y, z. The corners stay
+in the registers, and `Mat_StoreCorners` in UCollide.c stores them later.
 
-- vf20 to vf27 have the corners. The signs of x, y and z are: +++ ++- +-+ +-- -++ -+- --+ ---.
-- vf18 has the smallest x, y and z. vf19 has the largest.
-- The corners stay in the registers. `Mat_StoreCorners` in `UCollide.c` stores them later.
+**VU0_ComputeFencePenetration.** `d = (corner - center) . normal` with x and z only. vf15 = corners 0-3,
+vf17 = corners 4-7.
 
-**VU0_ComputeFencePenetration** calculates `d = (corner - center) . normal` with x and z only. vf15 has the results for
-corners 0-3, and vf17 has the results for corners 4-7.
+**VU0_ScaleB2WandTranspose.** vf05-07 times vf18.x, .y, .z; vf01-03 = the transpose of the result. There is
+no [e] bit and this is the last routine, so execution continues after the end of the code. What stops it
+is not known.
 
----
+---------------------------------------------------------------------------------------------------
 
 # VU1
 
-This part applies to the two versions, unless the text names one version.
-
-## Data memory
+## Data memory (quadwords)
 
 | Address | Contents |
 | --- | --- |
-| 0x00-0x03 | Transform 0: object to screen |
-| 0x04-0x07 | Transform 1 (toClip) or 2 (toGSClip), for the clip flags |
-| 0x08-0x0B | Transform 3 (toWClip), 4 (light directions, eye in row 3) or 6 (environment axes) |
-| 0x0C-0x0F | Transform 5 (light colors, ambient in row 3) or 7 (environment parameters) |
-| 0x0C-0x17 | For the \_Clip programs: 6 planes, each {normal, point}. 0 near, 1 not used, 2 -y, 3 +y, 4 -x, 5 +x |
-| 0x18.., 0x2D.. | `FullClip`: two polygon buffers, {color, ST, position} for each vertex |
-| 0x45.., 0x5E.. | `FullClip`: two GIF packets, used one after the other. `LLVU1_InitModule` writes their tags |
-| 0x77 | Clip box of the flat programs: center x, center y, center of w, half size |
-| 0x78 | Projection of the flat programs |
-| 0x79 | x, y: view center, less 2048 |
-| 0x7A | Color scale, 128 in all components |
-| 0x7B-0x7D | Prototype: vertex counters (floats). Release: not used |
-| 0x7E | x: animation phase. w: fade distance of point particles |
-| 0x80-0x23F, 0x240-0x3FF | The two input buffers (BASE 0x80, OFFSET 0x1C0). Each output packet starts at +0xE0 |
+| 0x00-0x03 | transform 0: object to screen |
+| 0x04-0x07 | transform 1 (toClip) or 2 (toGSClip): for the clip flags |
+| 0x08-0x0B | transform 3 (toWClip), 4 (light directions, eye in row 3) or 6 (environment axes) |
+| 0x0C-0x0F | transform 5 (light colors, ambient in row 3) or 7 (environment parameters) |
+| 0x0C-0x17 | for the \_Clip programs: 6 planes, each {normal, point}: 0 near, 1 not used, 2 -y, 3 +y, 4 -x, 5 +x |
+| 0x18.., 0x2D.. | FullClip: two polygon buffers, {color, ST, position} per vertex |
+| 0x45.., 0x5E.. | FullClip: two GIF packets, used in turn; LLVU1_InitModule writes their tags |
+| 0x77 | clip box of the flat programs: center x, center y, center of w, half extent |
+| 0x78 | projection of the flat programs |
+| 0x79 | x, y: view center less 2048 |
+| 0x7A | color scale, 128 in all components |
+| 0x7B-0x7D | vertex counters (floats) |
+| 0x7E | x: animation phase; w: fade distance of point particles |
+| 0x80-0x23F, 0x240-0x3FF | the two buffers (BASE 0x80, OFFSET 0x1C0); each output packet starts at +0xE0 |
 
-`FullClip` also saves registers in 0x77 to 0x79. This destroys the values of the flat programs.
+FullClip also saves registers in 0x77 to 0x79, so it destroys the values of the flat programs there.
 
-### Counters of the prototype
-
-| Address | x | y | z | w |
-| --- | --- | --- | --- | --- |
-| 0x7B | PreLit, ShadowMask, AnimPreLit | PreLit_Clip, PreLit_FastClip, AnimPreLit_Clip | LambLit | LambLit_Clip |
-| 0x7C | EnvMap | Glow | Vertices that each plane cut receives | SpecLit |
-| 0x7D | Particles | Flat rectangles | FlatCyl points | Not used |
-
-ExploFaces has no counter.
+Counters: 0x7B = PreLit, ShadowMask and AnimPreLit / PreLit_Clip, FastClip and AnimPreLit_Clip / LambLit /
+LambLit_Clip. 0x7C = EnvMap / glow / vertices given to each plane clip / SpecLit. 0x7D = particles / flat
+rectangles / flat cylinder points / not written.
 
 ## Entry points
 
-The game selects an address from `DS_suipVUEntryPoints[program][noClip][continue]`.
+`DS_suipVUEntryPoints[program][noClip][continue]`. Entry `X_LdMat` loads the matrices and stops. The next MSCNT
+starts at `ProcessBuffer...`, which reads the buffer at TOP. After the XGKICK the code runs into `X:`, which goes
+back to the start of the buffer code, where the [e] bit stops it until the next MSCNT. Entry `X` alone
+changes the program and keeps the matrices.
 
-1. Entry `X_LdMat` loads the matrices and stops.
-2. The next MSCNT starts the code at `ProcessBuffer...`. This code reads the buffer at TOP.
-3. After the XGKICK, the code continues into `X`, which goes back to the start of the buffer code. The [e] bit stops it there until the next MSCNT.
+| No. | Program, micro address of X_LdMat | Clip version |
+| --- | --- | --- |
+| 0 | Txt_PreLit 0x2B3 | Txt_PreLit_Clip 0x2F5 |
+| 1 | Txt_LambLit 0x07C | Txt_LambLit_Clip 0x0C5 |
+| 2 | Txt_SpecLit 0x118 | Txt_SpecLit_Clip 0x11C |
+| 3 | Txt_EnvMap 0x17B | Txt_EnvMap_Clip 0x17F |
+| 4 | Txt_PreLit 0x2B3 | Txt_PreLit_FastClip 0x408 |
+| 5 | Txt_AnimPreLit 0x444 | Txt_AnimPreLit_Clip 0x48B |
+| 6 | Sld_Particle 0x23E | Sld_Particle_Clip 0x20B |
+| 7 | Sld_FlatRect 0x4DE | the same |
+| 8 | Sld_FlatRectFix 0x543 | the same |
+| 9 | Sld_FlatCyl 0x593 | the same |
+| 10 | Txt_ShadowMask 0x275 | the same |
+| 11 | Sld_ExploFaces 0x000 | the same |
+| - | GlowStartLdMat 0x1D2, started by UColGlow.c | |
 
-Entry `X` changes the program but keeps the matrices.
+## Common input and output
 
-These are the micro addresses of `X_LdMat`:
+Input at TOP: one quadword {x = number of strips, y = number of header quadwords}, the header (copied to the
+output, for GS registers), then each strip: a GIF tag (vertex count n in the low 15 bits) and its arrays.
 
-| No. | Program | Prototype | Release | Clip version | Prototype | Release |
-| --- | --- | --- | --- | --- | --- | --- |
-| 0 | Txt_PreLit | 0x2B3 | 0x281 | Txt_PreLit_Clip | 0x2F5 | 0x2BF |
-| 1 | Txt_LambLit | 0x07C | 0x07C | Txt_LambLit_Clip | 0x0C5 | 0x0B4 |
-| 2 | Txt_SpecLit | 0x118 | 0x100 | Txt_SpecLit_Clip | 0x11C | 0x104 |
-| 3 | Txt_EnvMap | 0x17B | 0x15F | Txt_EnvMap_Clip | 0x17F | 0x163 |
-| 4 | Txt_PreLit | 0x2B3 | 0x281 | Txt_PreLit_FastClip | 0x408 | 0x3CA |
-| 5 | Txt_AnimPreLit | 0x444 | 0x402 | Txt_AnimPreLit_Clip | 0x48B | 0x445 |
-| 6 | Sld_Particle | 0x23E | 0x215 | Sld_Particle_Clip | 0x20B | 0x1E6 |
-| 7 | Sld_FlatRect | 0x4DE | 0x494 | The same program | | |
-| 8 | Sld_FlatRectFix | 0x543 | 0x4F5 | The same program | | |
-| 9 | Sld_FlatCyl | 0x593 | 0x541 | The same program | | |
-| 10 | Txt_ShadowMask | 0x275 | 0x247 | The same program | | |
-| 11 | Sld_ExploFaces | 0x000 | 0x000 | The same program | | |
-| - | GlowStartLdMat | 0x1D2 | 0x1B2 | None | | |
-
-The glow program is not in the table. `UColGlow.c` starts it.
-
-## Input and output
-
-The input at TOP has these parts, in this sequence:
-
-1. One quadword: x = number of strips, y = number of header quadwords.
-2. The header. The program copies it to the output. It contains values for GS registers.
-3. The strips. Each strip has a GIF tag and its arrays. The low 15 bits of the tag are the vertex count n.
-
-Each array has n quadwords:
-
-| Program | Arrays |
+| Program | Arrays, n quadwords each unless stated |
 | --- | --- |
-| LambLit, SpecLit | Normals, positions, ST |
-| EnvMap | Positions, normals |
-| PreLit | Positions, ST, RGBA as integers |
-| AnimPreLit | The same as PreLit. One quadword {rate s, rate t, frames, step} comes before each tag |
-| ShadowMask | Positions |
+| LambLit, SpecLit | normals, positions, ST |
+| EnvMap | positions, normals |
+| PreLit | positions, ST, RGBA as integers |
+| AnimPreLit | as PreLit, with one quadword {rate s, rate t, frames, step} before each tag |
+| ShadowMask | positions |
 
-Bit 0 of the z of the normal tells the program to draw the triangle that ends at this vertex. PreLit uses bit 0 of the blue value.
+Bit 0 of the normal's z (of the blue integer for PreLit) = 1: draw the triangle that ends here.
+Output per vertex: ST and Q times 1/w, RGBA, XYZ in GS 12.4 format. The \_Clip versions also do not draw a
+triangle if one of its three vertices is outside transform 1 or 2, except where FullClip is described.
 
-The output for each vertex is ST and Q (multiplied by 1/w), RGBA, and XYZ in the GS 12.4 format.
-The \_Clip programs also do not draw a triangle if a vertex is outside transform 1 or 2. The programs that use `FullClip` are different. See below.
+## Programs
 
-## Programs for models and the track
+**LambLit.** `rgb = min(255, scale * (ambient + sum over 3 lights of max(0, N.L) * C))`, scale from 0x7A.
 
-**LambLit** calculates the light from 3 lights. The scale is from 0x7A.
+**SpecLit.** Adds `eye.w * max(0, R.L)^4` to each light's factor; `R = 2(N.V)N - V`, V = direction to the eye
+(row 3 of 0x08). eye.w is thus the specular strength.
 
-    rgb = min(255, scale * (ambient + sum over 3 lights of max(0, N.L) * C))
+**EnvMap.** Makes ST from the reflected eye vector R (eye = 0x0F in object space), put through the axes at
+0x08, with y and z exchanged: `r = R.xy / 2`, and if R.z < 0 `r = r/|r| - r`; `ST = offset (0x0E) + r`. The color
+is 0x0D, four integers. 0x0C.w is added to the screen z after the perspective division.
 
-**SpecLit** adds `eye.w * max(0, R.L)^4` to the factor of each light. `R = 2(N.V)N - V`, and V is the direction to the
-eye (row 3 of 0x08). Thus, `eye.w` is the strength of the bright reflection.
+**PreLit.** Transform only. **AnimPreLit** adds `trunc(frac(rate * phase) * frames) * step` to ST.
 
-**EnvMap** calculates ST from the reflected eye direction R. The eye is at 0x0F, in object space.
+**ShadowMask.** Positions with one constant color word 0x3F8000FF in each component.
 
-- The program puts R through the axes at 0x08 and exchanges y and z.
-- `r = R.xy / 2`. If `R.z < 0`, then `r = r/|r| - r`.
-- `ST = offset (0x0E) + r`.
-- 0x0D has the color as four integers.
-- The program adds 0x0C.w to the screen z after the division by w.
+**PreLit_FastClip.** Triangles with a vertex outside are not drawn.
 
-**PreLit** only transforms the vertices.
+**PreLit_Clip, AnimPreLit_Clip.** For each triangle:
+1. all three vertices outside one plane of -z, -y, +y, -x, +x: not drawn;
+2. it crosses the near plane: cut at near, then at all four sides;
+3. all vertices inside toWClip (twice the view size): drawn as it is, the GS scissor does the rest;
+4. otherwise: cut at the side planes that it crosses.
 
-**AnimPreLit** also adds `trunc(frac(rate * phase) * frames) * step` to ST.
+A cut triangle goes out as its own packet from 0x45 or 0x5E, at most 8 vertices, and the strip's own triangle is
+not drawn. The header is sent first, one time. AnimPreLit_Clip does not cut a triangle with a vertex behind the
+far plane. `IntersectWithPlan` is one Sutherland-Hodgman step: polygon and plane (normal, point) in, polygon out,
+with color and ST interpolated.
 
-**ShadowMask** writes positions with one constant color word, 0x3F8000FF, in each component.
+**Particle.** Input: {position, color} pairs. GS points. `alpha = alpha * min(w, fade) / w`, fade = 0x7E.w.
 
-**PreLit_FastClip** does not draw a triangle if one of its vertices is outside.
+**FlatRect.** Input: position, {cos, sin, -, half size}, color. A rectangle that faces the camera:
+half axes = `size * distance / w` in pixels, y times the aspect. Corners a+b, -a+b, a-b, -a-b with ST
+(1,1), (1,0), (0,1), (0,0). Not drawn if a corner is more than 2000 from 2048, if w < 0.01, or if all four corners are
+beyond one side of the view. 0x78 = {aspect, view ratio, distance, half view width}.
+**FlatRectFix.** The same with the size in pixels at any distance, and only the first test (2000 box and w).
 
-**PreLit_Clip** and **AnimPreLit_Clip** use `FullClip` to cut triangles. For each triangle:
+**FlatCyl.** A ribbon for lightning and trails. Input: pairs {point, half width in w; color}. Each point gives two
+vertices at +/- `width * distance / w`, perpendicular to the normalized sum of the screen directions before and after it.
+S is 0 and 1 in turn, T is 0 and 1 over the width. 0x78 = {-, aspect, distance, -}.
+*Defect in the original:* after \_LdMat the first near test uses vf15.z before the clip box is loaded into vf15.
 
-1. If all three vertices are outside one plane of -z, -y, +y, -x or +x, the program does not draw the triangle.
-2. If the triangle crosses the near plane, the program cuts it at the near plane and then at the four sides.
-3. If all vertices are inside toWClip (two times the view size), the program does not cut the triangle. The GS removes the parts outside the view.
-4. In all other conditions, the program cuts the triangle at the side planes that it crosses.
+**ExploFaces.** The fragments of a broken object, 0x91 quadwords at TOP: +0 six header quadwords, +6 one normal,
++7 24 faces of 4 quadwords (corners a, b, c, where a.w and b.w hold the ST of c; then the ST of a and b), +0x67 24
+positions (w = alpha as an integer), +0x7F 6 rotations of 3 rows, one for each 4 faces. Lit as LambLit.
+*Defect in the original:* `madday` comes before `mulaz`, so the light calculation loses the y part of the normal.
 
-A cut triangle goes out in its own packet from 0x45 or 0x5E, with a maximum of 8 vertices. The strip then does not draw that triangle.
-The program sends the header first, one time only. AnimPreLit_Clip does not cut a triangle that has a vertex behind the far plane.
+**Glow.** Input: center, axis x, axis y, radii (x inner, y outer), inner color, outer color, GIF tag, vertices
+{x, y, z, flags}. Position = `center + radius * (x * axis x + y * axis y)`. Flag bit 0: inner radius and color, else
+outer. Flag bit 1: no draw. Ends with [e], and the next MSCNT starts at GlowStart.
 
-`IntersectWithPlan` cuts a polygon at one plane (one Sutherland-Hodgman step). The plane is a normal and a point. The routine also calculates the color and ST of the new vertices.
+---------------------------------------------------------------------------------------------------
 
-## Programs for effects
+# Release (2001-03-21)
 
-**Particle** draws GS points. Its input is pairs of {position, color}. `alpha = alpha * min(w, fade) / w`, and the fade value is 0x7E.w.
+The VU0 code is the same, byte for byte, at `0x1D7C00`. The VU1 code is at `0x1D8730` to `0x1DB470` (its DMA tag has 0x2D3
+quadwords after it): 1,440 pairs, 86 fewer than the prototype. No program was added or removed. Two things changed.
 
-**FlatRect** draws a rectangle that faces the camera. Its input is a position, {cos, sin, -, half size} and a color.
+**The vertex counters are gone.** Each program lost the 4 or 5 pairs that added its vertex count to 0x7B-0x7D; those
+quadwords are not used now. `LLVU1_ReadAndResetCollectDataCounter` is gone from the C also. LambLit, LambLit_Clip,
+SpecLit, EnvMap, Glow, Particle_Clip, Particle, ShadowMask, PreLit, PreLit_Clip, `IntersectWithPlan`, FastClip,
+AnimPreLit, AnimPreLit_Clip, FlatRect, FlatRectFix and FlatCyl had one each. ExploFaces had none and did not change.
 
-- Half of each axis is `size * distance / w` in pixels. The program multiplies y by the aspect.
-- The corners are a+b, -a+b, a-b and -a-b. Their ST values are (1,1), (1,0), (0,1) and (0,0).
-- 0x78 has {aspect, view ratio, distance, half view width}.
-- The program does not draw the rectangle in one of these conditions:
-  - A corner is more than 2000 from 2048.
-  - w is less than 0.01.
-  - All four corners are outside one side of the view.
+**LambLit and LambLit_Clip were scheduled again**, with the same input, output and formula.
 
-**FlatRectFix** does the same, but the size is in pixels at all distances. It does not examine the sides of the view.
+- The light sum starts with `ambient * 1`, not `ambient * max(0, 1 + w part of the light rows)`. The result is the same
+  if the w components of the light rows are 0, which was not checked.
+- LambLit: the loop has 18 pairs for each vertex, not 19, and it also does the last vertex of a strip. The
+  prototype did that vertex after the loop: 13 pairs there, now 2.
+- LambLit_Clip: 23 pairs for each vertex, not 25. The last vertex still has its own code.
+- The word with the ADC bit is not masked with 0x8000. It is 0 or 0xFFFFFFFF, so the bit is the same, and the other
+  bits of that word are set also.
 
-**FlatCyl** draws a ribbon for lightning and trails. Its input is pairs of {point, half width in w} and {color}.
-
-- Each point gives two vertices, at +/- `width * distance / w`.
-- The width is perpendicular to the normalized sum of the screen directions before and after the point.
-- S is 0 and 1 for alternate points. T is 0 and 1 across the width.
-- 0x78 has {-, aspect, distance, -}.
-
-> **Defect in the original:** after `_LdMat`, the first near test uses vf15.z before the program loads the clip box into vf15.
-
-**ExploFaces** draws the fragments of a broken object. It uses the same light calculation as LambLit. Its input has 0x91 quadwords at TOP:
-
-| Offset | Contents |
-| --- | --- |
-| +0x00 | 6 header quadwords |
-| +0x06 | One normal |
-| +0x07 | 24 faces of 4 quadwords: corners a, b and c, then the ST of a and b. The w values of a and b have the ST of c |
-| +0x67 | 24 positions. w is alpha as an integer |
-| +0x7F | 6 rotations of 3 rows. Each rotation is for 4 faces |
-
-> **Defect in the original:** `madday` comes before `mulaz`. Thus, the light calculation does not use the y part of the normal.
-
-**Glow** draws a glow shape. Its input is the center, axis x, axis y, the radii (x inner, y outer), the inner color, the
-outer color, a GIF tag, and vertices {x, y, z, flags}.
-
-- `position = center + radius * (x * axis x + y * axis y)`.
-- Flag bit 0 selects the inner radius and color. If it is not set, the program uses the outer radius and color.
-- Flag bit 1 is "no draw".
-- The program ends with the [e] bit. The next MSCNT starts at `GlowStart`.
-- `ColGlow_MakeShapes` uses the address of the program in bytes: 0xE90 in the prototype and 0xD90 in the release.
-
-The two defects in VU1 and the defect in VU0 are in the two versions.
+| No. | Program, micro address of X_LdMat | Clip version |
+| --- | --- | --- |
+| 0 | Txt_PreLit 0x281 | Txt_PreLit_Clip 0x2BF |
+| 1 | Txt_LambLit 0x07C | Txt_LambLit_Clip 0x0B4 |
+| 2 | Txt_SpecLit 0x100 | Txt_SpecLit_Clip 0x104 |
+| 3 | Txt_EnvMap 0x15F | Txt_EnvMap_Clip 0x163 |
+| 4 | Txt_PreLit 0x281 | Txt_PreLit_FastClip 0x3CA |
+| 5 | Txt_AnimPreLit 0x402 | Txt_AnimPreLit_Clip 0x445 |
+| 6 | Sld_Particle 0x215 | Sld_Particle_Clip 0x1E6 |
+| 7 | Sld_FlatRect 0x494 | the same |
+| 8 | Sld_FlatRectFix 0x4F5 | the same |
+| 9 | Sld_FlatCyl 0x541 | the same |
+| 10 | Txt_ShadowMask 0x247 | the same |
+| 11 | Sld_ExploFaces 0x000 | the same |
+| - | GlowStartLdMat 0x1B2 (`ColGlow_MakeShapes` has 0xD90, the same in bytes) | |

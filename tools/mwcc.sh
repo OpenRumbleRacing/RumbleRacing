@@ -19,7 +19,7 @@ export WINEDEBUG="${WINEDEBUG:--all}"
 # path, e.g. 'Z:\\path\\to\\license.dat'), which wine passes through.
 export MVK_CONFIG_LOG_LEVEL=0
 # Silences a usage warning; we never include system headers.
-export MWCIncludes="Z:${ROOT}/include"
+export MWCIncludes=include
 
 # Run headless.  This is not cosmetic and it is not optional for batch use:
 # when the FLEXlm licence check in LMGR326B.DLL fails, mwccps2 reports it by
@@ -31,4 +31,8 @@ export MWCIncludes="Z:${ROOT}/include"
 DRV="winemac.drv=d;winex11.drv=d;winewayland.drv=d"
 export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:+$WINEDLLOVERRIDES;}$DRV"
 
-exec wine "$MW/mwccps2.exe" "$@" </dev/null
+# A small, fixed environment: its size can change the order in which the compiler loads constants.
+exec env -i HOME="$HOME" PATH="$PATH" ${TMPDIR:+TMPDIR="$TMPDIR"} ${LM_LICENSE_FILE:+LM_LICENSE_FILE="$LM_LICENSE_FILE"} \
+  WINEPREFIX="$WINEPREFIX" WINEDEBUG="$WINEDEBUG" WINEDLLOVERRIDES="$WINEDLLOVERRIDES" \
+  MVK_CONFIG_LOG_LEVEL=0 MWCIncludes="$MWCIncludes" \
+  wine "$MW/mwccps2.exe" "$@" </dev/null

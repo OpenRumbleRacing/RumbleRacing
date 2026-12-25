@@ -5,13 +5,6 @@
  * Each screen function draws the menu, reads the controller, and sets the selected options in
  * the front end data. This file also saves the game data to the memory card and loads the data
  * from the card.
- *
- * Note: The length of the text in this file can change the machine code that the
- * compiler makes. The compiler loads some constants in a different order, and then
- * one or two functions do not match. This occurs also when you change only a
- * comment, an empty line or the length of the path of the file. After each change,
- * do the match check for the two versions. If a function that you did not change
- * does not match, make this note longer or shorter before you change the code.
  */
 
 #include "types.h"

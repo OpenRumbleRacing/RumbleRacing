@@ -175,11 +175,10 @@ def main():
 
     if not args.no_compile:
         os.makedirs(BUILD, exist_ok=True)
-        cmd = [os.path.join(ROOT, 'tools', 'mwcc.sh'), '-c',
-               *args.flags.split(), *DEFINES, '-i', os.path.join(ROOT, 'include'),
-               '-o', obj, src]
+        cmd = [os.path.join('tools', 'mwcc.sh'), '-c', *args.flags.split(), *DEFINES, '-i', 'include',
+               '-o', os.path.relpath(obj, ROOT), os.path.relpath(src, ROOT)]
         print(DIM + '$ ' + ' '.join(cmd) + RESET)
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        r = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
         noise = re.compile(r'mvk-info|^\s+VK_|MoltenVK|Vulkan')
         for line in (r.stdout + r.stderr).splitlines():
             if line.strip() and not noise.search(line):

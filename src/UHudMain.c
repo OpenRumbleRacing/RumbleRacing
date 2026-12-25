@@ -4,13 +4,6 @@
  * points. It also shows the power-ups that a player has or uses, and it starts their
  * animations. Other modules send the data of the race to this module. The functions of
  * UHudUtils.c draw the text and the pictures.
- *
- * Note: The length of the text in this file can change the machine code that the
- * compiler makes. The compiler loads some constants in a different order, and then
- * one or two functions do not match. This occurs also when you change only a
- * comment, an empty line or the length of the path of the file. After each change,
- * do the match check for the two versions. If a function that you did not change
- * does not match, make this note longer or shorter before you change the code.
  */
 
 #include "uhudmain.h"

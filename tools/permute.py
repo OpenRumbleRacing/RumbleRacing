@@ -102,8 +102,8 @@ def main():
             os.remove(o)
         # what follows cannot change this function; the pointer keeps a static one from being dropped
         open(c, 'w').write(parts[0] + '\n'.join(body) + '\n}\nvoid *permute_keep = (void *)%s;\n' % want)
-        subprocess.run([os.path.join(ROOT, 'tools', 'mwcc.sh'), '-c', *FLAGS, *DEFINES, '-i',
-                        os.path.join(ROOT, 'include'), '-o', o, c], capture_output=True)
+        subprocess.run([os.path.join('tools', 'mwcc.sh'), '-c', *FLAGS, *DEFINES, '-i', 'include',
+                        '-o', os.path.relpath(o, ROOT), os.path.relpath(c, ROOT)], capture_output=True, cwd=ROOT)
         if not os.path.exists(o):
             return None
         u = Unit(o, prog, xmap.addresses(unit))
