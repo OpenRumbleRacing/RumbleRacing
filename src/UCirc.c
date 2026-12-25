@@ -101,8 +101,10 @@ void Circular_InitModule(void)
 {
     s32 size = gBufferSize;
 
+#ifndef VERSION_RELEASE
     gAllocatedCircular = 0;
     gAllocatedStandard = 0;
+#endif
     Mem_set(gMemoCircularBuffer, 0, size);
     gInfoBlocks[0] = (s32)gMemoCircularBuffer;
     gInfoBlocks[1] = (s32)gMemoCircularBuffer;
@@ -110,12 +112,16 @@ void Circular_InitModule(void)
     gInfoBlocks[3] = gInfoBlocks[2];
     gNbBlocks = 3;
     gCurrentBlock = 1;
+#ifndef VERSION_RELEASE
     gCircularInitiated = 1;
+#endif
 }
 
 void Circular_CloseModule(void)
 {
+#ifndef VERSION_RELEASE
     gCircularInitiated = 0;
+#endif
 }
 
 STATIC s32 Circular_FindNextFreeBloc(s32 size)
@@ -231,9 +237,11 @@ void *Circular_MemAllocFunc(s32 size, s32 flags, s32 align)
         align = 16;
     }
     wanted = size;
+#ifndef VERSION_RELEASE
     if (flags && !gCircularInitiated) {
         return NULL;
     }
+#endif
     if (size == 0) {
         return NULL;
     }
@@ -248,7 +256,9 @@ again:
             retry = 0;
             goto again;
         }
+#ifndef VERSION_RELEASE
         gAllocatedStandard += size;
+#endif
         break;
     case 2:
         size += align + 7;
@@ -277,7 +287,9 @@ again:
             Mem_cpy(gInfoBlocks + block, gInfoBlocks + block + 2, (gNbBlocks - block - 1) * sizeof(s32));
             gNbBlocks -= 2;
         }
+#ifndef VERSION_RELEASE
         gAllocatedCircular += size;
+#endif
         break;
     case 1:
     case 4:
@@ -313,7 +325,9 @@ again:
                 gCurrentBlock -= 2;
             }
         }
+#ifndef VERSION_RELEASE
         gAllocatedCircular += size;
+#endif
         break;
     }
     EnableInterrupts();
@@ -344,14 +358,18 @@ STATIC s32 Circular_FindBloc(s32 address)
 void Circular_MemFreeFunc(void *ptr)
 {
     s32 *p = ptr;
-    s32 start;
     s32 bound;
+    s32 start;
     s32 end;
+#ifndef VERSION_RELEASE
     u32 code;
+#endif
 
     DisableInterrupts();
     if ((s32)p >= gInfoBlocks[0] && (s32)p < gInfoBlocks[gNbBlocks]) {
+#ifndef VERSION_RELEASE
         gAllocatedCircular -= p[-1];
+#endif
         start = p[-2];
         end = start + p[-1];
         bound = Circular_FindBloc(start);
@@ -371,10 +389,12 @@ void Circular_MemFreeFunc(void *ptr)
             } else if (bound > 0) {
                 gInfoBlocks[bound] = end;
             } else {
+#ifndef VERSION_RELEASE
                 if (gNbBlocks >= gMaxFragmentation) {
                     code = 0xDEADBEE1;
                     goto crash;
                 }
+#endif
                 Mem_move(&gInfoBlocks[3], &gInfoBlocks[1], gNbBlocks * sizeof(s32));
                 gInfoBlocks[1] = start;
                 gInfoBlocks[2] = end;
@@ -385,20 +405,24 @@ void Circular_MemFreeFunc(void *ptr)
             if (bound + 1 < gNbBlocks) {
                 gInfoBlocks[bound + 1] = start;
             } else {
+#ifndef VERSION_RELEASE
                 if (gNbBlocks >= gMaxFragmentation) {
                     code = 0xDEADBEE2;
                     goto crash;
                 }
+#endif
                 gInfoBlocks[gNbBlocks + 2] = gInfoBlocks[gNbBlocks];
                 gInfoBlocks[gNbBlocks] = start;
                 gInfoBlocks[gNbBlocks + 1] = end;
                 gNbBlocks += 2;
             }
         } else {
+#ifndef VERSION_RELEASE
             if (gNbBlocks >= gMaxFragmentation) {
                 code = 0xDEADBEE3;
                 goto crash;
             }
+#endif
             Mem_move(gInfoBlocks + bound + 3, gInfoBlocks + bound + 1, (gNbBlocks - bound) * sizeof(s32));
             gNbBlocks += 2;
             if (bound < gCurrentBlock) {
@@ -408,13 +432,17 @@ void Circular_MemFreeFunc(void *ptr)
             gInfoBlocks[bound + 2] = end;
         }
     } else {
+#ifndef VERSION_RELEASE
         gAllocatedStandard -= Mem_Size(p);
+#endif
         Mem_FreeFunc(p);
     }
     EnableInterrupts();
+#ifndef VERSION_RELEASE
     return;
 crash:
     CRASH(code);
+#endif
 }
 
 FillBlock *Fill(s32 *total)

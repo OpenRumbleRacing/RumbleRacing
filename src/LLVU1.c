@@ -57,6 +57,7 @@ STATIC void LLVU1_vSetVU1BaseOffset(void)
     sceGsSyncPath(0, 0);
 }
 
+#ifndef VERSION_RELEASE
 s32 LLVU1_ReadAndResetCollectDataCounter(void)
 {
     LLVU1_Tag tags[2];
@@ -75,6 +76,7 @@ s32 LLVU1_ReadAndResetCollectDataCounter(void)
     }
     return 1;
 }
+#endif
 
 void LLVU1_InitModule(void)
 {
@@ -92,12 +94,14 @@ void LLVU1_InitModule(void)
     VU1_FLOAT(0x47A4) = 128.0f;
     VU1_FLOAT(0x47A8) = 128.0f;
     VU1_FLOAT(0x47AC) = 128.0f;
+#ifndef VERSION_RELEASE
     gClipTagMemo[0].quad = VU1_DATA(0x4450);
     gClipTagMemo[1].quad = VU1_DATA(0x45E0);
     LLVU1_ReadAndResetCollectDataCounter();
     *(u128 *)&gCollectData[2] = 0;
     *(u128 *)&gCollectData[1] = 0;
     *(u128 *)&gCollectData[0] = 0;
+#endif
 }
 
 GLOBAL(LLVU1_CollectData gCollectData[3]);

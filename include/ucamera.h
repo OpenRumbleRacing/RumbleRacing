@@ -71,7 +71,7 @@ typedef struct Camera {
     f32   nearZ;
     f32   farZ;
 #ifdef VERSION_RELEASE
-    u8    unk_4B4[4];
+    f32   unk_4B4;
 #endif
     f32   tanX;
     f32   tanY;

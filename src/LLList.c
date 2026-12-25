@@ -27,6 +27,9 @@ typedef struct {
     s32     used;
 } DL_Place;
 
+#ifdef VERSION_RELEASE
+#define UNCACHED_ACCELERATED 0x30000000
+#endif
 #define DL_NUM_LINKS 0x3FE
 #define DL_NO_LINK   (-1)
 
@@ -330,7 +333,11 @@ void DL_vSetDisplayListOrdering(s32 ordering)
     s32 i;
 
     for (i = 0; i < 2; i++) {
+#ifdef VERSION_RELEASE
+        DL_sgspCurrentDisplayListMgr->lists[DL_sgspCurrentDisplayListMgr->offset + (DL_sgspCurrentDisplayListMgr->current + i * 4)].ordering = ordering;
+#else
         DL_sgspCurrentDisplayListMgr->lists[DL_sgspCurrentDisplayListMgr->current + i * 4].ordering = ordering;
+#endif
     }
 }
 
@@ -447,7 +454,11 @@ void *DL_vpAddDataToCurrentCopyBuffer(void *data, s32 count)
         while (!(D_STAT & D_STAT_FROM_SPR)) {
         }
     } else {
+#ifdef VERSION_RELEASE
+        Mem_cpy((void *)((u32)copy | UNCACHED_ACCELERATED), data, count * 16);
+#else
         Mem_cpy(copy, data, count * 16);
+#endif
     }
     DL_sgspCurrentDisplayListMgr->copyCount += count;
     return copy;
@@ -455,7 +466,11 @@ void *DL_vpAddDataToCurrentCopyBuffer(void *data, s32 count)
 
 void *DL_xpLockDisplayListBuffer(s32 size)
 {
+#ifdef VERSION_RELEASE
+    return (void *)((DL_sgspCurrentDisplayListMgr->copyBuffer + DL_sgspCurrentDisplayListMgr->copyCount * 16) | UNCACHED_ACCELERATED);
+#else
     return (void *)(DL_sgspCurrentDisplayListMgr->copyBuffer + DL_sgspCurrentDisplayListMgr->copyCount * 16);
+#endif
 }
 
 void DL_vUnlockAndAddDataToDisplayList(s32 size)

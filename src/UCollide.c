@@ -45,9 +45,9 @@ typedef void (*ColliderTerrainFunc)(struct Collider *self, Vec4 *position);
 typedef void (*ColliderPreProcessFunc)(struct Collider *self, Mat44 *matrix);
 
 #ifdef VERSION_RELEASE
-#define COLLIDER_NEW_FIELD_1 u8 unk_070[4];
+#define COLLIDER_NEW_FIELD_1 f32 contactTime;
 #define COLLIDER_PADDING     u8 unk_07C[4];
-#define COLLIDER_NEW_FIELD_2 u8 unk_1E0[4];
+#define COLLIDER_NEW_FIELD_2 f32 slipperyTime;
 #else
 #define COLLIDER_NEW_FIELD_1
 #define COLLIDER_PADDING     u8 unk_078[8];
@@ -147,7 +147,20 @@ typedef struct {
 #define CORNERS_ABOVE 1
 #define CORNERS_BELOW 2
 
-#define MAX_COLLISION_PAIRS 20
+#ifdef VERSION_RELEASE
+#define MAX_COLLISION_PAIRS   256
+#define MAX_SMALL_COLLISIONS  20
+#define CONTACT_TIME          contactTime
+#define COLLIDER_GRIP(self, friction) ((self)->slipperyTime == 0.0f ? (friction) : 0.0f)
+#define FENCE_FRICTION(self) friction
+#define GROUND_FRICTION(self) friction
+#else
+#define MAX_COLLISION_PAIRS   20
+#define CONTACT_TIME          airTime
+#define COLLIDER_GRIP(self, friction) (friction)
+#define FENCE_FRICTION(self) ((self)->fenceFriction)
+#define GROUND_FRICTION(self) ((self)->groundFriction)
+#endif
 
 #define NEARLY_ZERO 0.000244f
 
@@ -159,8 +172,14 @@ extern Vec4          gvec4flt_zero;
 
 void *memcpy(void *dst, const void *src, u32 size);
 void  Interface_GetNearestValidTerrainInfo(TrkPoly **poly, Vec4 *position, f32 *height, Vec4 *normal);
+#ifdef VERSION_RELEASE
+void  PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *normal, Vec4 *a, Vec4 *b, s32 *kind);
+#define PhysicsInterface_FenceTestFunc(from, to, normal, a, b, kind, file, line) \
+    (PhysicsInterface_FenceTestFunc)(from, to, normal, a, b, kind)
+#else
 void  PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *normal, Vec4 *a, Vec4 *b, s32 *kind,
                                      const char *file, s32 line);
+#endif
 void  Collider_ComputeTerrainInfo(Collider *self, Vec4 *position);
 
 STATIC void SphericalCollider_TestForGroundCollisions(Collider *self, Vec4 *center);
@@ -245,6 +264,14 @@ static inline f32 Vec_Unit3(Vec4 *d, const Vec4 *a)
     }
     return length;
 }
+
+#ifdef VERSION_RELEASE
+static inline void Physics_AddDisplacement(Physics *self, Vec4 *move)
+{
+    Vec_Add(&self->displacement, &self->displacement, move);
+    self->flags |= PHYSICS_DISPLACED;
+}
+#endif
 
 static inline f32 MaxFloat(f32 a, f32 b)
 {
@@ -380,6 +407,11 @@ s32 Collider_Init(Collider *self, ColliderInit *init)
     self->groundFriction = init->groundFriction;
     self->groundTorque = init->groundTorque;
     self->surface = 0;
+#ifdef VERSION_RELEASE
+    self->slipperyTime = 0.0f;
+    self->airTime = 0.0f;
+    self->contactTime = 0.0f;
+#endif
     return 1;
 }
 
@@ -405,7 +437,11 @@ void Collider_ComputeCollisionForceAndDisplace(ColliderContact *contact, Physics
 
     Vec_Scale(&v, &contact->normal, contact->depth);
     v.w = 0.0f;
+#ifdef VERSION_RELEASE
+    Physics_AddDisplacement(body, &v);
+#else
     Vec_AddTo(&body->displacement, &v, &body->displacement);
+#endif
     if (relative) {
         CopyQuadTo(&contact->point, arm);
     } else {
@@ -433,11 +469,21 @@ void Collider_ComputeCollisionForceAndDisplace(ColliderContact *contact, Physics
         Vec_Scale(force, &contact->normal, amount);
         if (friction > 0.0f) {
             f32 most;
+#ifdef VERSION_RELEASE
+            f32 slide;
+#endif
 
             Vec_Scale(&v, &contact->normal, speed);
             contact->flags |= CONTACT_SLIDE;
             Vec_SubTo(&contact->slide, &velocity, &v);
+#ifdef VERSION_RELEASE
+            slide = Vec_Unit(&v, &contact->slide);
+            if (slide < 0.125f) {
+                friction = friction * slide / 0.125f;
+            }
+#else
             Vec_Normalize(&v, &contact->slide);
+#endif
             speed = -(friction * amount);
             most = -(15.0f * body->mass);
             if (speed < most) {
@@ -460,9 +506,18 @@ void Collider_RegainWorldPosition(PhysicalObject *object, Collider *self, Physic
     Vec4 a;
     Vec4 b;
     Vec4 normal;
+#ifdef VERSION_RELEASE
+    Vec4 into;
+    Vec4 along;
     Vec4 v;
     Vec4 back;
     s32 kind;
+    f32 distance;
+#else
+    Vec4 v;
+    Vec4 back;
+    s32 kind;
+#endif
 
     if (object) {
         object->flags |= OBJECT_REPLACED;
@@ -490,12 +545,39 @@ void Collider_RegainWorldPosition(PhysicalObject *object, Collider *self, Physic
     }
     PhysicsInterface_FenceTestFunc(&body->matrix.row[3], &self->position, &normal, &a, &b, &kind, "UCollide.c", 541);
     if (kind >= 0) {
+#ifdef VERSION_RELEASE
+        Vec_Sub(&v, &body->matrix.row[3], &a);
+        distance = Vec_Dot3(&v, &normal);
+        if (distance < 0.0f) {
+            distance -= self->radius;
+        } else {
+            distance += self->radius;
+        }
+        Vec_Scale3(&back, &normal, distance);
+        Vec_AddTo(&body->matrix.row[3], &back, &body->matrix.row[3]);
+        if (self->terrain) {
+            self->terrain(self, &body->matrix.row[3]);
+        }
+        {
+            Vec4 *velocity = &body->velocity;
+
+            Vec_Project(&into, velocity, &normal);
+        }
+        Vec_SubTo(&along, &body->velocity, &into);
+        Vec_Scale3(&into, &into, -self->fenceBounce);
+        Vec_Scale3(&along, &along, self->fenceFriction);
+        Vec_AddTo(&body->velocity, &into, &along);
+        Mat_Load(&body->matrix);
+        Vec_InverseRotateLoaded(&body->velocity, &body->localVelocity);
+        body->speed = Vec_Length3(&body->velocity);
+#else
         Vec_Sub(&v, &body->matrix.row[3], &a);
         Vec_Project(&back, &v, &normal);
         Vec_AddTo(&body->matrix.row[3], &back, &body->matrix.row[3]);
         if (self->terrain) {
             self->terrain(self, &body->matrix.row[3]);
         }
+#endif
     }
     self->simulate(object, self, body, 0.0f);
     body->simulate(body, 0.01666f);
@@ -520,7 +602,9 @@ void Collider_ComputeTerrainInfo(Collider *self, Vec4 *position)
         self->surface = Poly_GetSurface(*self->poly);
         self->ground = ground;
         self->flags &= ~COLLIDER_NO_GROUND;
+#ifndef VERSION_RELEASE
         CopyQuadTo(position, &self->position);
+#endif
     } else {
         self->flags |= COLLIDER_NO_GROUND;
         Interface_GetNearestValidTerrainInfo(self->poly, position, &ground, &self->groundNormal);
@@ -613,10 +697,10 @@ STATIC void SphericalCollider_SimulateTerrainCollision(PhysicalObject *object, C
         contact = &self->fence;
         SphericalCollider_TestForWallCollisions(self, &body->center);
         if (contact->hits) {
-            self->airTime = 0.0f;
+            self->CONTACT_TIME = 0.0f;
             Collider_ComputeCollisionForceAndDisplace(contact, body, dt, 1, &arm, &localArm, &force,
                                                       self->fenceBounce, 2.0115292f * body->mass * self->fenceLimit,
-                                                      self->fenceFriction);
+                                                      COLLIDER_GRIP(self, self->fenceFriction));
             Physics_AddScaledTorquingForce(self->fenceTorque, body, &force, &arm);
         }
     }
@@ -628,10 +712,13 @@ STATIC void SphericalCollider_SimulateTerrainCollision(PhysicalObject *object, C
         contact = &self->floor;
         SphericalCollider_TestForGroundCollisions(self, &body->center);
         if (contact->hits) {
+#ifdef VERSION_RELEASE
+            self->contactTime = 0.0f;
+#endif
             self->airTime = 0.0f;
             Collider_ComputeCollisionForceAndDisplace(contact, body, dt, 1, &arm, &localArm, &force,
                                                       self->groundBounce, 2.0115292f * body->mass * self->groundLimit,
-                                                      self->groundFriction);
+                                                      COLLIDER_GRIP(self, self->groundFriction));
             Physics_AddScaledTorquingForce(
                 self->flags & COLLIDER_UNK_26 ? 0.5f * self->groundTorque : self->groundTorque, body, &force, &arm);
         }
@@ -786,10 +873,20 @@ STATIC void CylinderCollider_SimulateTerrainCollision(PhysicalObject *object, Co
         contact = &self->fence;
         VectorClusterCollider_TestForWallCollisionsNew(self, body);
         if (contact->hits) {
+#ifdef VERSION_RELEASE
+            f32 friction;
+
+            self->contactTime = 0.0f;
+            friction = 0.0f;
+            if (self->slipperyTime == 0.0f) {
+                friction = self->fenceFriction;
+            }
+#else
             self->airTime = 0.0f;
+#endif
             Collider_ComputeCollisionForceAndDisplace(contact, body, dt, 1, &arm, &localArm, &force,
                                                       self->fenceBounce, 2.0115292f * body->mass * self->fenceLimit,
-                                                      self->fenceFriction);
+                                                      FENCE_FRICTION(self));
             Physics_AddScaledTorquingForce(self->fenceTorque, body, &force, &arm);
         }
     }
@@ -801,10 +898,13 @@ STATIC void CylinderCollider_SimulateTerrainCollision(PhysicalObject *object, Co
         contact = &self->floor;
         CylinderCollider_CollideCylinderWithGround(self, body, dt);
         if (contact->hits) {
+#ifdef VERSION_RELEASE
+            self->contactTime = 0.0f;
+#endif
             self->airTime = 0.0f;
             Collider_ComputeCollisionForceAndDisplace(contact, body, dt, 1, &arm, &localArm, &force,
                                                       self->groundBounce, 2.0115292f * body->mass * self->groundLimit,
-                                                      self->groundFriction);
+                                                      COLLIDER_GRIP(self, self->groundFriction));
             Physics_AddScaledTorquingForce(
                 self->flags & COLLIDER_UNK_26 ? 0.5f * self->groundTorque : self->groundTorque, body, &force, &arm);
         }
@@ -925,13 +1025,36 @@ STATIC void VectorClusterCollider_TestForGroundCollisions(VectorClusterCollider 
     Contact_Average(contact);
 }
 
+#ifdef VERSION_RELEASE
+static inline void Vec_Add3(void *d, const void *a, const void *b)
+{
+    asm {
+        .set noreorder
+        lqc2 vf9, 0(a)
+        lqc2 vf10, 0(b)
+        lqc2 vf11, 0(d)
+        vadd.xyz vf11, vf9, vf10
+        sqc2 vf11, 0(d)
+        .set reorder
+    }
+}
+void Collide_CollideBBoxWithFences(ColliderContact *contact, TrkFenceHit *hits, s32 count, Vec4 *position,
+                                   Vec4 *last, Vec4 *velocity, Vec4 *spin, f32 ground)
+#else
 void Collide_CollideBBoxWithFences(ColliderContact *contact, TrkFenceHit *hits, s32 count, Vec4 *position,
                                    Vec4 *velocity, Vec4 *spin, f32 ground)
+#endif
 {
     Vec4 corners[8];
     s32 sides[8];
     f32 tops[8];
     f32 bottoms[8];
+#ifdef VERSION_RELEASE
+    s32 leaving[8];
+    f32 low;
+    f32 startY;
+    f32 endY;
+#endif
     Vec4 v;
     f32 aZ;
     f32 startX;
@@ -990,8 +1113,13 @@ void Collide_CollideBBoxWithFences(ColliderContact *contact, TrkFenceHit *hits, 
 
     speed = Vec_Length3(velocity);
     Mat_StoreCorners(corners);
+#ifdef VERSION_RELEASE
+    for (i = 0; i < count; i++) {
+        hit = &hits[i];
+#else
     for (k = 0; k < count; k++) {
         hit = &hits[k];
+#endif
         Vec_SubTo3(&v, &gpDrivableVertices[hit->fence->vertices[0]], position);
         if (Vec_Dot3(&v, &hit->normal) > 0.0f) {
             Vec_Flip3(&hit->normal, &hit->normal);
@@ -1002,6 +1130,51 @@ void Collide_CollideBBoxWithFences(ColliderContact *contact, TrkFenceHit *hits, 
     }
     edge = 0;
     for (i = 0; i < count; i++) {
+#ifdef VERSION_RELEASE
+        startY = gpDrivableVertices[hits[i].fence->vertices[0]].y;
+        endY = gpDrivableVertices[hits[i].fence->vertices[1]].y;
+        middle = 0.5f * (startY + endY);
+        low = startY <= endY ? startY : endY;
+        tops[i] = middle + hits[i].above;
+        bottoms[i] = middle - hits[i].below;
+        towards = Vec_Dot3(velocity, &hits[i].normal);
+        if (speed > 0.3125f && towards < 0.5f * -speed) {
+            leaving[i] = 0;
+            if (ground < tops[i] - 0.0625f && towards < 0.0f) {
+                TrkPoly *poly = NULL;
+                Vec4 beside;
+
+                Vec_Add3(&beside, &gpDrivableVertices[hits[i].fence->vertices[0]],
+                         &gpDrivableVertices[hits[i].fence->vertices[1]]);
+                Vec_Scale3(&beside, &beside, 0.5f);
+                beside.w = 1.0f;
+                Vec_AddScaled(&beside, &hits[i].normal, &beside, 0.03125f);
+                if (TrkInfo_GetTerrainInfoFunc(&poly, &beside, NULL, "UCollide.c", 1300) < beside.y - 0.125f) {
+                    inside = 1;
+                } else {
+                    inside = 0;
+                }
+            } else {
+                inside = 0;
+            }
+        } else {
+            leaving[i] = 1;
+            inside = 0;
+            if (position->y < low + hits[i].above - 0.0625f) {
+                TrkPoly *poly = NULL;
+                Vec4 beside;
+
+                Vec_Add3(&beside, &gpDrivableVertices[hits[i].fence->vertices[0]],
+                         &gpDrivableVertices[hits[i].fence->vertices[1]]);
+                Vec_Scale3(&beside, &beside, 0.5f);
+                beside.w = 1.0f;
+                Vec_AddScaled(&beside, &hits[i].normal, &beside, 0.03125f);
+                if (TrkInfo_GetTerrainInfoFunc(&poly, &beside, NULL, "UCollide.c", 1320) < beside.y - 0.0625f) {
+                    inside = 1;
+                }
+            }
+        }
+#else
         middle = 0.5f * (gpDrivableVertices[hits[i].fence->vertices[0]].y + gpDrivableVertices[hits[i].fence->vertices[1]].y);
         tops[i] = middle + hits[i].above;
         bottoms[i] = middle - hits[i].below;
@@ -1015,6 +1188,7 @@ void Collide_CollideBBoxWithFences(ColliderContact *contact, TrkFenceHit *hits, 
         } else {
             inside = 0;
         }
+#endif
         if (ground > bottoms[i] - 0.125f) {
             over = 1;
         } else {
@@ -1165,6 +1339,38 @@ general:
             up.y = 1.0f;
             up.z = 0.0f;
             up.w = 0.0f;
+#ifdef VERSION_RELEASE
+            for (j = 0; j < 8; j++) {
+                f32 depth;
+
+                Vec_Sub(&fromCorner, &corners[j], &gpDrivableVertices[hits[i].fence->vertices[0]]);
+                Vec_SubTo(&v, &gpDrivableVertices[hits[i].fence->vertices[1]],
+                          &gpDrivableVertices[hits[i].fence->vertices[0]]);
+                Vec_Normalize3(&v, &v);
+                Vec_AddScaledTo(&v, &gpDrivableVertices[hits[i].fence->vertices[0]], &v, -Vec_Dot3(&fromCorner, &v));
+                depth = v.y - corners[j].y;
+                if (depth > 0.0f) {
+                    Vec_SubTo(&fromCorner, &gpDrivableVertices[hits[i].fence->vertices[0]], &corners[j]);
+                    if (speed > 3.125f || Vec_Dot3(&fromMiddle, &fromCorner) < 0.0f) {
+                        if (leaving[i] && speed > 6.25f) {
+                            if (depth > contact->depth) {
+                                contact->depth = depth;
+                            }
+                            Vec_AddTo(&contact->point, &contact->point, &corners[j]);
+                            Vec_Add(&contact->normal, &up, &contact->normal);
+                            contact->hits++;
+                        } else {
+                            if (0.015625f > contact->depth) {
+                                contact->depth = 0.015625f;
+                            }
+                            Vec_AddTo(&contact->point, &contact->point, &corners[j]);
+                            Vec_Add(&contact->normal, &up, &contact->normal);
+                            contact->hits++;
+                        }
+                    }
+                }
+            }
+#else
             for (j = 0; j < 8; j++) {
                 if (tops[i] - corners[j].y > 0.0f) {
                     Vec_SubTo(&fromCorner, &gpDrivableVertices[hits[i].fence->vertices[0]], &corners[j]);
@@ -1178,6 +1384,7 @@ general:
                     }
                 }
             }
+#endif
         } else if (sides[i] == CORNERS_BELOW) {
             Vec4 down;
             Vec4 fromMiddle;
@@ -1224,6 +1431,73 @@ done:
     Contact_Average(contact);
 }
 
+#ifdef VERSION_RELEASE
+STATIC void VectorClusterCollider_TestForWallCollisionsNew(Collider *self, Physics *body)
+{
+    ColliderContact *contact = &self->fence;
+    TrkFence *fence;
+    s32 count;
+    s32 i;
+    Vec4 half;
+    TrkFenceHit hits[MAX_FENCE_HITS];
+    Vec4 normal;
+    Vec4 v;
+    Vec4 local;
+    Vec4 from;
+    Vec4 side;
+    Vec4 point;
+    f32 depth;
+
+    Contact_Clear(contact);
+    fence = TrkInfo_CollideWithFenceFunc(&body->matrix.row[3], &self->position, &normal, "UCollide.c", 1660);
+    if (fence) {
+        ClearQuad(&from);
+        Vec_Sub3(&v, &self->position, &body->matrix.row[3]);
+        Mat_Load(&body->matrix);
+        Vec_InverseRotateLoaded(&v, &local);
+        Collider_GetIntersectionWithBox2(&self->box, &local, &from, &v, &side);
+        Mat_Load(&body->matrix);
+        Vec_InverseRotateLoadedTo(&local, &v);
+        Vec_Add(&point, &body->matrix.row[3], &local);
+        Vec_SubTo3(&v, &gpDrivableVertices[fence->vertices[0]], &point);
+        depth = Vec_Dot3(&v, &normal);
+        if (depth < 0.0f) {
+            Vec_Flip3(&normal, &normal);
+        }
+        if (depth > contact->depth) {
+            contact->depth = depth;
+        }
+        Vec_AddTo(&contact->point, &contact->point, &point);
+        Vec_Add(&contact->normal, &normal, &contact->normal);
+        contact->hits++;
+    } else {
+        half.x = self->box.half[0];
+        half.y = self->box.half[1];
+        half.z = self->box.half[2];
+        count = TrkInfo_CollideBBoxWithFencesFunc(&body->matrix, &self->box.middle, &half, hits, "UCollide.c", 1680);
+        if (count) {
+            contact->kind = hits[0].fence->kind;
+            Collide_CollideBBoxWithFences(contact, hits, count, &body->matrix.row[3], &self->position,
+                                          &body->velocity, &body->spin, self->ground);
+            for (i = 0; i < count; i++) {
+                switch (hits[i].fence->kind) {
+                case 0:
+                case 3:
+                case 4:
+                case 5:
+                case 6:
+                case 7:
+                case 14:
+                case 15:
+                case 18:
+                    contact->flags |= CONTACT_SOLID;
+                    break;
+                }
+            }
+        }
+    }
+}
+#else
 STATIC void VectorClusterCollider_TestForWallCollisionsNew(Collider *self, Physics *body)
 {
     Vec4 half;
@@ -1257,6 +1531,7 @@ STATIC void VectorClusterCollider_TestForWallCollisionsNew(Collider *self, Physi
         }
     }
 }
+#endif
 
 static inline s32 VectorClusterCollider_IsSettling(Physics *body, f32 *dampening)
 {
@@ -1325,10 +1600,20 @@ STATIC void VectorClusterCollider_SimulateTerrainCollision(PhysicalObject *objec
 
         VectorClusterCollider_TestForWallCollisionsNew((Collider *)self, body);
         if (self->fence.hits) {
+#ifdef VERSION_RELEASE
+            f32 friction;
+
+            self->contactTime = 0.0f;
+            friction = 0.0f;
+            if (self->slipperyTime == 0.0f) {
+                friction = self->fenceFriction;
+            }
+#else
             self->airTime = 0.0f;
+#endif
             Collider_ComputeCollisionForceAndDisplace(&self->fence, body, dt, 0, &arm, &localArm, &force,
                                                       self->fenceBounce, 2.0115292f * body->mass * self->fenceLimit,
-                                                      self->fenceFriction);
+                                                      FENCE_FRICTION(self));
             if (!(self->fence.flags & CONTACT_EDGE)) {
                 if (self->flags & COLLIDER_FLAT_FENCES) {
                     dot = Vec_Dot3(&self->groundNormal, &self->fence.normal);
@@ -1359,12 +1644,23 @@ STATIC void VectorClusterCollider_SimulateTerrainCollision(PhysicalObject *objec
         contact = &self->floor;
         VectorClusterCollider_TestForGroundCollisions(self, body);
         if (contact->hits && (!object || !(object->flags & OBJECT_FLOATS))) {
+#ifdef VERSION_RELEASE
+            f32 friction;
+
+            friction = 0.0f;
+            if (self->slipperyTime == 0.0f) {
+                friction = self->groundFriction;
+            }
+#endif
             Collider_ComputeCollisionForceAndDisplace(contact, body, dt, 0, &arm, &localArm, &force,
                                                       self->groundBounce, body->weight * self->groundLimit,
-                                                      self->groundFriction);
+                                                      GROUND_FRICTION(self));
             if (VectorClusterCollider_IsSettling(body, &dampening)) {
                 VectorClusterCollider_Settle(self, body, dampening, &axis);
             }
+#ifdef VERSION_RELEASE
+            self->contactTime = 0.0f;
+#endif
             self->airTime = 0.0f;
             Physics_AddScaledTorquingForce(1.0f, body, &force, &arm);
         }
@@ -1455,6 +1751,13 @@ STATIC void Collider_CollideObjects(PhysicalObject *a, Vec4 *pointA, Vec4 *norma
         } else if (b->body->flags & PHYSICS_FIXED) {
             massA = 3.0f * massB;
         }
+#ifdef VERSION_RELEASE
+        if (a->flags & OBJECT_HEAVY) {
+            OBJECT_COLLIDER(b)->slipperyTime = 0.1f;
+        } else if (b->flags & OBJECT_HEAVY) {
+            OBJECT_COLLIDER(a)->slipperyTime = 0.1f;
+        }
+#endif
     }
     if ((a->flags | b->flags) & OBJECT_HEAVY) {
         if (a->flags & OBJECT_HEAVY && !(b->flags & OBJECT_HEAVY)) {
@@ -2020,9 +2323,18 @@ STATIC u8 Collider_GetCollisionPointsAndDisplacement_SphereToSphere(PhysicalObje
 
 void Collider_AddCollisionPair(PhysicalObject *a, PhysicalObject *b)
 {
+#ifdef VERSION_RELEASE
+    if (a == NULL || b == NULL) {
+        return;
+    }
+    if (gsNumCollisionPairs > MAX_COLLISION_PAIRS - 1) {
+        return;
+    }
+#else
     if (a == NULL || b == NULL || gsNumCollisionPairs >= MAX_COLLISION_PAIRS) {
         return;
     }
+#endif
     gsCollisionPair[gsNumCollisionPairs].a = a;
     gsCollisionPair[gsNumCollisionPairs].b = b;
     gsNumCollisionPairs++;
@@ -2101,8 +2413,8 @@ STATIC void Collider_FineObjectToObjectCollision(PhysicalObject *a, PhysicalObje
         break;
     }
     if (hit == 1) {
-        OBJECT_COLLIDER(a)->airTime = 0.0f;
-        OBJECT_COLLIDER(b)->airTime = 0.0f;
+        OBJECT_COLLIDER(a)->CONTACT_TIME = 0.0f;
+        OBJECT_COLLIDER(b)->CONTACT_TIME = 0.0f;
         if (OBJECT_COLLIDER(a)->shape == COLLISION_CYLINDER && OBJECT_COLLIDER(b)->shape == COLLISION_CYLINDER) {
             if (a) {
                 hit = 0;
@@ -2114,8 +2426,13 @@ STATIC void Collider_FineObjectToObjectCollision(PhysicalObject *a, PhysicalObje
         if (OBJECT_COLLIDER(b)->flags & COLLIDER_LEVEL) {
             moveB.y = 0.0f;
         }
+#ifdef VERSION_RELEASE
+        Physics_AddDisplacement(a->body, &moveA);
+        Physics_AddDisplacement(b->body, &moveB);
+#else
         Vec_AddTo(&a->body->displacement, &moveA, &a->body->displacement);
         Vec_AddTo(&b->body->displacement, &moveB, &b->body->displacement);
+#endif
         if (spheres) {
             Collider_CollideSpheres(a, &pointA, &OBJECT_COLLIDER(a)->hitNormal, b, &pointB,
                                     &OBJECT_COLLIDER(b)->hitNormal, dt);
@@ -2128,6 +2445,39 @@ STATIC void Collider_FineObjectToObjectCollision(PhysicalObject *a, PhysicalObje
     }
 }
 
+#ifdef VERSION_RELEASE
+void Collider_ProcessAllCollisionPairs(f32 dt)
+{
+    CollisionPair *second;
+    s32 left;
+    s32 i;
+    CollisionPair *pair;
+    s32 j;
+
+    left = MAX_SMALL_COLLISIONS;
+    pair = gsCollisionPair;
+    for (i = 0; i < gsNumCollisionPairs; i++) {
+        if (pair->a->flags & OBJECT_VEHICLE || pair->b->flags & OBJECT_VEHICLE) {
+            Collider_FineObjectToObjectCollision(pair->a, pair->b, dt);
+            left--;
+        }
+        pair++;
+    }
+    second = gsCollisionPair;
+    for (j = 0; j < gsNumCollisionPairs; j++) {
+        if (!(second->a->flags & OBJECT_VEHICLE) && !(second->b->flags & OBJECT_VEHICLE)) {
+            if (!(second->a->body->flags & PHYSICS_FIXED) || !(second->b->body->flags & PHYSICS_FIXED)) {
+                Collider_FineObjectToObjectCollision(second->a, second->b, dt);
+                if (--left <= 0) {
+                    break;
+                }
+            }
+        }
+        second++;
+    }
+    gsNumCollisionPairs = 0;
+}
+#else
 void Collider_ProcessAllCollisionPairs(f32 dt)
 {
     s32 i;
@@ -2141,6 +2491,7 @@ void Collider_ProcessAllCollisionPairs(f32 dt)
     }
     gsNumCollisionPairs = 0;
 }
+#endif
 
 void Collider_InitModule(void)
 {

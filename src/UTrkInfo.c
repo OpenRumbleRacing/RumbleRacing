@@ -1343,7 +1343,11 @@ s32 TrkInfo_GetGridInfo(TrkCell **out, s32 unused, Vec4 *position, f32 radius)
     return count;
 }
 
+#ifdef VERSION_RELEASE
+f32 (TrkInfo_GetTerrainInfoFunc)(TrkPoly **lastPoly, Vec4 *position, Vec4 *normal)
+#else
 f32 TrkInfo_GetTerrainInfoFunc(TrkPoly **lastPoly, Vec4 *position, Vec4 *normal, const char *file, s32 line)
+#endif
 {
     TrkGrid *grid;
     Vec4 *vertices;
@@ -1459,7 +1463,11 @@ found:
     return NO_GROUND;
 }
 
+#ifdef VERSION_RELEASE
+f32 (TrkInfo_GetFloorElevationFunc)(TrkPoly **poly, Vec4 *position, s32 mode)
+#else
 f32 TrkInfo_GetFloorElevationFunc(TrkPoly **poly, Vec4 *position, s32 mode, s32 id, const char *file, s32 line)
+#endif
 {
     f32 y;
     f32 height;
@@ -1571,7 +1579,11 @@ static inline f32 Fraction(f32 x)
 }
 #endif
 
+#ifdef VERSION_RELEASE
+TrkFence *(TrkInfo_CollideWithFenceFunc)(Vec4 *from, Vec4 *to, Vec4 *normal)
+#else
 TrkFence *TrkInfo_CollideWithFenceFunc(Vec4 *from, Vec4 *to, Vec4 *normal, const char *file, s32 line)
+#endif
 {
     TrkGrid *grid;
     Vec4 *vertices;
@@ -1607,6 +1619,7 @@ TrkFence *TrkInfo_CollideWithFenceFunc(Vec4 *from, Vec4 *to, Vec4 *normal, const
     CLAMP_TO_TRACK(x1, x, 2);
     CLAMP_TO_TRACK(z0, z, 1);
     CLAMP_TO_TRACK(z1, z, 2);
+#ifndef VERSION_RELEASE
     if (bad) {
         numLines = 0;
         sprintf(lines[numLines++], "CollideWithFence received bad data\n");
@@ -1620,6 +1633,7 @@ TrkFence *TrkInfo_CollideWithFenceFunc(Vec4 *from, Vec4 *to, Vec4 *normal, const
         gSpecialInfoBufferLineNumber = numLines;
         ExceptionAlert();
     }
+#endif
     x0 -= grid->boxMin.x;
     x1 -= grid->boxMin.x;
     z0 -= grid->boxMin.z;
@@ -1705,8 +1719,12 @@ s32 TrkInfo_IsPointOutOfWorld(Vec4 *position)
     return out;
 }
 
+#ifdef VERSION_RELEASE
+s32 (TrkInfo_CollideBBoxWithFencesFunc)(Mat44 *matrix, Vec4 *offset, Vec4 *size, TrkFenceHit *contact)
+#else
 s32 TrkInfo_CollideBBoxWithFencesFunc(Mat44 *matrix, Vec4 *offset, Vec4 *size, TrkFenceHit *contact,
                                       const char *file, s32 line)
+#endif
 {
     TrkGrid *grid;
     s32 cellZ1;
@@ -1744,6 +1762,7 @@ s32 TrkInfo_CollideBBoxWithFencesFunc(Mat44 *matrix, Vec4 *offset, Vec4 *size, T
     CLAMP_TO_TRACK(x1, x, 2);
     CLAMP_TO_TRACK(z0, z, 1);
     CLAMP_TO_TRACK(z1, z, 2);
+#ifndef VERSION_RELEASE
     if (bad) {
         numLines = 0;
         sprintf(lines[numLines++], "CollideBBoxWithFences received bad data\n");
@@ -1757,6 +1776,7 @@ s32 TrkInfo_CollideBBoxWithFencesFunc(Mat44 *matrix, Vec4 *offset, Vec4 *size, T
         gSpecialInfoBufferLineNumber = numLines;
         ExceptionAlert();
     }
+#endif
     x0 -= grid->boxMin.x;
     x1 -= grid->boxMin.x;
     z0 -= grid->boxMin.z;

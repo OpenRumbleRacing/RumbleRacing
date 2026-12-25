@@ -96,6 +96,20 @@ Resource *Resources_Get(s32 key1, s32 key2)
     return NULL;
 }
 
+#ifdef VERSION_RELEASE
+Resource *Resources_Find(s32 key1, s32 key2)
+{
+    Resource *res;
+
+    for (res = gFirstResource; res; res = res->next) {
+        if (res->key1 == key1 && res->key2 == key2) {
+            return res;
+        }
+    }
+    return NULL;
+}
+#endif
+
 void *Resources_GetDataInBuffer(void *buf, u32 size, u32 tag, s32 id)
 {
     u8 *cur = (u8 *)buf;

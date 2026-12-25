@@ -14,6 +14,9 @@
 #include "umath.h"
 #include "uviewprt.h"
 #include "ucamera.h"
+#ifdef VERSION_RELEASE
+#include "utrkvis.h"
+#endif
 
 typedef struct {
     u32 *packet;
@@ -43,6 +46,11 @@ ASSERT_SIZE(GlowScratch, 0x50);
 #define GLOW_SCRATCH ((GlowScratch *)0x70000000)
 
 extern GlowStripList gGlowStripList;
+#ifdef VERSION_RELEASE
+extern DS_Batch *spGlow_StatesBatch_s;
+extern DS_Batch *spGlow_OnTopStatesBatch_s;
+extern DS_Batch *spGlow_RestoreStatesBatch_s;
+#endif
 extern u32   gGlowLoadMatrixVifPacket[4];
 extern u8    GlowStartLdMat[];
 extern Mat44 gmat44fltIdentity;
@@ -80,6 +88,15 @@ static inline s32 VM_GetLOD(VM_Viewport *viewport, f32 depth, f32 *ratio)
     return 3;
 }
 
+#ifdef VERSION_RELEASE
+static inline void DL_CopyAndAddBatch(DS_Batch *batch)
+{
+    if (batch->poolMark) {
+        DL_vCopyAndAddDataToDisplayList(batch, batch->poolMark);
+    }
+}
+#endif
+
 #ifdef __MWERKS__
 static inline void Vec_TransformPointLoaded(void *d, const void *v)
 {
@@ -114,12 +131,29 @@ void ColGlow_InitModule(void)
     }
     ColGlow_MakeShapes();
     gCurrentGlowDefsThisFrame = NULL;
+#ifdef VERSION_RELEASE
+    spGlow_StatesBatch_s = DS_spGetUnusedBatchFromPool();
+    spGlow_OnTopStatesBatch_s = DS_spGetUnusedBatchFromPool();
+    spGlow_RestoreStatesBatch_s = DS_spGetUnusedBatchFromPool();
+    spGlow_OnTopStatesBatch_s->poolMark = 0;
+    DS_SetTest(TEST_ALPHA(5, 0x80, 1) | TEST_Z(1));
+    DS_RecordBatch(spGlow_OnTopStatesBatch_s);
+    spGlow_RestoreStatesBatch_s->poolMark = 0;
+    DS_SetZMask(0);
+    DS_SetTest(TEST_ALPHA(5, 0x80, 1) | TEST_Z(2));
+    DS_RecordBatch(spGlow_RestoreStatesBatch_s);
+#endif
 }
 
 void ColGlow_CloseModule(void)
 {
     s32 i;
 
+#ifdef VERSION_RELEASE
+    DS_ReleaseBatch(spGlow_StatesBatch_s);
+    DS_ReleaseBatch(spGlow_OnTopStatesBatch_s);
+    DS_ReleaseBatch(spGlow_RestoreStatesBatch_s);
+#endif
     for (i = 0; i < gGlowStripList.count; i++) {
         Circular_MemFreeFunc(gGlowStripList.strips[i].packet);
     }
@@ -145,10 +179,20 @@ void ColGlow_RenderAllGlowInCurrentList(VM_Viewport *viewport)
     f32 size;
     f32 ratio;
     Vec4 position;
+#ifdef VERSION_RELEASE
+    s32 sorted;
+#endif
 
+#ifdef VERSION_RELEASE
+    sorted = -1;
+#endif
     if (gCurrentGlowDefsThisFrame && gCurrentGlowDefsThisFrame->count > 0) {
+#ifdef VERSION_RELEASE
+        spGlow_StatesBatch_s->poolMark = 0;
+#else
         DL_vSetCurrentDisplayList(1);
         DL_vSetDisplayListPosition(DL_LAST, 0.0f);
+#endif
         if (viewport) {
             camera = viewport->camera;
             Camera_SetupTransformation(camera, &camera->world);
@@ -167,8 +211,15 @@ void ColGlow_RenderAllGlowInCurrentList(VM_Viewport *viewport)
         DS_SetAlpha((u64)0x80 << 32 | ALPHA_ADD);
         DS_SetZMask(1);
         DS_SetPrimMode(PRMODE_ABE | PRMODE_IIP);
+#ifdef VERSION_RELEASE
+        DS_RecordBatch(spGlow_StatesBatch_s);
+        DL_vSetCurrentDisplayList(1);
+        DL_vSetDisplayListPosition(DL_LAST, 0.0f);
+        DL_CopyAndAddBatch(spGlow_StatesBatch_s);
+#else
         DS_vAddChangingStates();
         DS_FlushStates();
+#endif
         DL_vAddDataToDisplayList(gGlowLoadMatrixVifPacket, 1);
 
         scratch = GLOW_SCRATCH;
@@ -188,6 +239,22 @@ again:
             if (!(def->onTop ^ onTop)) {
                 Vec_TransformPointLoaded(&position, &def->position);
                 if (position.z > 0.0f) {
+#ifdef VERSION_RELEASE
+                    if (def->sorted) {
+                        DL_vSetCurrentDisplayList(1);
+                        DL_vSetDisplayListPosition(DL_SORTED, position.z);
+                        if (onTop) {
+                            DL_AddBatch(spGlow_OnTopStatesBatch_s);
+                        }
+                        DL_CopyAndAddBatch(spGlow_StatesBatch_s);
+                        DL_vAddDataToDisplayList(gGlowLoadMatrixVifPacket, 1);
+                        sorted = 0;
+                    } else if (sorted != -1) {
+                        DL_vSetCurrentDisplayList(1);
+                        DL_vSetDisplayListPosition(DL_LAST, 0.0f);
+                        sorted = -1;
+                    }
+#endif
                     if (def->angle != 0.0f) {
                         table = MA_fpSinTable_g;
                         index = FloatToInt(ANGLE_UNITS * def->angle);
@@ -254,20 +321,37 @@ again:
                         strip = &gGlowStripList.strips[shape];
                         DL_vAddDataToDisplayList(strip->packet, strip->size);
                     }
+#ifdef VERSION_RELEASE
+                    if (def->sorted) {
+                        DL_AddBatch(spGlow_RestoreStatesBatch_s);
+                    }
+#endif
                 }
             }
         }
         if (!onTop) {
             onTop = 1;
+#ifdef VERSION_RELEASE
+            DL_vSetCurrentDisplayList(1);
+            DL_vSetDisplayListPosition(DL_LAST, 0.0f);
+            DL_AddBatch(spGlow_OnTopStatesBatch_s);
+#else
             DS_SetTest(TEST_ALPHA(5, 0x80, 1) | TEST_Z(1));
             DS_vAddChangingStates();
             DS_FlushStates();
+#endif
             goto again;
         }
+#ifdef VERSION_RELEASE
+        DL_vSetCurrentDisplayList(1);
+        DL_vSetDisplayListPosition(DL_LAST, 0.0f);
+        DL_AddBatch(spGlow_RestoreStatesBatch_s);
+#else
         DS_SetZMask(0);
         DS_SetTest(TEST_ALPHA(5, 0x80, 1) | TEST_Z(2));
         DS_vAddChangingStates();
         DS_FlushStates();
+#endif
     }
 }
 

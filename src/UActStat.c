@@ -169,6 +169,9 @@ void ActStat_CloseModule(void)
         }
     }
     DeleteMemPool(gSAlist.pool);
+#ifdef VERSION_RELEASE
+    gSAlist.pool = NULL;
+#endif
 }
 
 STATIC f32 ActStat_ComputeScaleFactor(s32 scale)
@@ -351,10 +354,12 @@ void ActStat_DownloadInstance(Resource *res)
     list->count = (chunk->size - sizeof(ResChunk)) / sizeof(ActorResRef);
     model = Resources_Get(list->refs[0].key1, (s32)(void *)list->refs[0].value);
     def = (StaticActorDef *)((u8 *)Resources_GetDataInBuffer(res->data, res->size, 'tACT', res->key2) - 4);
+#ifndef VERSION_RELEASE
     gNbStaticActor++;
     if (def->flags & 8) {
         gNb1PlayerOnlyStaticActor++;
     }
+#endif
     if (!gSplitScreen || !(def->flags & 2)) {
         if (list->refs[0].key1 == 'o3d ') {
             ActStat_CreateStaticActor(def, model->data, NULL);

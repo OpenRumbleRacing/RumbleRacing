@@ -8,6 +8,9 @@
 #define UPOWERUP_H
 #include "types.h"
 #include "uactbase.h"
+#ifdef VERSION_RELEASE
+#include "uobject.h"
+#endif
 
 enum {
     POWERUP_GRENADE    = 0,
@@ -54,6 +57,11 @@ typedef struct {
     f32   unk_100;
     struct InvincibleSFX *invincible;
     s32   invincibleOn;
+#ifdef VERSION_RELEASE
+    Object base;
+    s32   unk_1A0;
+    s32   unk_1A4;
+#endif
 } PowerUpActor;
 
 typedef struct {

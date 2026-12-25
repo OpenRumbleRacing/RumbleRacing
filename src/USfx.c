@@ -158,6 +158,201 @@ void Sfx_InitTextures(void)
     ParticleSystem_InitTextures(TG_spGetTextureGroup(0));
 }
 
+#ifdef VERSION_RELEASE
+void Sfx_RenderAllEffectsAfterRoadLayers(VM_Viewport *viewport)
+{
+    s32 i;
+    s32 j;
+    Vehicle *vehicle;
+    s32 camera;
+    CarActor *car;
+    s32 type;
+    s32 noise;
+    u32 color;
+    f32 grow;
+    f32 radius;
+    f32 inner;
+    f32 outer;
+    f32 size;
+    f32 innerSize;
+    f32 outerSize;
+    f32 starSize;
+    f32 offset;
+    Vec4 world;
+    Vec4 local;
+    Vec4 shift;
+
+    DL_vSetCurrentDisplayList(VM_gspCurrentViewportMgr->numDisplayLists - 1);
+    DL_vSetDisplayListPosition(DL_LAST, 0.0f);
+    ParticleSystem_RenderAll(viewport);
+
+    for (i = 0; i < gNumCarsInRace; i++) {
+        vehicle = (Vehicle *)gCarList[i]->vehicle;
+        if (vehicle->powerups & VEHICLE_PLAYER) {
+            car = vehicle->car;
+            if (gNumPlayers == 2 && car->driver->number == VM_GetCurrentIndex()) {
+                if (gDrawingBackView[car->driver->number] || gDrawingMirror[car->driver->number]) {
+                    continue;
+                }
+            }
+            if (gNumPlayers == 1) {
+                if (gDrawingBackView[car->driver->number] || gDrawingMirror[VM_GetCurrentIndex()]) {
+                    continue;
+                }
+            }
+            if (!AICamera_DrawCar(car->driver->number, car->vehicle)) {
+                if (car->driver->number != VM_GetCurrentIndex()) {
+                } else {
+                    continue;
+                }
+            }
+        } else {
+            camera = -1;
+            for (j = 0; j < gNumPlayerView; j++) {
+                if (gCameraTarget[AICamera_GetAICamera(j)->target].vehicle == vehicle) {
+                    camera = j;
+                    break;
+                }
+            }
+            if (camera >= 0 && !AICamera_DrawCar(camera, vehicle)) {
+                if (camera == VM_GetCurrentIndex()) {
+                    continue;
+                }
+            }
+        }
+
+        if (!(vehicle->powerups & VEHICLE_DRAWN)) {
+            continue;
+        }
+
+        for (j = 0; j < vehicle->numExhausts; j++) {
+            if (vehicle->exhausts[j].effects[1]) {
+                ParticleSystem_Render(vehicle->exhausts[j].effects[1], viewport, 1);
+            }
+            if (vehicle->exhausts[j].effects[0]) {
+                ParticleSystem_Render(vehicle->exhausts[j].effects[0], viewport, 1);
+            }
+        }
+
+        if (vehicle->invincible) {
+            InvincibleSFX_Render(vehicle->invincible);
+        }
+
+        if (vehicle->turboTimer > 1.5f) {
+            grow = 2.0f * (vehicle->turboTimer - 1.5f);
+            color = (u32)(64.0f * grow) << 24 | 0x7F7F7F;
+            radius = 1.5f * vehicle->collision->radius - vehicle->collision->radius * grow;
+            inner = radius - 0.015625f;
+            ColGlow_AddPacked(&vehicle->body->matrix.row[3], 0, color, inner, radius, 3, 0.0f, 0);
+            outer = 0.015625f + radius;
+            ColGlow_AddPacked(&vehicle->body->matrix.row[3], color, 0, radius, outer, 3, 0.0f, 0);
+        }
+
+        if (vehicle->powerups & VEHICLE_POWERUP_TURBO) {
+            type = gCarSetup.cars[vehicle->car->selection].carType;
+            if (type == CAR_TYPE_REDNECK_ROCKET || type == CAR_TYPE_LAND_SHARK) {
+                size = 0.125f;
+                innerSize = 0.075f;
+                outerSize = 0.1f;
+                starSize = 0.25f;
+                offset = 0.03125f;
+            } else if (vehicle->control.engine.type == 1) {
+                size = 0.375f;
+                innerSize = 0.15f;
+                outerSize = 0.2f;
+                starSize = 0.5f;
+                offset = 0.109375f;
+            } else {
+                size = 0.125f;
+                innerSize = 0.0375f;
+                outerSize = 0.05f;
+                starSize = 0.125f;
+                offset = 0.015625f;
+            }
+            for (j = 0; j < vehicle->numExhausts; j++) {
+                Vec_AddScaled(&local, &vehicle->exhausts[j].direction, &vehicle->exhausts[j].position, offset);
+                if (vehicle->exhausts[j].hotSpot > 1) {
+                    Mat_Load(&vehicle->assembly->body->matrix);
+                    Vec_TransformLoaded(&world, &local);
+                } else {
+                    Mat_Load(&vehicle->assembly->exhaust.matrix);
+                    Vec_TransformLoaded(&world, &local);
+                }
+                noise = Misc_Rand2() & 0x2F000000;
+                if (vehicle->powerups & VEHICLE_TURBO_PUSH) {
+                    ColGlow_AddPacked(&world, 0xDF60607F, 0, 0.0f, size, 1, 0.0f, 0);
+                } else {
+                    ColGlow_AddPacked(&world, 0x7F60607F, 0, 0.0f, size, 1, 0.0f, 0);
+                }
+                ColGlow_AddPacked(&world, noise + 0x60607F, 0, innerSize, outerSize, 1, 0.0f, 0);
+                ColGlow_AddPacked(&world, 0x7F60607F, 0, 0.0f, starSize, 4, PI / 2.0f, 0);
+            }
+        }
+
+        if (vehicle->tireOffset != 0.0f) {
+            gpTireGlow->color.w = vehicle->tireOffset / 0.03125f / 2.0f;
+            gpTireGlow->radius = 1.2f * vehicle->suspension.wheelRadius.z;
+            CopyQuad(&gpTireGlow->matrix.row[1], &vehicle->suspension.worldWheels[2].row[0]);
+            CopyQuadTo(&vehicle->suspension.worldWheels[2].row[1], &gpTireGlow->matrix.row[0]);
+            CopyQuad(&gpTireGlow->matrix.row[2], &vehicle->suspension.worldWheels[2].row[2]);
+            CopyQuad(&gpTireGlow->matrix.row[3], &vehicle->suspension.worldWheels[2].row[3]);
+            SFXSurface_UPDATE_SCALE(gpTireGlow);
+            SFXSurface_Render(gpTireGlow);
+            gpTireGlow->radius = 1.2f * vehicle->suspension.wheelRadius.w;
+            CopyQuad(&gpTireGlow->matrix.row[1], &vehicle->suspension.worldWheels[3].row[0]);
+            CopyQuadTo(&vehicle->suspension.worldWheels[3].row[1], &gpTireGlow->matrix.row[0]);
+            CopyQuad(&gpTireGlow->matrix.row[2], &vehicle->suspension.worldWheels[3].row[2]);
+            CopyQuad(&gpTireGlow->matrix.row[3], &vehicle->suspension.worldWheels[3].row[3]);
+            SFXSurface_UPDATE_SCALE(gpTireGlow);
+            SFXSurface_Render(gpTireGlow);
+        }
+
+        if (vehicle->surfaceScale != 0.0f && vehicle->surface) {
+            if (vehicle->surfaceScale == 1.0f) {
+                vehicle->surface->color.w = 0.5f;
+            } else {
+                vehicle->surface->color.w = vehicle->surfaceScale / 2.0f;
+            }
+            CopyQuadTo(&vehicle->body->matrix.row[1], &vehicle->surface->matrix.row[1]);
+            vehicle->surface->unitSize.y = vehicle->surfaceScale;
+            SFXSurface_UPDATE_SCALE(vehicle->surface);
+            CopyQuad(&vehicle->surface->matrix.row[0], &vehicle->body->matrix.row[0]);
+            CopyQuadTo(&vehicle->body->matrix.row[2], &vehicle->surface->matrix.row[2]);
+            CopyQuadTo(&vehicle->body->matrix.row[3], &vehicle->surface->matrix.row[3]);
+            Vec_Scale(&shift, &vehicle->body->matrix.row[2], vehicle->suspension.wheels[0].row[3].z);
+            Vec_Add(&vehicle->surface->matrix.row[3], &shift, &vehicle->surface->matrix.row[3]);
+            SFXSurface_Render(vehicle->surface);
+        }
+    }
+}
+
+void Sfx_RenderAllEffects(VM_Viewport *viewport)
+{
+    DL_vSetCurrentDisplayList(VM_gspCurrentViewportMgr->numDisplayLists - 1);
+    DL_vSetDisplayListPosition(DL_LAST, 0.0f);
+    SFXUtil_GifPacket_Start();
+    SFXUtil_SetAlphaMode();
+    SFXUtil_SetPrimitiveMode();
+    SFXUtil_GifPacket_End();
+    if (gpTwister) {
+        Twister_Render(gpTwister);
+    }
+    PhysicsTest_Draw();
+    PhysicsInterface_DrawAllFloatBars();
+    Shockwave_RenderAll();
+    Lightning_RenderAll();
+    Thief_RenderAll();
+    PyroTrail_RenderAll();
+    SFXSurface_RenderAll();
+    Frag_RenderAll();
+    InvincibleSFX_RenderAll();
+    SFXGlow_RenderAll();
+
+    DS_SetZMask(0);
+    DS_vAddChangingStates();
+    DS_FlushStates();
+}
+#else
 void Sfx_RenderAllEffectsAfterRoadLayers(VM_Viewport *viewport)
 {
     DL_vSetCurrentDisplayList(VM_gspCurrentViewportMgr->numDisplayLists - 1);
@@ -348,6 +543,7 @@ void Sfx_RenderAllEffects(VM_Viewport *viewport)
     DS_vAddChangingStates();
     DS_FlushStates();
 }
+#endif
 
 void Sfx_SimulateAllEffects(f32 dt)
 {
@@ -436,10 +632,10 @@ void SFX_RenderPowerup(PowerUpActor *self)
 {
     f32 *size = &self->glowSize;
 
-    ColGlow_AddPacked(&self->center, 0, 0x60FFA8A8, 0.0f, *size, 2, 0.0f, 0);
-    ColGlow_AddPacked(&self->center, 0, 0x60FFA8A8, *size + 0.1f * *size, *size, 2,
+    ColGlow_AddSorted(&self->center, 0, 0x60FFA8A8, 0.0f, *size, 2, 0.0f, 0);
+    ColGlow_AddSorted(&self->center, 0, 0x60FFA8A8, *size + 0.1f * *size, *size, 2,
                       0.0f, 0);
-    ColGlow_AddPacked(&self->center, 0, 0x80FFB8B8, 3.0f * *size, 0.0f, 4, PI / 2.0f, 0);
+    ColGlow_AddSorted(&self->center, 0, 0x80FFB8B8, 3.0f * *size, 0.0f, 4, PI / 2.0f, 0);
     if (self->invincible) {
         InvincibleSFX_Render(self->invincible);
     }
@@ -448,7 +644,25 @@ void SFX_RenderPowerup(PowerUpActor *self)
 
 void SFX_InitPowerup(PowerUpActor *self)
 {
+#ifdef VERSION_RELEASE
+    f32 baseRadius;
+    f32 radius;
+
+#endif
+#ifdef VERSION_RELEASE
+    if (self->base.model) {
+        baseRadius = self->base.radius;
+        radius = self->radius;
+        if (baseRadius > radius) {
+            radius = baseRadius;
+        }
+        self->glowSize = 0.9f * radius;
+    } else {
+        self->glowSize = self->radius;
+    }
+#else
     self->glowSize = self->radius;
+#endif
     self->unk_FC = 0;
     self->unk_100 = 0.1f;
     self->invincibleOn = 0;
@@ -567,6 +781,13 @@ void SFX_WaterSplash(PhysicalObject *object)
         ParticleSystem_AddBurst(system, 0x35, &object->body->matrix.row[3], &velocity, gSplitScreen ? 10 : 50);
     }
 }
+
+#ifdef VERSION_RELEASE
+void Sfx_PostLoad(void)
+{
+    ParticleFountain_PostLoad();
+}
+#endif
 
 GLOBAL(TerrainEffect gTerrainData[20]);
 GLOBAL(u8 gWallData[0x17C]);

@@ -36,6 +36,9 @@
 #endif
 
 u8 UAudio_GetMusicVolume(void);
+#ifdef VERSION_RELEASE
+u8 UAudio_SetMusicVolume(s32 volume);
+#endif
 int   sprintf(char *out, const char *fmt, ...);
 void *Mem_set(void *dst, s32 value, s32 size);
 
@@ -160,8 +163,82 @@ f32 pCarAbilities[13][3] = {
     { 0.8f, 0.9f, 0.86f },
     { 0.0f, 0.0f, 0.0f },
 };
+#ifdef VERSION_RELEASE
+FE_RaceRecord pDefaultRaceRecords[8][2][3] = {
+    {
+        { { "Rumble1", 6780, 21318 }, { "Rumble2", 7570, 23011 }, { "Rumble3", 8121, 25131 } },
+        { { "Rumble1", 5883, 18410 }, { "Rumble2", 6385, 19633 }, { "Rumble3", 7128, 21821 } },
+    },
+    {
+        { { "Rumble1", 6935, 21653 }, { "Rumble2", 7510, 23273 }, { "Rumble3", 8755, 26905 } },
+        { { "Rumble1", 4810, 14991 }, { "Rumble2", 5035, 16160 }, { "Rumble3", 5461, 17115 } },
+    },
+    {
+        { { "Rumble1", 7286, 22838 }, { "Rumble2", 8096, 25026 }, { "Rumble3", 8900, 27305 } },
+        { { "Rumble1", 7420, 22925 }, { "Rumble2", 7988, 24980 }, { "Rumble3", 8940, 27855 } },
+    },
+    {
+        { { "Rumble1", 5000, 15835 }, { "Rumble2", 5225, 16155 }, { "Rumble3", 5596, 17288 } },
+        { { "Rumble1", 6335, 19975 }, { "Rumble2", 6633, 20251 }, { "Rumble3", 7093, 21715 } },
+    },
+    {
+        { { "Rumble1", 7226, 22251 }, { "Rumble2", 7658, 23888 }, { "Rumble3", 8380, 25740 } },
+        { { "Rumble1", 8848, 27361 }, { "Rumble2", 9730, 29466 }, { "Rumble3", 10590, 32113 } },
+    },
+    {
+        { { "Rumble1", 5608, 17711 }, { "Rumble2", 6158, 18888 }, { "Rumble3", 6558, 20225 } },
+        { { "Rumble1", 6996, 21680 }, { "Rumble2", 7380, 22710 }, { "Rumble3", 8255, 25155 } },
+    },
+    {
+        { { "Rumble1", 1305, 4640 }, { "Rumble2", 1510, 4908 }, { "Rumble3", 1616, 5315 } },
+        { { "Rumble1", 6655, 20813 }, { "Rumble2", 7073, 21893 }, { "Rumble3", 7858, 23970 } },
+    },
+    {
+        { { "Rumble1", 6898, 21161 }, { "Rumble2", 7705, 23596 }, { "Rumble3", 8506, 26021 } },
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+    },
+};
+FE_StuntRecord pDefaultStuntRecords[8][2][3] = {
+    {
+        { { "Rumble1", 243990, 0 }, { "Rumble2", 132937, 0 }, { "Rumble3", 114249, 0 } },
+        { { "Rumble1", 196493, 0 }, { "Rumble2", 116248, 0 }, { "Rumble3", 106310, 0 } },
+    },
+    {
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+    },
+    {
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+    },
+    {
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+    },
+    {
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+    },
+    {
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+    },
+    {
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+    },
+    {
+        { { "Rumble1", 847528, 0 }, { "Rumble2", 285420, 0 }, { "Rumble3", 260872, 0 } },
+        { { "", 0, 0 }, { "", 0, 0 }, { "", 0, 0 } },
+    },
+};
+#endif
 FE_Manager  *pFEndData;
 s32          feCounter;
+#ifdef VERSION_RELEASE
+u8           gCupCarUsed;
+s32          gCupCarsLeft;
+#endif
 u16          hackRnd;
 FE_SmoothBar gSmoothLoadBarParam;
 char        *pTrackName[8][2];
@@ -222,7 +299,11 @@ void  FE_DrawProgressBar(s32 quotient);
 void  FE_PrepareRace(u8 demo);
 s32   FE_CheckEventStatus(void);
 u8    FE_CheckLockingStatus(void);
+#ifdef VERSION_RELEASE
+void  FE_ClearRecords(s32 table, s32 defaults);
+#else
 void  FE_ClearRecords(s32 table);
+#endif
 void  FE_GrabInputs(void);
 void  FE_ReleaseInputs(void);
 void  FE_InitImageSlots(void);
@@ -280,6 +361,12 @@ void  RE_vInitDisplayStatesForFieldMode(void);
 void *PI_spDecodePictureAndLoadIntoVRAM(void *file, s32 size);
 void  VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, void (*callback)(void), void *arg, s32 n);
 void  PV_boVideoSequenceCallback(void);
+
+#ifdef VERSION_RELEASE
+#define FE_DEFAULT_CAR 1
+#else
+#define FE_DEFAULT_CAR 0
+#endif
 
 #define STRENGTH(i) pDriverID[gCarSetup.cars[i].carType].strength
 #define FLAGS(i)    gCarSetup.cars[i].flags
@@ -448,7 +535,11 @@ void FE_PresentIntro(void)
     strcpy(path, "\\DATA\\");
     strcat(path, "OPENING\\");
     strcat(path, "EAGAMES.FLM");
+#ifdef VERSION_RELEASE
+    VI_vFadeToBlackAndStreamFullScreenVideoSequence(path, NULL, NULL, 0);
+#else
     VI_vFadeToBlackAndStreamFullScreenVideoSequence(path, PV_boVideoSequenceCallback, NULL, 0);
+#endif
     VI_vCloseModule();
     strcpy(path, "\\DATA\\");
     strcat(path, "OPENING\\");
@@ -464,7 +555,15 @@ void FE_PresentIntro(void)
     Vec_SetXYZ(&color, 0.0f, 0.0f, 0.0f);
     for (i = 0; i < 310; i++) {
         FE_SwapAllBuffers();
+#ifdef VERSION_RELEASE
+        {
+            f32 green = 0.0f;
+
+            FE_ClearScreen(0.0f, green, 0.0f);
+        }
+#else
         FE_ClearScreen(0.0f, 0.0f, 0.0f);
+#endif
         if (gCurBackgroundPic) {
             FE_RenderBackground(0x800);
         }
@@ -486,7 +585,11 @@ void FE_PresentIntro(void)
     strcpy(path, "\\DATA\\");
     strcat(path, "OPENING\\");
     strcat(path, "INTRO.FLM");
+#ifdef VERSION_RELEASE
+    VI_vFadeToBlackAndStreamFullScreenVideoSequence(path, PV_boVideoSequenceCallback, NULL, 2);
+#else
     VI_vFadeToBlackAndStreamFullScreenVideoSequence(path, PV_boVideoSequenceCallback, NULL, 1);
+#endif
     VI_vCloseModule();
     FE_SetupBackground(-1);
 }
@@ -496,18 +599,26 @@ void FE_FrontEndLoop(void)
     u32 start;
     u32 now;
 
+#ifndef VERSION_RELEASE
     CO_vClearCommandDataOBJCNT();
+#endif
     FE_ClearScreen(0.0f, 0.0f, 0.0f);
     Input_Update();
     FE_Cycle();
+#ifndef VERSION_RELEASE
     CO_vManage();
+#endif
     Stream_Progress();
     start = ReadCount();
     DL_vWaitForEndOfDrawing();
+#ifndef VERSION_RELEASE
     LLVU1_ReadAndResetCollectDataCounter();
+#endif
     Displ_SwapScreens();
+#ifndef VERSION_RELEASE
     PR_vSetCurrentViewport(0, 0, 512, 448);
     CO_vAddAllToDisplayList();
+#endif
     RB_vGameLoopReadHiResCounters();
     now = ReadCount();
     if (start < now) {
@@ -642,6 +753,12 @@ STATIC void FE_Cycle(void)
             gFEData.standings[i].bestLap = 0;
         }
         gGameStatus = 11;
+#ifdef VERSION_RELEASE
+        if (pFEndData->musicFade) {
+            UAudio_SetMusicVolume(gFEData.volume[2]);
+            pFEndData->musicFade = 0;
+        }
+#endif
         break;
     case FE_SCREEN_TRACK_LOADING:
         FE_HandleET_TrackLoading();
@@ -675,8 +792,16 @@ STATIC void FE_Cycle(void)
         gFETransitionActive = 0;
         pFEndData->next = gFEData.askToSave;
         FE_GrabInputs();
-        player = gFEData.numPlayers == 1 ? 0 : -1;
-        i = FE_RenderQuestion(0, 112, FE_FindTextRes(4004), &gFEData.answer, player);
+#ifdef VERSION_RELEASE
+        if (pFEndData->screen == FE_SCREEN_CHAMP_AWARDS) {
+            player = pFEndData->question == 1 ? 0 : -1;
+            i = FE_RenderQuestion(0, 112, FE_FindTextRes(4004), &gFEData.answer, player);
+        } else
+#endif
+        {
+            player = gFEData.numPlayers == 1 ? 0 : -1;
+            i = FE_RenderQuestion(0, 112, FE_FindTextRes(4004), &gFEData.answer, player);
+        }
         FE_ReleaseInputs();
         if (i != -1) {
             if (i) {
@@ -760,6 +885,32 @@ leave:
         pFEndData->demoTimer += gSimuTickLastFrameDuration;
     }
     FO_vAddAllToMainDisplayList();
+#ifdef VERSION_RELEASE
+    if (pFEndData->musicFade) {
+        s32 volume;
+
+        if (pFEndData->musicFade == 1) {
+            pFEndData->musicFadeTime++;
+            volume = gFEData.volume[2] * (pFEndData->musicFadeTime / 120.0f);
+            if (volume <= 0) {
+                volume = 1;
+            }
+            UAudio_SetMusicVolume(volume);
+            if (pFEndData->musicFadeTime == 120) {
+                pFEndData->musicFade = 0;
+            }
+        } else {
+            pFEndData->musicFadeTime--;
+            UAudio_SetMusicVolume(gFEData.volume[2] * (pFEndData->musicFadeTime / 120.0f));
+            if (pFEndData->musicFadeTime == 0) {
+                if (Stream_IsMusicActive()) {
+                    UAudio_StopStreamingMusic(0);
+                }
+                pFEndData->musicFade = 0;
+            }
+        }
+    }
+#endif
     if (gFETransitionActive) {
         DL_vSetCurrentDisplayList(VM_gspCurrentViewportMgr->numDisplayLists - 1);
         DL_vSetDisplayListPosition(DL_LAST, 0.0f);
@@ -867,9 +1018,9 @@ void FE_PrepData(void)
         gFEData.hudDetail[0] = 2;
         gFEData.camera[0] = 3;
         for (i = 0; i < 2; i++) {
-            gFEData.playerCar[i] = 0;
+            gFEData.playerCar[i] = FE_DEFAULT_CAR;
             gFEData.playerSkin[i] = 0;
-            gFEData.teammateCar[i] = 0;
+            gFEData.teammateCar[i] = FE_DEFAULT_CAR;
             gFEData.teammateSkin[i] = 0;
             gFEData.champRace[i] = 0;
             gFEData.singleRace[i] = 0;
@@ -882,7 +1033,7 @@ void FE_PrepData(void)
             gFEData.camera[i + 1] = 3;
         }
         for (i = 0; i < 7; i++) {
-            gFEData.rivalCar[i] = 0;
+            gFEData.rivalCar[i] = FE_DEFAULT_CAR;
             gFEData.rivalSkin[i] = 0;
         }
         gFEData.locale = 0;
@@ -921,16 +1072,27 @@ void FE_PrepData(void)
         }
         for (i = 0; i < 13; i++) {
             gFEData.locks.s.cups[i].open = 0;
+#ifdef VERSION_RELEASE
+            for (j = 0; j < 3; j++) {
+                gFEData.locks.s.cups[i].group[j] = pCupLayout[i][j].group;
+                gFEData.locks.s.cups[i].track[j] = pCupLayout[i][j].track;
+            }
+#else
             for (; i < 3; i++) {
                 gFEData.locks.s.cups[i].group[0] = pCupLayout[i][0].group;
                 gFEData.locks.s.cups[i].track[0] = pCupLayout[i][0].track;
             }
+#endif
         }
         gFEData.locks.s.cups[0].open = 1;
         gFEData.locks.s.tracks[pCupLayout[0][0].group][pCupLayout[0][0].track - 1] = 1;
         gFEData.locks.s.tracks[pCupLayout[0][1].group][pCupLayout[0][1].track - 1] = 1;
         gFEData.locks.s.tracks[pCupLayout[0][2].group][pCupLayout[0][2].track - 1] = 1;
+#ifdef VERSION_RELEASE
+        FE_ClearRecords(-1, 1);
+#else
         FE_ClearRecords(-1);
+#endif
         gGlobalsBuffer->easterEggs = 0;
         pFEndData->next = FE_SCREEN_MAIN;
 reset:
@@ -965,6 +1127,9 @@ reset:
     gFEData.saveAccepted = 0;
     feCounter = 0;
     pFEndData->unlockText = NULL;
+#ifdef VERSION_RELEASE
+    pFEndData->musicFade = 0;
+#endif
     pFEndData->background = 255;
     i = Misc_Rand2() & 3;
     if (i) {
@@ -977,6 +1142,12 @@ reset:
     pFEndData->changed = 0;
     pFEndData->prevSel = 0;
     pFEndData->sel = 0;
+#ifdef VERSION_RELEASE
+    if (gFEData.unk_234) {
+        pFEndData->mainMenu[1].selected = 1;
+        gFEData.unk_234 = 0;
+    }
+#endif
     gFETransitionLevel = 0x100;
     gFETransitionActive = -1;
     pFEndData->slideX = 0;
@@ -1527,11 +1698,24 @@ STATIC void FE_ConfigMenuDescription(FE_MenuItem *item, s32 index, char *text)
 
 STATIC s32 FE_GetCar(s32 class, s32 exclude)
 {
+#ifdef VERSION_RELEASE
+    s32 i;
+#endif
     s32 car;
 
     class = CLAMP(class, 1, 6);
     do {
         hackRnd++;
+#ifdef VERSION_RELEASE
+        for (i = gCupCarsLeft - 1; i >= 0; i--) {
+            car = pCupCars[gFEData.cup][i];
+            if (pDriverID[car].class == class) {
+                gCupCarUsed = 1;
+                gCupCarsLeft--;
+                return car;
+            }
+        }
+#endif
         car = Misc_Rand2();
         car = (hackRnd + car) % 36;
         car = __abs(car);
@@ -1903,7 +2087,12 @@ void FE_GrabInputs(void)
         pFEndData->inputs[i] = 0;
         if (!gFETransitionActive && !pFEndData->padMissing && Input_GetPadType(0) > 1) {
             pFEndData->inputs[i] = Input_ReadControlPad(i);
+#ifdef VERSION_RELEASE
+            if (pFEndData->inputs[i] & PAD_CROSS || pFEndData->inputs[i] & PAD_TRIANGLE || pFEndData->inputs[i] & PAD_SQUARE ||
+                pFEndData->inputs[i] & PAD_CIRCLE) {
+#else
             if (pFEndData->inputs[i] & PAD_CROSS || pFEndData->inputs[i] & PAD_TRIANGLE || pFEndData->inputs[i] & PAD_SQUARE) {
+#endif
                 if (!pFEndData->buttonDown[i]) {
                     pFEndData->inputs[i] = 0;
                     pFEndData->inputs[i] = Input_ReadControlPad(i);
@@ -1918,6 +2107,11 @@ void FE_GrabInputs(void)
                     if (pFEndData->inputs[i] & PAD_SQUARE) {
                         pFEndData->inputs[i] ^= PAD_SQUARE;
                     }
+#ifdef VERSION_RELEASE
+                    if (pFEndData->inputs[i] & PAD_CIRCLE) {
+                        pFEndData->inputs[i] ^= PAD_CIRCLE;
+                    }
+#endif
                 }
             } else if (pFEndData->buttonDown[i]) {
                 pFEndData->buttonDown[i] = 0;
@@ -1968,6 +2162,67 @@ void FE_ReleaseInputs(void)
     }
 }
 
+#ifdef VERSION_RELEASE
+void FE_ClearRecords(s32 table, s32 defaults)
+{
+    s32 i, j, k;
+
+    if (table == -1 || table == 0) {
+        for (i = 0; i < 8; i++) {
+            for (j = 0; j < 2; j++) {
+                for (k = 0; k < 10; k++) {
+                    if (defaults && k < 3 && pDefaultRaceRecords[i][j][k].name[0]) {
+                        strcpy(gFEData.raceRecords[i][j][k].name, pDefaultRaceRecords[i][j][k].name);
+                        gFEData.raceRecords[i][j][k].time = pDefaultRaceRecords[i][j][k].time;
+                        gFEData.raceRecords[i][j][k].lap = pDefaultRaceRecords[i][j][k].lap;
+                    } else {
+                        gFEData.raceRecords[i][j][k].name[0] = 0;
+                        gFEData.raceRecords[i][j][k].time = 0;
+                        gFEData.raceRecords[i][j][k].lap = 0;
+                    }
+                    if (defaults && k < 3 && pDefaultStuntRecords[i][j][k].name[0]) {
+                        strcpy(gFEData.stuntRecords[i][j][k].name, pDefaultStuntRecords[i][j][k].name);
+                        gFEData.stuntRecords[i][j][k].score = pDefaultStuntRecords[i][j][k].score;
+                        gFEData.stuntRecords[i][j][k].time = 0;
+                    } else {
+                        gFEData.stuntRecords[i][j][k].name[0] = 0;
+                        gFEData.stuntRecords[i][j][k].time = 0;
+                        gFEData.stuntRecords[i][j][k].score = -1;
+                    }
+                }
+                if (defaults && pDefaultRaceRecords[i][j][0].name[0]) {
+                    strcpy(gFEData.raceRecords[i][j][10].name, pDefaultRaceRecords[i][j][0].name);
+                    gFEData.raceRecords[i][j][10].time = pDefaultRaceRecords[i][j][0].time;
+                    gFEData.raceRecords[i][j][10].lap = pDefaultRaceRecords[i][j][0].lap;
+                } else {
+                    gFEData.raceRecords[i][j][10].name[0] = 0;
+                    gFEData.raceRecords[i][j][10].time = 0;
+                    gFEData.raceRecords[i][j][10].lap = 0;
+                }
+            }
+        }
+    }
+    if (table == 1 || table == -1) {
+        for (i = 0; i < 13; i++) {
+            for (j = 0; j < 5; j++) {
+                gFEData.champs2[i][j].time = 0;
+                gFEData.champs1[i][j].time = 0;
+                gFEData.champs2[i][j].award = -1;
+                gFEData.champs1[i][j].award = -1;
+                if (j == 0) {
+                    strcpy(gFEData.champs1[i][0].name, FE_FindTextRes(2604));
+                    strcpy(gFEData.champs2[i][0].name1, FE_FindTextRes(2604));
+                    strcpy(gFEData.champs2[i][0].name2, FE_FindTextRes(2604));
+                } else {
+                    strcpy(gFEData.champs1[i][j].name, "");
+                    strcpy(gFEData.champs2[i][j].name1, "");
+                    strcpy(gFEData.champs2[i][j].name2, "");
+                }
+            }
+        }
+    }
+}
+#else
 void FE_ClearRecords(s32 table)
 {
     s32 i, j, k;
@@ -2009,6 +2264,7 @@ void FE_ClearRecords(s32 table)
         }
     }
 }
+#endif
 
 char *FE_FindTrack(s32 track)
 {
@@ -2027,6 +2283,44 @@ char *FE_FindTrackDirectory(void)
     return gDirPath;
 }
 
+#ifdef VERSION_RELEASE
+char *FE_FindLoadingScreen(void)
+{
+    static char *pHelp = "HELP";
+    static char *pHelpX = "HELPX";
+    s32 n;
+
+    if (!gInFrontEnd) {
+        if (gFEData.controlsPending && gFEData.numPlayers == 1 && gFEData.controllerConfig[0] < 3 && !gFEData.demo) {
+            gFEData.controlsPending = 0;
+            sprintf(gFullPath, "%s%s%s%ld.LSC", "\\DATA\\", "FEND\\", pHelp, gFEData.controllerConfig[0] + 1);
+        } else if ((u32)Misc_Rand2() % 101 < 30) {
+            if (gFEData.demo || !gFEData.stuntChallenge) {
+                sprintf(gFullPath, "%s%s%s%ld.LSC", "\\DATA\\", "FEND\\", pHelpX, (u32)Misc_Rand2() % 5 + 1);
+            } else {
+                if (gFEData.numPlayers == 1 && (n = (Misc_Rand2() & 1) + 5) == 5) {
+                    char letters[] = "ABC";
+
+                    sprintf(gFullPath, "%s%s%s6%c.LSC", "\\DATA\\", "FEND\\", pHelpX, letters[gFEData.controllerConfig[0]]);
+                } else {
+                    sprintf(gFullPath, "%s%s%s%i.LSC", "\\DATA\\", "FEND\\", pHelpX, 7);
+                }
+            }
+        } else if (gFECurrentLocale == 7) {
+            sprintf(gFullPath, "%s%s%i.LSC", FE_FindTrackDirectory(), pTrackLocation[gFECurrentLocale][0], gFEData.track + 3);
+        } else {
+            sprintf(gFullPath, "%s%s%i.LSC", FE_FindTrackDirectory(), pTrackLocation[gFECurrentLocale][0], gFEData.track + 1);
+        }
+        gLoadAlternateMusic = 0;
+        if (gFEData.stuntChallenge || (gFECurrentLocale == 6 && gFEData.track)) {
+            gLoadAlternateMusic = 1;
+        }
+    } else {
+        sprintf(gFullPath, "%sFE.LSC", FE_FindTrackDirectory());
+    }
+    return gFullPath;
+}
+#else
 char *FE_FindLoadingScreen(void)
 {
     if (!gInFrontEnd) {
@@ -2049,3 +2343,4 @@ char *FE_FindLoadingScreen(void)
     }
     return gFullPath;
 }
+#endif

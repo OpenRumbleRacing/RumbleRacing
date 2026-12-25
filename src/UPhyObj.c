@@ -15,6 +15,12 @@
 
 #define NEARLY_FLAT 0.985f
 
+#ifdef VERSION_RELEASE
+#define LAY_HEIGHT(ground) (0.005f + (ground))
+#else
+#define LAY_HEIGHT(ground) (ground)
+#endif
+
 void Collider_Destroy(void *collider);
 void SFX_WaterSplash(PhysicalObject *object);
 
@@ -29,6 +35,18 @@ static inline s32 PhysicalObject_GetCeilingKind(VehicleCollision *collision)
 
     return poly != NULL ? (poly->flags >> 7) & 0xF : 1;
 }
+
+#ifdef VERSION_RELEASE
+static inline f32 PhysicalObject_GetTop(VehicleCollision *collision, s32 *kind)
+{
+    s32 index = PhysicalObject_GetCeilingKind(collision);
+
+    if (kind) {
+        *kind = index;
+    }
+    return collision->ground + gCeilingMax[index];
+}
+#endif
 
 void PhysicalObject_Destroy(PhysicalObject *self)
 {
@@ -86,13 +104,13 @@ STATIC void PhysicalObject_LayFlat(PhysicalObject *self, s32 axis)
     ClearQuad(&self->body->velocity);
     if (self->body->matrix.row[axis].y > 0.0f) {
         CopyQuad(&self->body->matrix.row[axis], &self->collision->groundNormal);
-        self->body->matrix.row[3].y = self->collision->ground + (size - (&self->collision->middle.x)[axis]);
+        self->body->matrix.row[3].y = LAY_HEIGHT(self->collision->ground) + (size - (&self->collision->middle.x)[axis]);
     } else {
         self->body->matrix.row[axis].x = -self->collision->groundNormal.x;
         self->body->matrix.row[axis].y = -self->collision->groundNormal.y;
         self->body->matrix.row[axis].z = -self->collision->groundNormal.z;
         self->body->matrix.row[axis].w = -self->collision->groundNormal.w;
-        self->body->matrix.row[3].y = self->collision->ground + (size + (&self->collision->middle.x)[axis]);
+        self->body->matrix.row[3].y = LAY_HEIGHT(self->collision->ground) + (size + (&self->collision->middle.x)[axis]);
     }
     Vec_CrossInto(&self->body->matrix.row[axis], &self->body->matrix.row[second], &self->body->matrix.row[third]);
     Vec_Normalize(&self->body->matrix.row[third], &self->body->matrix.row[third]);
@@ -101,13 +119,13 @@ STATIC void PhysicalObject_LayFlat(PhysicalObject *self, s32 axis)
     if (self->assembly != NULL) {
         self->assembly->update((Vehicle *)self, 0.0f, self->assembly);
     }
-    self->flags &= ~OBJECT_TIPPED;
+    self->flags &= ~OBJECT_TIPPED_FLAGS;
     self->tipTimer = 1.0f;
 }
 
 static inline void PhysicalObject_Settle(PhysicalObject *self)
 {
-    self->flags &= ~OBJECT_TIPPED;
+    self->flags &= ~OBJECT_TIPPED_FLAGS;
     self->tipTimer = 1.0f;
     self->flags |= OBJECT_SETTLED;
     ClearQuad(&self->body->spin);
@@ -120,7 +138,18 @@ u8 PhysicalObject_Simulate(PhysicalObject *self, f32 dt)
     f32 depth;
     f32 dot;
 
+#ifdef VERSION_RELEASE
+    self->collision->contactTime += dt;
+#endif
     self->collision->airTime += dt;
+#ifdef VERSION_RELEASE
+    if (self->collision->slipperyTime > 0.0f) {
+        self->collision->slipperyTime -= dt;
+        if (self->collision->slipperyTime < 0.0f) {
+            self->collision->slipperyTime = 0.0f;
+        }
+    }
+#endif
     if (self->flags & OBJECT_FLOATS) {
         depth = self->collision->ground - self->body->matrix.row[3].y;
         if (depth > 0.0f) {
@@ -157,7 +186,7 @@ u8 PhysicalObject_Simulate(PhysicalObject *self, f32 dt)
     if (self->flags & OBJECT_TIPPED) {
         self->tipTimer -= dt;
         if (!(self->flags & OBJECT_LOOSE) && self->tipTimer < 0.0f) {
-            self->flags &= ~OBJECT_TIPPED;
+            self->flags &= ~OBJECT_TIPPED_FLAGS;
             self->tipTimer = 1.0f;
         }
     }
@@ -221,8 +250,15 @@ void PhysicalObject_Init(PhysicalObject *self, s32 ceiling)
     self->tipTimer = 1.0f;
     self->unk_30 = NULL;
     if (ceiling) {
+#ifdef VERSION_RELEASE
+        self->ceiling = PhysicalObject_GetTop(self->collision, NULL);
+#else
         self->ceiling = self->collision->ground + gCeilingMax[PhysicalObject_GetCeilingKind(self->collision)];
+#endif
     }
+#ifdef VERSION_RELEASE
+    CopyQuadTo(&self->body->matrix.row[3], &self->collision->position);
+#endif
 }
 
 static inline void PhysicalObject_FindCeiling(f32 offset, f32 dt, Physics *body, VehicleCollision *collision,

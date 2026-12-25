@@ -16,6 +16,7 @@ reads both.  The last column says how a row was found, for `like` and `call` wit
 `?` means that no call confirms it.
 
 `fixed.txt` beside the output holds pairs found by hand, which win: `address name (file.c)` a line.
+A name that the prototype does not have is a function that only this version has.
 """
 import argparse
 import bisect
@@ -110,6 +111,11 @@ def split(prog):
             if 0x03E00008 in before or any(w >> 26 == 2 for w in before[:2]):       # a return or a tail jump
                 starts.add(t)
     starts = sorted(starts) + [end]
+
+    def begins(t):
+        return t in prog.callers or (prog.base + 8 <= t < end and t % 8 == 0 and
+                                     (not prog.word(t - 4) or prog.word(t - 8) == 0x03E00008))
+
     while a < end:
         if not prog.word(a):
             a += 4
@@ -128,6 +134,9 @@ def split(prog):
                     far = max(far, t)
             elif op == 2 and a <= (w & 0x3FFFFFF) << 2 < stop:
                 far = max(far, (w & 0x3FFFFFF) << 2)
+            elif op == 2 and far <= b and begins((w & 0x3FFFFFF) << 2):                 # a tail call
+                size = min(b + 8, stop) - a
+                break
             b += 4
         if size:
             out.append(Func(prog, a, size))
@@ -229,11 +238,17 @@ def main():
     old = [Func(P, a, z, n, f) for a, (z, n, f) in sorted(X.functions().items())]
     new = split(Q)
     iold, inew = {f.start: i for i, f in enumerate(old)}, {f.start: i for i, f in enumerate(new)}
-    fixed, path = {}, os.path.join(os.path.dirname(versions.SYMBOLS), 'fixed.txt')
+    fixed, extra, path = {}, {}, os.path.join(os.path.dirname(versions.SYMBOLS), 'fixed.txt')
     if os.path.exists(path):
-        named = {(f.name, f.file): i for i, f in enumerate(old)}
-        for m in re.finditer(r'^([0-9A-Fa-f]{8})\s+(\S+)\s+\((\S+)\)', open(path).read(), re.M):
-            fixed[named[m[2], m[3]]] = inew[int(m[1], 16)]
+        named, inew = {(f.name, f.file): i for i, f in enumerate(old)}, {f.start: j for j, f in enumerate(new)}
+        for m in re.finditer(r'^\s*(\w+)\s+(\S+)\s+\((.+?)\)', open(path).read(), re.M):
+            j = inew.get(int(m[1], 16))
+            if j is None:
+                sys.exit('%s: no function starts at %s' % (path, m[1]))
+            if (m[2], m[3]) in named:
+                fixed[named[m[2], m[3]]] = j
+            else:
+                extra[j] = m[2], m[3]           # only in this version
     got = pair(old, new, fixed)
 
     # Calls: pairs must call pairs.  Equal code counts three times as much as changed code.
@@ -305,7 +320,9 @@ def main():
     unsure += sum(count[a] > 1 for a in data.values())
     data = {s: a for s, a in data.items() if count[a] == 1}
 
+    got = {i: v for i, v in got.items() if v[0] not in extra or i in fixed}
     rows = [(new[j].start, new[j].size, 'text', old[i].name, old[i].file, how) for i, (j, how) in got.items()]
+    rows += [(new[j].start, new[j].size, 'text', n, f, 'fixed, not in the prototype') for j, (n, f) in extra.items()]
     at = sorted(set(data.values()))
     for s, a in data.items():
         k = bisect.bisect_right(at, a)
@@ -329,6 +346,11 @@ def main():
             total[g] - sum(n for (x, _), n in kinds.items() if x == g), total[g]))
     print('  not in the prototype: %d functions, %d bytes' % (
         len(new) - len(got), sum(f.size for j, f in enumerate(new) if j not in {j for j, _ in got.values()})))
+    left = [f for j, f in enumerate(new) if j not in extra and j not in {j for j, _ in got.values()}]
+    print('  without a name: %d functions, %d bytes' % (len(left), sum(f.size for f in left)))
+    if args.verbose:
+        for f in left:
+            print('    %08X %5d bytes' % (f.start, f.size))
     print('  game functions that no call confirms: %d; dropped because calls contradict them: %d'
           % (sum(h.endswith('?') for i, (_, h) in got.items() if game(old[i])), len(against)))
     print('data: %d symbols, %d with references that disagree' % (len(data), unsure))

@@ -1,5 +1,7 @@
 # Symbols of the US release, 2001-03-21, sha1 877be26612f103fb7b9a42ec9329753c3f23921b.
 # Written by tools/findsyms.py: found by comparison with the prototype, not from a link map.
+  00100008 000000A4 .text	_start	(CRT0.O)	; same
+  001000B0 00000008 .text	_exit	(CRT0.O)	; same
   001000C0 00000110 .text	sceGsResetGraph	(LIBGRAPH.A graph001.o/)	; same
   001001D0 0000000C .text	sceGsGetGParam	(LIBGRAPH.A graph001.o/)	; same
   001001E0 00000068 .text	sceGsResetPath	(LIBGRAPH.A graph002.o/)	; same
@@ -47,11 +49,13 @@
   00105610 00000068 .text	_nextStartCode	(LIBMPEG.A mpc.o/)	; same
   00105678 0000006C .text	_sliceB	(LIBMPEG.A mpc.o/)	; same
   001056E8 00000124 .text	_nextHeader	(LIBMPEG.A mpc.o/)	; like 1.00
+  00105810 000000CC .text	_pictureHeader	(LIBMPEG.A mpc.o/)	; same
   001058E0 000000B0 .text	_extensionAndUserData	(LIBMPEG.A mpc.o/)	; same
   00105990 0000022C .text	_pictureCodingExtension	(LIBMPEG.A mpc.o/)	; same
   00105BC0 00000034 .text	_extrainfo	(LIBMPEG.A mpc.o/)	; same
   00105BF8 000000E0 .text	_updateTempTackData	(LIBMPEG.A mpc.o/)	; same
-  00105CD8 00000194 .text	_groupOfPicturesHeader	(LIBMPEG.A mpc.o/)	; like 0.72
+  00105CD8 000000E4 .text	_groupOfPicturesHeader	(LIBMPEG.A mpc.o/)	; same
+  00105DC0 000000AC .text	_quantMatrixExtension	(LIBMPEG.A mpc.o/)	; same
   00105E70 000000F0 .text	_pictureDisplayExtension	(LIBMPEG.A mpc.o/)	; same
   00105F60 000000AC .text	_copyrightExtension	(LIBMPEG.A mpc.o/)	; same
   00106010 000000E0 .text	_decPicture	(LIBMPEG.A mpc.o/)	; like 1.00
@@ -67,8 +71,10 @@
   00106DA8 000000B8 .text	_ch3dmaCSC	(LIBMPEG.A csc.o/)	; same
   00106E60 000001B0 .text	_doCSC2	(LIBMPEG.A csc.o/)	; same
   00107010 00000154 .text	_csc_storeRefImage	(LIBMPEG.A csc.o/)	; same
+  00107168 000000A8 .text	sceMpegInit	(LIBMPEG.A mpeg.o/)	; same
   00107210 0000023C .text	sceMpegCreate	(LIBMPEG.A mpeg.o/)	; same
   00107450 00000008 .text	sceMpegDelete	(LIBMPEG.A mpeg.o/)	; same
+  00107458 00000038 .text	sceMpegAddBs	(LIBMPEG.A mpeg.o/)	; same
   00107490 00000048 .text	sceMpegGetPicture	(LIBMPEG.A mpeg.o/)	; same
   001074D8 00000044 .text	sceMpegGetPictureRAW8	(LIBMPEG.A mpeg.o/)	; same
   00107520 00000050 .text	sceMpegGetPictureRAW8xy	(LIBMPEG.A mpeg.o/)	; same
@@ -76,6 +82,7 @@
   00107588 00000020 .text	sceMpegGetDecodeMode	(LIBMPEG.A mpeg.o/)	; same
   001075A8 0000000C .text	sceMpegIsEnd	(LIBMPEG.A mpeg.o/)	; same
   001075B8 00000010 .text	sceMpegIsRefBuffEmpty	(LIBMPEG.A mpeg.o/)	; same
+  001075C8 00000040 .text	sceMpegReset	(LIBMPEG.A mpeg.o/)	; same
   00107608 00000068 .text	sceMpegClearRefBuff	(LIBMPEG.A mpeg.o/)	; same
   00107670 00000024 .text	sceMpegAddCallback	(LIBMPEG.A mpeg.o/)	; same
   00107698 00000050 .text	_dispatchMpegCallback	(LIBMPEG.A mpeg.o/)	; same
@@ -99,8 +106,11 @@
   00107B08 0000003C .text	_decodeOrSkip	(LIBMPEG.A mpeg.o/)	; same
   00107B48 00000170 .text	_decodeOrSkipField	(LIBMPEG.A mpeg.o/)	; same
   00107CB8 00000070 .text	_sceMpegFlush	(LIBMPEG.A mpeg.o/)	; same
+  00107D28 00000010 .text	_initSeqAgain	(LIBMPEG.A init.o/)	; same
   00107D38 00000084 .text	_lastFrame	(LIBMPEG.A init.o/)	; same
   00107DC0 0000004C .text	_clearOnce	(LIBMPEG.A init.o/)	; same
+  00107E10 000000D0 .text	_clearEach	(LIBMPEG.A init.o/)	; same
+  00107EE0 00000010 .text	_ErrMessage	(LIBMPEG.A init.o/)	; same
   00107EF0 0000002C .text	_Error1	(LIBMPEG.A init.o/)	; same
   00107F20 00000058 .text	_Error	(LIBMPEG.A init.o/)	; same
   00107F78 000000D4 .text	_sendDataToIPU	(LIBMPEG.A init.o/)	; same
@@ -110,6 +120,11 @@
   001085F8 000000C0 .text	_setDefaultQM	(LIBMPEG.A init.o/)	; same
   001086B8 00000164 .text	_sequenceExtension	(LIBMPEG.A init.o/)	; same
   00108820 000000A0 .text	_sequenceDisplayExtension	(LIBMPEG.A init.o/)	; same
+  001088C0 0000000C .text	_sequenceScalableExtension	(LIBMPEG.A init.o/)	; same
+  001088D0 0000000C .text	_unknown_extension	(LIBMPEG.A init.o/)	; same
+  001088E0 0000000C .text	_pictureSpatialScalableExtension	(LIBMPEG.A init.o/)	; same
+  001088F0 0000000C .text	_pictureTemporalScalableExtension	(LIBMPEG.A init.o/)	; same
+  00108900 0000000C .text	_defStopDMA	(LIBMPEG.A defhandler.o/)	; same
   00108C70 00000068 .text	sceIpuSync	(LIBIPU.A libipu.o/)	; same
   00108CD8 00000294 .text	sceIpuInit	(LIBIPU.A ipuinit.o/)	; same
   00108F80 00000010 .text	RFU000_FullReset	(Libkernl.a klib.o/)	; same
@@ -249,6 +264,7 @@
   001097E0 00000010 .text	PSMode	(Libkernl.a klib.o/)	; same
   001097F0 00000010 .text	MachineType	(Libkernl.a klib.o/)	; same
   00109800 00000010 .text	GetMemorySize	(Libkernl.a klib.o/)	; same
+  00109810 0000000C .text	sceResetttyinit	(Libkernl.a glue.o/)	; same
   00109820 00000040 .text	VSync	(Libkernl.a glue.o/)	; same
   00109860 00000060 .text	VSync2	(Libkernl.a glue.o/)	; same
   001098C0 0000007C .text	write	(Libkernl.a glue.o/)	; same
@@ -268,8 +284,10 @@
   00109BA0 00000014 .text	get_mem_info	(Libkernl.a glue.o/)	; same
   00109BB8 000000A4 .text	_sceSDC	(Libkernl.a cache.o/)	; same
   00109C60 00000074 .text	SyncDCache	(Libkernl.a cache.o/)	; same
+  00109CD8 00000014 .text	iSyncDCache	(Libkernl.a cache.o/)	; same
   00109CF0 000000A4 .text	_sceIDC	(Libkernl.a cache.o/)	; same
   00109D98 00000074 .text	InvalidDCache	(Libkernl.a cache.o/)	; same
+  00109E10 00000014 .text	iInvalidDCache	(Libkernl.a cache.o/)	; same
   00109E28 00000064 .text	DisableIntc	(Libkernl.a intr.o/)	; same
   00109E90 00000064 .text	EnableIntc	(Libkernl.a intr.o/)	; same
   00109EF8 00000064 .text	DisableDmac	(Libkernl.a intr.o/)	; same
@@ -305,8 +323,10 @@
   0010AB00 000000BC .text	sceTtyInit	(Libkernl.a tty.o/)	; same
   0010ABC0 00000038 .text	kputchar	(Libkernl.a kprintf.o/)	; same
   0010ABF8 000000B0 .text	deci2Putchar	(Libkernl.a kprintf.o/)	; like 1.00
+  0010ACA8 00000034 .text	serialPutchar	(Libkernl.a kprintf.o/)	; same
   0010ACE0 00000090 .text	ftoi	(Libkernl.a kprintf.o/)	; same
   0010AD70 000000C8 .text	itof	(Libkernl.a kprintf.o/)	; same
+  0010AE38 00000168 .text	printfloat	(Libkernl.a kprintf.o/)	; like 1.00
   0010AFA0 000005C8 .text	_printf	(Libkernl.a kprintf.o/)	; same
   0010B568 00000038 .text	kprintf	(Libkernl.a kprintf.o/)	; same
   0010B5A0 00000060 .text	scePrintf	(Libkernl.a kprintf.o/)	; same
@@ -333,7 +353,10 @@
   0010C010 00000030 .text	_sceRpcGetFPacket	(Libkernl.a sifrpc.o/)	; same
   0010C040 00000040 .text	_sceRpcGetFPacket2	(Libkernl.a sifrpc.o/)	; same
   0010C080 000000B4 .text	_request_end	(Libkernl.a sifrpc.o/)	; same
+  0010C138 00000060 .text	_request_rdata	(Libkernl.a sifrpc.o/)	; same
+  0010C198 00000158 .text	sceSifGetOtherData	(Libkernl.a sifrpc.o/)	; same
   0010C2F0 0000004C .text	_search_svdata	(Libkernl.a sifrpc.o/)	; same
+  0010C340 000000B0 .text	_request_bind	(Libkernl.a sifrpc.o/)	; same
   0010C3F0 00000140 .text	sceSifBindRpc	(Libkernl.a sifrpc.o/)	; same
   0010C530 0000008C .text	_request_call	(Libkernl.a sifrpc.o/)	; same
   0010C5C0 000001EC .text	sceSifCallRpc	(Libkernl.a sifrpc.o/)	; same
@@ -406,12 +429,15 @@
   0010F780 00000068 .text	scePadGetSlotMax	(libpad.a libpad.o/)	; same
   0010F7E8 00000064 .text	scePadGetModVersion	(libpad.a libpad.o/)	; same
   0010F850 00000068 .text	scePadSetWarningLevel	(libpad.a libpad.o/)	; same
+  0010F8B8 00000008 .text	CB_DelayTh	(libcdvd.a eecdvd.o/)	; same
   0010F8C0 00000068 .text	sceCdDelayThread	(libcdvd.a eecdvd.o/)	; same
   0010F928 0000003C .text	sceCdCallback	(libcdvd.a eecdvd.o/)	; same
   0010F968 000000B0 .text	cd_callback	(libcdvd.a eecdvd.o/)	; same
   0010FAE0 000000D4 .text	sceCdInitEeCB	(libcdvd.a eecdvd.o/)	; same
+  0010FBB8 000000A0 .text	cd_read_intr	(libcdvd.a eecdvd.o/)	; same
   0010FC58 00000094 .text	cmd_sem_init	(libcdvd.a eecdvd.o/)	; same
-  0010FCF0 00000130 .text	sceCdIntToPos	(libcdvd.a eecdvd.o/)	; like 0.79 ?
+  0010FCF0 00000068 .text	cdvd_exit	(libcdvd.a eecdvd.o/)	; same
+  0010FD58 000000C8 .text	sceCdIntToPos	(libcdvd.a eecdvd.o/)	; same
   0010FE20 00000060 .text	sceCdPosToInt	(libcdvd.a eecdvd.o/)	; same
   0010FE80 00000148 .text	PowerOffCB	(libcdvd.a eecdvd.o/)	; same
   0010FFC8 000002EC .text	sceCdSearchFile	(libcdvd.a eecdvd.o/)	; like 1.00
@@ -511,6 +537,8 @@
   00117BD0 00000058 .text	std	(LIBC.A findfp.o/)	; same
   00117C28 00000070 .text	__sfmoreglue	(LIBC.A findfp.o/)	; same
   00117C98 000000E0 .text	__sfp	(LIBC.A findfp.o/)	; same
+  00117D78 0000000C .text	_cleanup_r	(LIBC.A findfp.o/)	; same
+  00117D88 0000000C .text	_cleanup	(LIBC.A findfp.o/)	; same
   00117D98 0000008C .text	__sinit	(LIBC.A findfp.o/)	; same
   00117E28 0000031C .text	_free_r	(LIBC.A freer.o/)	; like 1.00
   00118148 0000016C .text	_malloc_trim_r	(LIBC.A freer.o/)	; same
@@ -524,6 +552,7 @@
   00118878 00000060 .text	_lseek_r	(LIBC.A lseekr.o/)	; same
   001188D8 00000150 .text	__smakebuf	(LIBC.A makebuf.o/)	; same
   00118A28 00000028 .text	malloc	(LIBC.A malloc.o/)	; same
+  00118A50 00000010 .text	free	(LIBC.A malloc.o/)	; same
   00118A60 00000254 .text	malloc_extend_top	(LIBC.A mallocr.o/)	; like 1.00
   00118CB8 00000778 .text	_malloc_r	(LIBC.A mallocr.o/)	; like 1.00
   00119430 0000003C .text	_mbtowc_r	(LIBC.A mbtowc_r.o/)	; same
@@ -630,6 +659,7 @@
   001215B0 0000006C .text	MA_vOnceClose	(NR_Main.c)	; like 0.93
   00121620 00000048 .text	main	(NR_Main.c)	; same
   00121670 000000A4 .text	CreateMemPoolFunc	(UMemPool.c)	; same
+  00121720 00000008 .text	DeleteMemPool	(UMemPool.c)	; same
   00121730 00000028 .text	AllocPoolMem	(UMemPool.c)	; same
   00121760 0000001C .text	ReturnPoolMem	(UMemPool.c)	; same
   00121780 00000150 .text	mat44flt_EulerAngles	(UMatFlt.c)	; same
@@ -644,6 +674,7 @@
   00122270 00000020 .text	File_Close	(LLFileIO.c)	; same
   00122290 0000001C .text	File_GetLength	(LLFileIO.c)	; same
   001222B0 000000EC .text	File_ReadAsync	(LLFileIO.c)	; like 0.97
+  001223A0 00000130 .text	File_ReadFile	(LLFileIO.c)	; fixed
   001224D0 000000C0 .text	File_InitOnce	(LLFileIO.c)	; same
   00122590 000000F4 .text	Displ_ClearFrameBuffer	(LLDisp.c)	; same
   00122690 000000A8 .text	Displ_InitModule	(LLDisp.c)	; same
@@ -665,6 +696,7 @@
   00123370 0000003C .text	Input_StopAllVibration	(LLInput.c)	; same
   001233B0 00000078 .text	Input_StopVibration	(LLInput.c)	; same
   00123430 00000074 .text	Input_SetVibrationStatus	(LLInput.c)	; same
+  001234B0 00000008 .text	Stream_RecordDebugResourcesList	(UStream.c)	; same
   001234C0 00000044 .text	addToFreeList	(UStream.c)	; same
   00123510 00000028 .text	Stream_ReturnEOFstate	(UStream.c)	; same
   00123540 000000C4 .text	Stream_AssignStreamToAudioVideoFile	(UStream.c)	; same
@@ -707,6 +739,7 @@
   001265F0 00000064 .text	Stream_StopMusicStreaming	(UStream.c)	; same
   00126660 00000018 .text	Stream_IsMusicActive	(UStream.c)	; same
   00126680 0000000C .text	Stream_StartMovieAudio	(UStream.c)	; same
+  00126690 00000008 .text	Stream_UpdateMovieAudio	(UStream.c)	; same
   001266A0 0000002C .text	Stream_StopMovieAudioStreaming	(UStream.c)	; same
   001266D0 0000005C .text	Stream_GetNextMovieAudioChunk	(UStream.c)	; like 1.00
   00126730 00000084 .text	Stream_FreeReadyMovieAudioChunks	(UStream.c)	; like 1.00
@@ -718,6 +751,7 @@
   00126A40 00000048 .text	Variables_UpdateTimer	(UVar.c)	; same
   00126AD0 000007E4 .text	Variables_Parse	(UVar.c)	; like 1.00
   001272C0 0000000C .text	CtrlFct_InitModule	(UCtrlFct.c)	; same
+  001272D0 0000000C .text	CtrlFct_CloseModule	(UCtrlFct.c)	; fixed
   001272E0 00000128 .text	CtrlFct_DownLoad	(UCtrlFct.c)	; same
   00127410 00000030 .text	CtrlFct_SendMail	(UCtrlFct.c)	; same
   00127440 000000C8 .text	CtrlFct_Simulate	(UCtrlFct.c)	; same
@@ -737,10 +771,12 @@
   00127C90 00000044 .text	Resources_Get	(URes.c)	; same
   00127D30 00000074 .text	Resources_GetDataInBuffer	(URes.c)	; same
   00127DB0 00000068 .text	Resources_GetChunkInBuffer	(URes.c)	; same
+  00127E20 00000048 .text	Resources_UpdateOldResourceTime	(URes.c)	; same
   00127E70 00000058 .text	Misc_RandFunc	(UMisc.c)	; same
   00127ED0 00000058 .text	Misc_Rand2	(UMisc.c)	; same
   00127F30 00000054 .text	Misc_PMRand	(UMisc.c)	; same
   00127F90 00000084 .text	Misc_SetSeed	(UMisc.c)	; same
+  00128020 00000008 .text	Misc_InitModule	(UMisc.c)	; same
   00128030 00000008 .text	Misc_CloseModule	(UMisc.c)	; same
   00128040 00000044 .text	TX_spDownloadData	(LLTex.c)	; same
   00128090 000004F4 .text	TX_spParseTextureGroupFromStream	(LLTex.c)	; same
@@ -764,6 +800,7 @@
   0012A9F0 00000100 .text	VA_iMemoryMgrAlloc	(LLVMem.c)	; same
   0012AAF0 00000098 .text	VA_vMemoryMgrFree	(LLVMem.c)	; same
   0012AB90 00000054 .text	VA_iMemoryMgrGetBiggestBlockSize	(LLVMem.c)	; same
+  0012ABF0 00000008 .text	VA_vMemoryMgrAddBlockToUnusedBlockStructs	(LLVMem.c)	; same
   0012AC00 0000004C .text	VA_spMemoryMgrGetUnusedBlockStruct	(LLVMem.c)	; same
   0012AC50 000000C4 .text	VA_spMemoryMgrMerge	(LLVMem.c)	; same
   0012AD20 00000030 .text	VA_vListInsertAfer	(LLVMem.c)	; same
@@ -787,8 +824,11 @@
   0012B700 00000100 .text	FO_vAddAllToMainDisplayList	(UFont.c)	; like 1.00
   0012B800 00000010 .text	FO_vSetCurrentFrameBufferRatios	(UFont.c)	; like 1.00
   0012B810 00000018 .text	FO_vSetCurrentViewport	(UFont.c)	; like 1.00
+  0012B830 0000003C .text	FO_vSetCurrentViewportFromCamera	(UFont.c)	; same
   0012B870 0000000C .text	FO_vSetCurrentSpacingScaleFactor	(UFont.c)	; like 1.00
   0012B880 00000010 .text	FO_vSetCurrentScaleFactor	(UFont.c)	; like 1.00
+  0012B890 00000020 .text	FO_fGetStringSize	(UFont.c)	; like 1.00
+  0012B8B0 00000024 .text	FO_iGetStringLines	(UFont.c)	; like 1.00
   0012B8E0 0000000C .text	FO_vEnableDisplayZone	(UFont.c)	; like 1.00
   0012B8F0 0000000C .text	FO_vSetCurrentTextMode	(UFont.c)	; like 1.00
   0012B900 00000018 .text	FO_vSetCurrentDisplayZone	(UFont.c)	; like 1.00
@@ -802,12 +842,16 @@
   0012BF20 000001F8 .text	DL_vInitModule	(LLList.c)	; same
   0012C120 00000040 .text	DL_vCloseModule	(LLList.c)	; same
   0012C160 00000038 .text	DL_vClearCurrentBuffer	(LLList.c)	; same
+  0012C1A0 0000000C .text	DL_vSetCurrentBuffer	(LLList.c)	; same
   0012C1B0 0000003C .text	DL_vSetCurrentDisplayList	(LLList.c)	; same
+  0012C1F0 00000014 .text	DL_vSetCurrentDisplayListOffset	(LLList.c)	; same
   0012C210 00000054 .text	DL_vSetDisplayListOrdering	(LLList.c)	; like 0.95
+  0012C270 00000014 .text	DL_vSetDisplayListPosition	(LLList.c)	; same
   0012C290 000000A8 .text	DL_vAddDataToDisplayList	(LLList.c)	; same
   0012C340 00000030 .text	DL_vCopyAndAddDataToDisplayList	(LLList.c)	; same
   0012C370 0000007C .text	DL_vDisplayAllDisplayLists	(LLList.c)	; same
   0012C3F0 00000068 .text	DL_vClearAllDisplayLists	(LLList.c)	; same
+  0012C460 0000000C .text	DL_vWaitForEndOfDrawing	(LLList.c)	; same
   0012C470 0000017C .text	DL_vClearDisplayList	(LLList.c)	; same
   0012C5F0 00000008 .text	DL_iGetNumberOfDisplayLists	(LLList.c)	; same
   0012C600 0000003C .text	DL_vClearAndSetCurrentCopyBuffer	(LLList.c)	; same
@@ -834,6 +878,7 @@
   0012DD60 0000003C .text	DS_vCloseModule	(LLDisSt.c)	; same
   0012DDA0 00000104 .text	DS_vSetCameraClippingPlanes	(LLDisSt.c)	; same
   0012DEB0 00000054 .text	DS_vForceAllStatesRefresh	(LLDisSt.c)	; same
+  0012DF10 0000000C .text	DS_vSetCurrentBuffer	(LLDisSt.c)	; same
   0012DF20 00000048 .text	DS_vClearCurrentBuffer	(LLDisSt.c)	; same
   0012DF70 00000888 .text	DS_vAddChangingStates	(LLDisSt.c)	; same
   0012E800 000001C0 .text	DS_vExecuteVRAMBlit	(LLDisSt.c)	; same
@@ -845,6 +890,8 @@
   0012F4C0 00000064 .text	ParticleSystem_InitParticles	(UParticl.c)	; same
   0012F530 00000198 .text	ParticleInfo_DownloadInstance	(UParticl.c)	; like 0.95
   0012F6D0 000003FC .text	ParticleFountain_DownloadInstance	(UParticl.c)	; like 0.96
+  0012FAD0 000000B0 .text	ParticleFountain_PostLoad	(UParticl.c)	; fixed, not in the prototype
+  0012FB80 00000070 .text	ParticleSystemInit_SetupExplosionBehavior	(UParticl.c)	; fixed
   0012FBF0 0000009C .text	ParticleSystemInit_SetupFountainBehavior	(UParticl.c)	; same
   0012FC90 000000E8 .text	ParticleSystemInit_SetupTurboBehavior	(UParticl.c)	; same
   0012FD80 000000F4 .text	ParticleSystemInit_SetupExhaustFireBehavior	(UParticl.c)	; same
@@ -852,6 +899,7 @@
   0012FF30 000000AC .text	ParticleSystemInit_SetupTwisterDustBehavior	(UParticl.c)	; same
   0012FFE0 0000004C .text	ParticleSystemInit_SetupShockwaveDustBehavior	(UParticl.c)	; same
   00130030 00000098 .text	ParticleSystemInit_SetupTwisterParticlesBehavior	(UParticl.c)	; same
+  001300D0 0000001C .text	ParticleSystemInit_SetDefaultParticleInfo	(UParticl.c)	; same
   001300F0 000003C0 .text	ParticleSystem_Create	(UParticl.c)	; like 0.99
   001304B0 00000054 .text	ParticleSystem_Destroy	(UParticl.c)	; same
   00130510 0000071C .text	ParticleSystem_AddParticle	(UParticl.c)	; like 0.99
@@ -874,22 +922,26 @@
   00134680 0000004C .text	ParticleFountain_SimulateAll	(UParticl.c)	; same
   001346D0 0000015C .text	ParticleFountain_RenderAll	(UParticl.c)	; same
   00134830 0000005C .text	ParticleSystem_UpdateAll	(UParticl.c)	; same
-  00134890 000001B0 .text	ParticleSystem_RenderAll	(UParticl.c)	; like 0.97 ?
+  00134890 000001B0 .text	ParticleSystem_RenderAll	(UParticl.c)	; like 0.97
   00134A40 0000000C .text	ParticleSystem_InitModule	(UParticl.c)	; call 0.00
   00134A50 000000EC .text	ModelResourceList_CreateFromGlobals	(UParticl.c)	; like 1.00
   00134B40 00000030 .text	ModelResourceList_Destroy	(UParticl.c)	; same
   00134B70 00000038 .text	ModelResourceList_GetNewModel	(UParticl.c)	; same
   00134BB0 00000060 .text	Sfx_GetScrapeParticleID	(USfx.c)	; same
   00134C10 00000024 .text	Sfx_InitTextures	(USfx.c)	; same
+  00134C40 00000B3C .text	Sfx_RenderAllEffectsAfterRoadLayers	(USfx.c)	; fixed
+  00135780 0000016C .text	Sfx_RenderAllEffects	(USfx.c)	; fixed
   001358F0 0000008C .text	Sfx_SimulateAllEffects	(USfx.c)	; same
   00135980 00000108 .text	Sfx_InitModule	(USfx.c)	; same
   00135A90 00000098 .text	Sfx_CloseModule	(USfx.c)	; same
   00135B30 00000040 .text	SFX_SimulatePowerup	(USfx.c)	; same
   00135B70 000001AC .text	SFX_RenderPowerup	(USfx.c)	; like 0.97
+  00135D20 00000068 .text	SFX_InitPowerup	(USfx.c)	; fixed
   00135D90 00000038 .text	SFX_CleanupPowerup	(USfx.c)	; same
   00135DD0 000000C0 .text	SFX_CreateFreeze	(USfx.c)	; same
   00135E90 000001E4 .text	SFX_SimulateStormCloud	(USfx.c)	; same
   00136080 0000015C .text	SFX_WaterSplash	(USfx.c)	; same
+  001361E0 00000008 .text	Sfx_PostLoad	(USfx.c)	; fixed, not in the prototype
   001361F0 00000250 .text	Vehicle_Reset	(UVehicle.c)	; like 0.89
   00136440 0000033C .text	VehicleEngineInit	(UVehicle.c)	; same
   00136780 000007AC .text	Engine_UpdateStandard	(UVehicle.c)	; same
@@ -945,10 +997,13 @@
   00145E40 0000029C .text	Vehicle_PredictHangTime	(UVehicle.c)	; like 0.57
   001460E0 000000CC .text	Vehicle_InitModule	(UVehicle.c)	; like 1.00
   001461B0 00000020 .text	Vehicle_CleanupModule	(UVehicle.c)	; same
+  001461D0 00000200 .text	Vehicle_AddSpeedBoost	(UVehicle.c)	; fixed
   001463D0 0000050C .text	Powerup_Activate	(UVehicle.c)	; like 0.99
   001468E0 00000344 .text	Powerup_Deactivate	(UVehicle.c)	; like 0.99
   00146C30 0000031C .text	Powerup_Grenade_CalcInitialConditions	(UVehicle.c)	; like 0.67
   00146F50 00000198 .text	Powerup_CreateJunkInTrunk	(UVehicle.c)	; like 0.98
+  001470F0 00000048 .text	Grenade_Simulate	(UVehicle.c)	; same
+  00147140 00000008 .text	Grenade_Render	(UVehicle.c)	; same
   00147150 000002D4 .text	Powerup_ThrowGrenade	(UVehicle.c)	; like 0.97
   00147430 00000144 .text	Powerup_Explosion	(UVehicle.c)	; like 0.95
   00147580 00000084 .text	PhysicalObject_Destroy	(UPhyObj.c)	; same
@@ -982,6 +1037,7 @@
   001498E0 0000037C .text	PhysicsUtil_RotateMatrixAboutWorldVector	(UPhyUtil.c)	; same
   00149C60 000008E8 .text	Tumbler_Simulate	(UTumbler.c)	; like 0.92
   0014A550 0000002C .text	TumblerAssembly_Destroy	(UTumbler.c)	; same
+  0014A580 0000000C .text	TumblerAssembly_Render	(UTumbler.c)	; same
   0014A590 00000098 .text	TumblerAssembly_Update	(UTumbler.c)	; like 1.00
   0014A630 00000860 .text	Tumbler_Create	(UTumbler.c)	; like 0.94
   0014AE90 000000C4 .text	TumblerPool_CollideWithObject	(UTumbler.c)	; same
@@ -1030,6 +1086,7 @@
   001532A0 00000020 .text	PhysicsInterface_GetHotSpot	(UPhyIntr.c)	; same
   001532C0 00000098 .text	PhysicsInterface_FenceTestFunc	(UPhyIntr.c)	; like 0.91
   00153360 00000140 .text	PhysicsInterface_GetTrackPosAndOrientation	(UPhyIntr.c)	; same
+  001534A0 000000E0 .text	PhysicsInterface_GetTrackDirection	(UPhyIntr.c)	; fixed, not in the prototype
   00153580 000002CC .text	PhysicsInterface_DrawRect	(UPhyIntr.c)	; same
   00153850 000005EC .text	PhysicsInterface_DrawAllFloatBars	(UPhyIntr.c)	; same
   00153E40 000000E8 .text	Interface_GetNearestValidTerrainInfo	(UPhyIntr.c)	; like 0.94
@@ -1044,6 +1101,7 @@
   00154750 00000150 .text	Camera_UpdateTransformInfo	(UCamera.c)	; same
   001548A0 0000010C .text	Camera_Init	(UCamera.c)	; like 0.96
   001549B0 00000058 .text	Camera_Create	(UCamera.c)	; same
+  00154A10 00000008 .text	Camera_Free	(UCamera.c)	; same
   00154A20 0000000C .text	Camera_SelectCamera	(UCamera.c)	; same
   00154A30 00000050 .text	Camera_SetYawPitchRoll	(UCamera.c)	; same
   00154A80 00000094 .text	Camera_SetPosition	(UCamera.c)	; like 0.96
@@ -1075,7 +1133,7 @@
   00156210 00000084 .text	SFXUtil_GifPacket_End	(USfxUtil.c)	; same
   001562A0 00000588 .text	SFXUtil_GifPacket_AddQuad	(USfxUtil.c)	; same
   00156830 00000128 .text	SFXUtil_GifPacket_DefineTextureAndDrawMode	(USfxUtil.c)	; same
-  00156960 0000014C .text	CameraDummyTarget_InitModule	(UCamAI.c)	; like 0.89 ?
+  00156960 0000014C .text	CameraDummyTarget_InitModule	(UCamAI.c)	; like 0.89
   00156AB0 00000048 .text	CameraDummyTarget_CloseModule	(UCamAI.c)	; like 1.00
   00156B00 00000114 .text	CameraDummyTarget_Set	(UCamAI.c)	; like 0.65
   00156C20 0000005C .text	CameraDummyTarget_Reset	(UCamAI.c)	; like 0.77 ?
@@ -1109,14 +1167,21 @@
   0015C000 0000000C .text	PlayerAICameraList_Clear	(UCamAI.c)	; same
   0015C010 0000002C .text	PlayerAICameraList_Add	(UCamAI.c)	; same
   0015C040 000000A4 .text	PlayerAICameraList_Next	(UCamAI.c)	; same
+  0015C0F0 00000048 .text	PlayerAICameraList_SelectStartCamera	(UCamAI.c)	; same
+  0015C140 00000048 .text	PlayerAICameraList_SelectTwisterCamera	(UCamAI.c)	; same
+  0015C190 00000048 .text	PlayerAICameraList_RestoreCamera	(UCamAI.c)	; same
   0015C1E0 00000220 .text	PlayerAICameraList_Update	(UCamAI.c)	; like 1.00
   0015C400 00000554 .text	PlayerAICameraList_SetupPlayerLists	(UCamAI.c)	; like 1.00
   0015C960 0000000C .text	ReplayAICameraList_Clear	(UCamAI.c)	; same
   0015C970 0000002C .text	ReplayAICameraList_Add	(UCamAI.c)	; same
+  0015C9A0 00000030 .text	ReplayAICameraList_Set	(UCamAI.c)	; same
+  0015C9D0 00000048 .text	ReplayAICameraList_SelectTwisterCamera	(UCamAI.c)	; same
+  0015CA20 00000048 .text	ReplayAICameraList_RestoreCamera	(UCamAI.c)	; same
   0015CA70 00000234 .text	ReplayAICameraList_Update	(UCamAI.c)	; like 1.00
   0015CCB0 0000054C .text	ReplayAICameraList_SetupLists	(UCamAI.c)	; like 0.96
   0015D200 000001E0 .text	AICamera_AddBlur	(UCamAI.c)	; same
   0015D3E0 00000130 .text	AICamera_Update	(UCamAI.c)	; like 0.90
+  0015D510 0000004C .text	AICamera_InitModule	(UCamAI.c)	; like 0.86
   0015D560 00000110 .text	AICamera_CloseModule	(UCamAI.c)	; like 0.88
   0015D670 00000040 .text	CameraAI_AddZone	(UCamAI.c)	; like 1.00
   0015D6B0 00000100 .text	CameraZone_LinkCameras	(UCamAI.c)	; same
@@ -1125,6 +1190,7 @@
   0015DA30 00000070 .text	AICamera_GetAICamera	(UCamAI.c)	; same
   0015DAA0 00000064 .text	AICamera_DrawCar	(UCamAI.c)	; same
   0015DB10 00000064 .text	AICamera_CockpitCamera	(UCamAI.c)	; same
+  0015DB80 00000018 .text	ReplayCamera_SelectCamera	(UCamAI.c)	; same
   0015DBA0 0000012C .text	Replay_SetReplayMode	(UCamAI.c)	; same
   0015DCD0 00000078 .text	CameraAI_InsideZone	(UCamAI.c)	; same
   0015DD50 00000080 .text	CameraAI_SelectNewCameraFromZone	(UCamAI.c)	; like 0.98
@@ -1236,6 +1302,7 @@
   00168090 00000180 .text	MA_vMain	(Rumble.c)	; like 0.73
   00168210 00000008 .text	Object_InitModule	(UObject.c)	; same
   00168220 00000008 .text	Object_CloseModule	(UObject.c)	; same
+  00168230 000000E4 .text	Object_Init	(UObject.c)	; same
   00168320 00000028 .text	Object_Close	(UObject.c)	; same
   00168350 00000230 .text	Object_vAddObjectToDisplayList	(UObject.c)	; same
   00168580 00001058 .text	Object_vAddObjectAloneToDisplayList	(UObject.c)	; like 0.97
@@ -1257,6 +1324,7 @@
   0016AF10 00000068 .text	VM_vInitViewports	(UViewPrt.c)	; same
   0016AF80 00000058 .text	VM_vShutViewportTrackVisibilities	(UViewPrt.c)	; same
   0016AFE0 00000088 .text	VM_vInitModule	(UViewPrt.c)	; same
+  0016B070 00000008 .text	VM_vCloseModule	(UViewPrt.c)	; same
   0016B080 0000006C .text	VM_vSetCurrentBuffer	(UViewPrt.c)	; same
   0016B0F0 0000001C .text	VM_vSetCurrentViewport	(UViewPrt.c)	; same
   0016B110 0000000C .text	VM_vSetNumberOfUsedViewports	(UViewPrt.c)	; same
@@ -1303,6 +1371,7 @@
   0016D300 000000BC .text	ActBase_WhichCmd	(UActBase.c)	; same
   0016D3C0 00000298 .text	ActBase_PlaceOnTerrain	(UActBase.c)	; like 0.99 ?
   0016D660 00000008 .text	HashCol_InitModule	(UHashCol.c)	; same
+  0016D670 0000002C .text	HashCol_CloseModule	(UHashCol.c)	; fixed
   0016D6A0 0000003C .text	HashCol_CreateCollisionList	(UHashCol.c)	; same
   0016D6E0 00000030 .text	HashCol_CleanCollisionList	(UHashCol.c)	; same
   0016D710 000000A8 .text	HashCol_TestAllCollisions	(UHashCol.c)	; same
@@ -1321,10 +1390,17 @@
   0016F2A0 00000418 .text	TK_vSetTrackVisibilityClipping	(UTrkVis.c)	; like 0.83
   0016F6C0 0000057C .text	TK_vAddVisibleTrackToDisplayList	(UTrkVis.c)	; like 0.96
   0016FC40 00000030 .text	PR_vAllocateDataBuffers	(LLPrims.c)	; same
+  0016FC70 0000000C .text	PR_vReleaseDataBuffers	(LLPrims.c)	; same
   0016FC80 0000009C .text	PR_vInitModule	(LLPrims.c)	; same
+  0016FD20 00000008 .text	PR_vCloseModule	(LLPrims.c)	; same
+  0016FD30 0000000C .text	PR_vSetCurrentBuffer	(LLPrims.c)	; same
   0016FD40 0000003C .text	PR_vClearCurrentBuffer	(LLPrims.c)	; same
   0016FD80 000005EC .text	PR_vAddPrimsToDisplayList	(LLPrims.c)	; same
+  00170370 00000018 .text	PR_vSetCurrentViewport	(LLPrims.c)	; same
+  00170390 00000028 .text	PR_vGetCurrentViewport	(LLPrims.c)	; same
+  001703C0 0000003C .text	PR_vSetCurrentViewportFromCamera	(LLPrims.c)	; same
   00170400 00000174 .text	PR_vBuildTransformationAndClippingMatrices	(LLPrims.c)	; same
+  00170580 00000018 .text	PR_vSetCurrentFrameBuffer	(LLPrims.c)	; same
   001705A0 0000041C .text	Twister_Create	(UTwister.c)	; like 0.96
   001709C0 000000AC .text	Twister_Destroy	(UTwister.c)	; same
   00170A70 00000DD0 .text	Twister_Update	(UTwister.c)	; like 0.99
@@ -1344,6 +1420,7 @@
   00173C70 00000048 .text	PyroTrail_RenderAll	(UPTrail.c)	; same
   00173CC0 0000004C .text	PyroTrail_KillAllSystems	(UPTrail.c)	; same
   00173D10 00000008 .text	PyroTrail_InitModule	(UPTrail.c)	; same
+  00173D20 00000008 .text	PyroTrail_CloseModule	(UPTrail.c)	; same
   00173D30 00000228 .text	ActCar_GetPlayerInput	(UActCar.c)	; like 0.97
   00173F60 00000848 .text	ActCar_PlayerProcessInput	(UActCar.c)	; same
   001747B0 000001C8 .text	getRelativeInfo	(UActCar.c)	; same
@@ -1407,10 +1484,13 @@
   0017E970 00000144 .text	CarInit_SetupBasicAssemblyInit	(UCarInit.c)	; same
   0017EAC0 00000078 .text	CarInit_SetupCarLevel2AssemblyInit	(UCarInit.c)	; same
   0017EB40 00000068 .text	CarInit_SetupRocketCarAssemblyInit	(UCarInit.c)	; same
+  0017EBB0 00000018 .text	CarInit_SetupRoadCaptainExtraAssemblyInit	(UCarInit.c)	; same
   0017EBD0 0000014C .text	CarInit_CreateVehiclePhysicsFrontEnd	(UCarInit.c)	; like 0.99
   0017ED20 00000318 .text	CarInit_CreateVehiclePhysics	(UCarInit.c)	; like 0.97
   0017F040 00000020 .text	CarInit_GetEngineProfile	(UCarInit.c)	; same
   0017F060 00000018 .text	CarInit_GetPhysicsProfile	(UCarInit.c)	; same
+  0017F080 00000044 .text	LLVU0_vUploadMicroCode	(LLVU0.c)	; same
+  0017F0D0 00000008 .text	LLVU0_InitModule	(LLVU0.c)	; same
   0017F0E0 000000B8 .text	PowerUp_CreateTwister	(UPowerUp.c)	; same
   0017F1A0 00000140 .text	PowerUp_CreatePickupPowerUp	(UPowerUp.c)	; same
   0017F2E0 00000030 .text	PowerUp_ClearEffect	(UPowerUp.c)	; same
@@ -1422,9 +1502,11 @@
   001808E0 00000178 .text	powerUp_Init	(UPowerUp.c)	; like 0.76
   00180A60 00000198 .text	PowerUp_AcquirePowerUp	(UPowerUp.c)	; like 0.94
   00180C00 00000694 .text	powerUp_Collision	(UPowerUp.c)	; like 1.00
+  001812A0 000000E8 .text	powerUp_Simulate	(UPowerUp.c)	; fixed
   00181390 000001C4 .text	PowerUp_PowerUpExeCmd	(UPowerUp.c)	; like 0.96
   00181560 00000068 .text	stopwatch_Init	(UPowerUp.c)	; same
   001815D0 000001AC .text	stopwatch_Collision	(UPowerUp.c)	; like 0.96
+  00181780 00000044 .text	stopwatch_Simulate	(UPowerUp.c)	; same
   001817D0 000001AC .text	PowerUp_StopwatchExeCmd	(UPowerUp.c)	; same
   00181980 000000C4 .text	Twister_FindValidConnectingPoint	(UPowerUp.c)	; same
   00181A50 0000013C .text	twister_Init	(UPowerUp.c)	; like 0.99
@@ -1441,6 +1523,7 @@
   00183440 00000308 .text	FE_InitLoadingScreen	(FE_Core.c)	; same
   00183750 000003FC .text	FE_PresentIntro	(FE_Core.c)	; like 0.99
   00183B50 000000B8 .text	FE_FrontEndLoop	(FE_Core.c)	; like 0.82
+  00183C10 00000E44 .text	FE_Cycle	(FE_Core.c)	; fixed
   00184A60 00000F00 .text	FE_PrepData	(FE_Core.c)	; like 0.97
   00185960 0000114C .text	FE_CheckEventStatus	(FE_Core.c)	; like 0.99
   00186AB0 00000504 .text	FE_CheckLockingStatus	(FE_Core.c)	; like 1.00
@@ -1449,6 +1532,7 @@
   00187240 000000FC .text	FE_ConfigMenuItem	(FE_Core.c)	; same
   00187340 00000218 .text	FE_ConfigMenuDescription	(FE_Core.c)	; same
   00187560 00000124 .text	FE_GetCar	(FE_Core.c)	; like 0.71
+  00187690 0000013C .text	FE_CountUnlockedCars	(FE_Core.c)	; fixed, not in the prototype
   001877D0 000016F8 .text	FE_PrepareRace	(FE_Core.c)	; like 0.72
   00188ED0 000001C0 .text	FE_GrabInputs	(FE_Core.c)	; like 0.93
   00189090 000000FC .text	FE_CheckInput	(FE_Core.c)	; like 1.00
@@ -1484,6 +1568,7 @@
   0019A3A0 00000A64 .text	FE_HandleET_ChampAwards	(FE_Menus.c)	; like 0.98
   0019AE10 000009C0 .text	FE_HandleET_FeaturesUnlocked	(FE_Menus.c)	; like 0.97
   0019B7D0 000002B0 .text	FE_HandleET_AboutEA	(FE_Menus.c)	; like 0.99
+  0019BA80 00000008 .text	FE_HandleET_TrackLoading	(FE_Menus.c)	; same
   0019BA90 000003D8 .text	FE_RenderMenuItem	(FE_Menus.c)	; like 0.98
   0019BE70 00001658 .text	FE_RenderMenuTag	(FE_Menus.c)	; like 0.99
   0019D4D0 0000015C .text	FE_RenderMenuInfo	(FE_Menus.c)	; like 1.00
@@ -1525,6 +1610,7 @@
   001A4E60 000000E4 .text	FE_GetPassword	(FE_Utils.c)	; same
   001A4F50 000000C0 .text	FE_VerifyPassword	(FE_Utils.c)	; same
   001A5010 00000114 .text	FE_SetPassword	(FE_Utils.c)	; same
+  001A5130 000000BC .text	FE_FadeMusic	(FE_Utils.c)	; fixed, not in the prototype
   001A51F0 000000B4 .text	FE_FindPlayer	(FE_Utils.c)	; same
   001A52B0 00000020 .text	FE_GetCarLock	(FE_Utils.c)	; same
   001A52D0 00000070 .text	FE_GetTrackLock	(FE_Utils.c)	; same
@@ -1541,7 +1627,8 @@
   001A6120 00000388 .text	FE_RenderTrackImage	(FE_Utils.c)	; same
   001A64B0 000004B0 .text	FE_PollCarLoading	(FE_Utils.c)	; call 0.89
   001A6960 0000049C .text	FE_LoadCarResource	(FE_Utils.c)	; call 0.95
-  001A6E00 000000A8 .text	FE_AcceptCarTexture	(FE_Utils.c)	; like 0.65 ?
+  001A6E00 000000A8 .text	FE_AcceptCarTexture	(FE_Utils.c)	; fixed
+  001A6EB0 000000DC .text	FE_AcceptCarObject	(FE_Utils.c)	; fixed
   001A6F90 000002BC .text	FE_DownloadCarObject	(FE_Utils.c)	; like 0.84
   001A7250 00000020 .text	FE_DownloadBackgroundImage	(FE_Utils.c)	; like 1.00
   001A7270 0000001C .text	FE_DownloadMotionMask	(FE_Utils.c)	; like 1.00
@@ -1558,6 +1645,7 @@
   001A75A0 000000A8 .text	FE_FindTextRes	(FE_Utils.c)	; call 0.49
   001A7650 00000118 .text	PV_boVideoSequenceCallback	(FE_Utils.c)	; like 0.57
   001A7770 00000148 .text	SifMgr_InitModule	(LLSifMgr.c)	; like 0.92
+  001A78C0 00000008 .text	SifMgr_CloseModule	(LLSifMgr.c)	; fixed
   001A78D0 0000005C .text	SifMgr_LoadIRXModule	(LLSifMgr.c)	; same
   001A7930 00000040 .text	SifMgr_AddCmdHandler	(LLSifMgr.c)	; same
   001A7970 00000040 .text	SifMgr_RemoveCmdHandler	(LLSifMgr.c)	; same
@@ -1594,6 +1682,7 @@
   001A9DB0 00000048 .text	Shockwave_RenderAll	(UShkWave.c)	; same
   001A9E00 0000004C .text	Shockwave_KillAllSystems	(UShkWave.c)	; same
   001A9E50 00000008 .text	Shockwave_InitModule	(UShkWave.c)	; same
+  001A9E60 00000008 .text	Shockwave_CloseModule	(UShkWave.c)	; same
   001A9E70 0000014C .text	Lightning_CreateBoltReferenceFrame	(ULightng.c)	; same
   001A9FC0 00000528 .text	Lightning_GenerateBolt	(ULightng.c)	; same
   001AA4F0 00000114 .text	Lightning_GetBoltPosition	(ULightng.c)	; same
@@ -1609,6 +1698,7 @@
   001AB380 00000048 .text	Lightning_RenderAll	(ULightng.c)	; same
   001AB3D0 0000004C .text	Lightning_KillAllSystems	(ULightng.c)	; same
   001AB420 00000008 .text	Lightning_InitModule	(ULightng.c)	; same
+  001AB430 00000008 .text	Lightning_CloseModule	(ULightng.c)	; same
   001AB440 00000058 .text	UAudio_InitCmdBuf	(UAudEE.c)	; same
   001AB4A0 00000114 .text	UAudio_InitModule	(UAudEE.c)	; like 0.96
   001AB5C0 00000028 .text	UAudio_CloseModule	(UAudEE.c)	; same
@@ -1622,6 +1712,7 @@
   001ABD80 0000017C .text	UAudio_DMAHandler	(UAudEE.c)	; same
   001ABF00 0000005C .text	UAudio_SwitchOffWork	(UAudEE.c)	; like 0.95
   001ABF60 00000040 .text	UAudio_SwitchAudio	(UAudEE.c)	; same
+  001ABFA0 00000008 .text	UAudio_SwitchOffNormalAudio	(UAudEE.c)	; same
   001ABFB0 000000A0 .text	UAudio_GetCommandPtr	(UAudEE.c)	; same
   001AC050 000000D8 .text	UAudio_AddCmdPlaySample	(UAudEE.c)	; same
   001AC130 00000054 .text	UAudio_AddCmdPlayCockpit	(UAudEE.c)	; same
@@ -1631,20 +1722,27 @@
   001AC3C0 00000020 .text	UAudio_SetMode	(UAudEE.c)	; same
   001AC3E0 00000008 .text	UAudio_GetMode	(UAudEE.c)	; same
   001AC3F0 00000044 .text	UAudEE_SetVolume	(UAudEE.c)	; same
+  001AC4C0 00000034 .text	UAudio_SetSfxVolume	(UAudEE.c)	; same
   001AC500 00000008 .text	UAudio_GetSfxVolume	(UAudEE.c)	; same
+  001AC510 00000034 .text	UAudio_SetMusicVolume	(UAudEE.c)	; same
   001AC550 00000008 .text	UAudio_GetMusicVolume	(UAudEE.c)	; same
   001AC560 00000008 .text	UAudio_GetMusicVolumeToUse	(UAudEE.c)	; same
+  001AC570 00000034 .text	UAudio_SetMovieVolume	(UAudEE.c)	; same
+  001AC5C0 00000034 .text	UAudio_SetAnnouncerVolume	(UAudEE.c)	; same
   001AC600 00000008 .text	UAudio_GetAnnouncerVolume	(UAudEE.c)	; same
   001AC610 00000008 .text	UAudio_GetAnnouncerVolumeToUse	(UAudEE.c)	; same
+  001AC620 00000034 .text	UAudio_SetEngineVolume	(UAudEE.c)	; same
   001AC660 00000008 .text	UAudio_GetEngineVolume	(UAudEE.c)	; same
   001AC670 0000003C .text	UAudio_UnloadBanks	(UAudEE.c)	; same
   001AC6B0 00000044 .text	UAudio_StopStreamingMusic	(UAudEE.c)	; same
+  001AC700 0000000C .text	UAudio_StopActiveStream	(UAudEE.c)	; same
   001AC710 00000060 .text	UAudio_StartMusic	(UAudEE.c)	; same
   001AC770 0000005C .text	UAudio_GetNextMusicChunk	(UAudEE.c)	; same
   001AC7D0 00000050 .text	UAudio_TransferStreamDataToSpuRAM	(UAudEE.c)	; same
   001AC820 00000050 .text	UAudio_InitStreamingSound	(UAudEE.c)	; same
   001AC870 00000028 .text	UAudio_PlayStreamingSound	(UAudEE.c)	; like 0.89
   001AC8A0 00000024 .text	UAudio_TicksOfMusicStreamDataInSRAM	(UAudEE.c)	; same
+  001AC8D0 0000003C .text	UAudio_SetAmbientStream	(UAudEE.c)	; same
   001AC910 000000A8 .text	UAudio_SetAmbientStreamInfo	(UAudEE.c)	; same
   001AC9C0 0000005C .text	UAudio_SetStreamPlayer	(UAudEE.c)	; same
   001ACA20 00000024 .text	UAudio_StopStreamingSound	(UAudEE.c)	; same
@@ -1661,6 +1759,7 @@
   001AD840 00000028 .text	UAudio_SubCloseModule	(UAudEE.c)	; like 0.95
   001AD870 0000007C .text	UAudio_InitTravelSnds	(UAudEE.c)	; like 0.95 ?
   001AD8F0 000000CC .text	UAudio_AddTravelSound	(UAudEE.c)	; like 0.94
+  001AD9C0 00000014 .text	UAudio_ChangeTravelSound	(UAudEE.c)	; same
   001AD9E0 00000104 .text	AmbientSoundWork	(UAudEE.c)	; same
   001ADAF0 00000078 .text	UAudio_DelTravelSound	(UAudEE.c)	; like 0.82
   001ADB70 00000050 .text	UAudio_VerifyTravelSoundsCleared	(UAudEE.c)	; like 0.95
@@ -1668,7 +1767,7 @@
   001ADBD0 0000003C .text	List_AddTail	(UAudEE.c)	; same
   001ADC10 000000A8 .text	List_DelItem	(UAudEE.c)	; same
   001ADCC0 00000044 .text	ActStat_InitModule	(UActStat.c)	; same
-  001ADD10 0000005C .text	ActStat_CloseModule	(UActStat.c)	; like 0.98 ?
+  001ADD10 0000005C .text	ActStat_CloseModule	(UActStat.c)	; fixed
   001ADD70 000000A0 .text	ActStat_ComputeScaleFactor	(UActStat.c)	; same
   001ADE10 00000080 .text	ActStat_ComputeAngle	(UActStat.c)	; same
   001ADE90 000006D8 .text	ActStat_CreateStaticActor	(UActStat.c)	; like 1.00
@@ -1708,8 +1807,10 @@
   001B5F40 000001C0 .text	SH_boComputeShadowAlphaRatio	(UShadow.c)	; same
   001B6100 0000013C .text	UAudioDMA_InitModule	(UAudDMA.c)	; same
   001B6240 00000048 .text	UAudioDMA_CloseModule	(UAudDMA.c)	; same
+  001B6290 00000008 .text	UAudioDMA_SendData	(UAudDMA.c)	; same
   001B62A0 0000013C .text	UAudioDMA_SendNow	(UAudDMA.c)	; call 0.00
   001B63E0 000002FC .text	UAudioDMA_SendQueue	(UAudDMA.c)	; same
+  001B66E0 00000038 .text	UAudioDMA_SendAck	(UAudDMA.c)	; same
   001B6720 00000050 .text	UAudioDMA_AckReceived	(UAudDMA.c)	; same
   001B6770 00000058 .text	UAudioDMA_Clear	(UAudDMA.c)	; same
   001B67D0 00000014 .text	UAudioDMA_ClearSlowMem	(UAudDMA.c)	; same
@@ -1723,6 +1824,7 @@
   001B6940 0000000C .text	UAudioDMA_FreeAllMovieAudioBufs	(UAudDMA.c)	; same
   001B6950 00000010 .text	UAudioDMA_MovieAudioBufsAvail	(UAudDMA.c)	; same
   001B6960 00000024 .text	UAudioDMA_FreeMovieAudioBuf	(UAudDMA.c)	; same
+  001B6990 00000240 .text	ColGlow_InitModule	(UColGlow.c)	; fixed
   001B6BD0 0000009C .text	ColGlow_CloseModule	(UColGlow.c)	; like 0.63
   001B6C70 00000994 .text	ColGlow_RenderAllGlowInCurrentList	(UColGlow.c)	; like 0.83
   001B7610 00000024 .text	ColGlow_AddVertex	(UColGlow.c)	; same
@@ -1733,6 +1835,8 @@
   001B7A90 000000D4 .text	ColGlow_MakeShapes	(UColGlow.c)	; like 1.00 ?
   001B7B70 00000030 .text	VI_iManageStreamProgress	(LLVideo.c)	; same
   001B7BA0 00000050 .text	VI_vInitialVideoSequenceFeed	(LLVideo.c)	; like 1.00
+  001B7BF0 00000008 .text	VI_vIncreaseStreamChunkUsage	(LLVideo.c)	; same
+  001B7C00 00000008 .text	VI_vReleaseStreamChunk	(LLVideo.c)	; same
   001B7C10 00000034 .text	VI_vInitStreamRingBuffer	(LLVideo.c)	; like 1.00
   001B7C50 00000060 .text	VI_iAddDataToStreamRingBuffer	(LLVideo.c)	; like 0.86
   001B7D10 000000D0 .text	VI_iMpegNoData	(LLVideo.c)	; like 0.82
@@ -1754,6 +1858,7 @@
   001B8EA0 000001E8 .text	VI_vRestoreDisplayStatesAfterFullScreenVideo	(LLVideo.c)	; same
   001B9090 00000390 .text	VI_vPlayFullScreenVideoSequence	(LLVideo.c)	; like 0.99
   001B9420 000000C8 .text	VI_vFadeToBlackAndStreamFullScreenVideoSequence	(LLVideo.c)	; like 0.66
+  001B94F0 0000005C .text	Thief_Destroy	(UThief.c)	; same
   001B9550 000002E4 .text	Thief_Simulate	(UThief.c)	; same
   001B9840 000000E4 .text	Thief_Render	(UThief.c)	; like 0.98
   001B9930 00000084 .text	Thief_KillDeadSystems	(UThief.c)	; same
@@ -1761,6 +1866,9 @@
   001B9A20 00000048 .text	Thief_RenderAll	(UThief.c)	; same
   001B9A70 0000004C .text	Thief_KillAllSystems	(UThief.c)	; same
   001B9AC0 00000008 .text	Thief_InitModule	(UThief.c)	; same
+  001B9AD0 00000008 .text	Thief_CloseModule	(UThief.c)	; same
+  001B9AE0 00000044 .text	LLVU1_vUploadMicroCode	(LLVU1.c)	; same
+  001B9B30 00000084 .text	LLVU1_vSetVU1BaseOffset	(LLVU1.c)	; same
   001B9BC0 00000098 .text	LLVU1_InitModule	(LLVU1.c)	; like 0.80
   001B9C60 00000460 .text	BL_vClearFrameBufferAlphaChannel	(LLBlur.c)	; same
   001BA0C0 00000464 .text	BL_vRemoveCameraZoneFromBluring	(LLBlur.c)	; same
@@ -1794,6 +1902,7 @@
   001BE2B0 00000094 .text	Timing_RecordEnd	(UTiming.c)	; same
   001BE350 00000048 .text	Timing_InitModuleFunc	(UTiming.c)	; same
   001BE3A0 00000090 .text	LT_vInitModule	(ULightTrail.c)	; same
+  001BE430 0000000C .text	LT_vCloseModule	(ULightTrail.c)	; same
   001BE440 00000104 .text	LT_iGetLightTrail	(ULightTrail.c)	; same
   001BE550 00000110 .text	LT_vManageLightTrail	(ULightTrail.c)	; same
   001BE660 000000EC .text	LT_vManageAllLightTrails	(ULightTrail.c)	; same
@@ -1836,13 +1945,16 @@
   001C2550 0000004C .text	vFlatCylinder_EndCurrentVUPacket	(UVUPkt.c)	; same
   001C25A0 00000008 .text	vFlatCylinder_InitDataSequenceParamStruct	(UVUPkt.c)	; same
   001C25B0 00000498 .text	Frag_Create	(UFrag.c)	; like 0.99
+  001C2A50 00000008 .text	Frag_Destroy	(UFrag.c)	; same
   001C2A60 00000204 .text	Frag_Simulate	(UFrag.c)	; like 0.98
+  001C2C70 0000002C .text	Frag_Render	(UFrag.c)	; same
   001C2CA0 00000038 .text	Frag_Add	(UFrag.c)	; same
   001C2CE0 00000084 .text	Frag_KillDeadSystems	(UFrag.c)	; same
   001C2D70 00000060 .text	Frag_SimulateAll	(UFrag.c)	; same
   001C2DD0 00000130 .text	Frag_RenderAll	(UFrag.c)	; same
   001C2F00 0000004C .text	Frag_KillAllSystems	(UFrag.c)	; same
   001C2F50 00000008 .text	Frag_InitModule	(UFrag.c)	; same
+  001C2F60 00000008 .text	Frag_CloseModule	(UFrag.c)	; same
   001C2F70 000000A0 .text	MemCrd_InitModule	(LLMemCrd.c)	; same
   001C3010 00000048 .text	MemCrd_CloseModule	(LLMemCrd.c)	; same
   001C3060 0000000C .text	MemCrd_GetLastCommandStatus	(LLMemCrd.c)	; same
@@ -1874,6 +1986,7 @@
   001C5BF0 00000240 .text	FE_PrepareCar	(FE_Models.c)	; like 1.00
   001C5E30 00000538 .text	FE_PrepareTrack	(FE_Models.c)	; like 0.96
   001C6370 000003D4 .text	FE_SimulateVehicleControls	(FE_Models.c)	; like 0.56
+  001C6750 00000048 .text	FE_CarInit	(FE_Models.c)	; fixed
   001C67A0 00000050 .text	FE_InitVehicleControls	(FE_Models.c)	; like 0.59 ?
   001C67F0 0000029C .text	FE_SimulateTrack	(FE_Models.c)	; like 0.97
   001C6A90 00000740 .text	FE_RenderInterfaceModel	(FE_Models.c)	; like 1.00
@@ -1889,12 +2002,14 @@
   001C9250 00000054 .text	TM_vFindTrackMapNetwork	(UTrkMap.c)	; same
   001C92B0 000001F4 .text	TM_vLocalRenderTrackMap	(UTrkMap.c)	; same
   001C94B0 000002B4 .text	TM_iAddCarDotRects	(UTrkMap.c)	; same
-  001C9770 000002DC .text	TM_vBuildStartEndLineData	(UTrkMap.c)	; like 0.76 ?
+  001C9770 000002DC .text	TM_vBuildStartEndLineData	(UTrkMap.c)	; like 0.76
   001C9A50 0000012C .text	TM_vRenderStartEndLine	(UTrkMap.c)	; same
   001C9B80 00000488 .text	TM_vRenderCarDots	(UTrkMap.c)	; same
   001CA010 00000050 .text	TM_vInitModule	(UTrkMap.c)	; same
-  001CA070 000009B4 .text	TM_vBuildTrackMapDataFromNetwork	(UTrkMap.c)	; same
+  001CA060 0000000C .text	TM_vCloseModule	(UTrkMap.c)	; same
+  001CA070 000009B4 .text	TM_vBuildTrackMapDataFromNetwork	(UTrkMap.c)	; fixed
   001CAA30 000000F4 .text	TM_vRenderTrackMap	(UTrkMap.c)	; same
+  001CAB30 00000034 .text	TM_vSetViewport	(UTrkMap.c)	; same
   001CAB70 000000C8 .text	ST_vUpdateDynamicStars	(UStar.c)	; like 1.00
   001CAC40 000000DC .text	ST_iGenerateVUStarsData	(UStar.c)	; same
   001CAD20 00000290 .text	ST_vGenerateStarsParticles	(UStar.c)	; like 0.99
@@ -1914,8 +2029,10 @@
   001CBF20 00000100 .text	PN_vInitModule	(UPlyrName.c)	; same
   001CC020 0000008C .text	PN_vCloseModule	(UPlyrName.c)	; same
   001CC0B0 0000002C .text	PN_vEnableTextureLookupCallback	(UPlyrName.c)	; same
+  001CC0E0 00000034 .text	PN_vReleasPlayerNameFontTextureMemory	(UPlyrName.c)	; fixed
   001CC120 0000005C .text	PN_vClearGlobalPlayerNameTexture	(UPlyrName.c)	; same
   001CC180 00000158 .text	PN_vBuildPlayerNameTexture	(UPlyrName.c)	; like 1.00
+  001CC2E0 0000008C .text	PN_vBuildPlayerNameTextures	(UPlyrName.c)	; fixed
   001CC370 00000054 .text	RE_vInitDisplayForFieldMode	(LLRes.c)	; same
   001CC3D0 00000038 .text	RE_vRestoreDisplayAfterFieldMode	(LLRes.c)	; same
   001CC410 000001C4 .text	RE_vRestoreDisplayStatesAfterFieldMode	(LLRes.c)	; same
@@ -1938,6 +2055,7 @@
   001CDC60 00000048 .text	InvincibleSFX_RenderAll	(USFXInv.c)	; same
   001CDCB0 0000004C .text	InvincibleSFX_KillAllSystems	(USFXInv.c)	; same
   001CDD00 00000008 .text	InvincibleSFX_InitModule	(USFXInv.c)	; same
+  001CDD10 00000008 .text	InvincibleSFX_CloseModule	(USFXInv.c)	; same
   001CDD20 000001A8 .text	SS_vComputeUVRotationAndScaling	(USimpleShad.c)	; same
   001CDED0 000006A0 .text	SS_vPrepareAddShadowPolysToDisplayList	(USimpleShad.c)	; same
   001CE570 000000CC .text	SS_vRestoreAddShadowPolysToDisplayList	(USimpleShad.c)	; same
@@ -1962,8 +2080,10 @@
   001CF6E0 000000B8 .text	SK_spGetSkidPacketFromRingPool	(LLSkid.c)	; same
   001CF7A0 00000028 .text	SK_vGetNewCurrentSkidPacket	(LLSkid.c)	; same
   001CF7D0 00000134 .text	SK_vAddAllSkidPacketsToDisplayList	(LLSkid.c)	; same
+  001CF910 0000005C .text	SK_vRegisterCurrentSkidPacket	(LLSkid.c)	; same
   001CF970 00000130 .text	SK_vSetCurrentSkidPacketDataSequence	(LLSkid.c)	; same
   001CFAA0 000001B0 .text	SK_vSetCurrentSkidPacketTexture	(LLSkid.c)	; same
+  001CFC50 000000A8 .text	SK_vReleaseSkid	(LLSkid.c)	; same
   001CFD00 00000138 .text	SK_spCreateSkid	(LLSkid.c)	; same
   001CFE40 0000005C .text	SK_vInitModule	(LLSkid.c)	; same
   001CFEA0 00000008 .text	SK_vCloseModule	(LLSkid.c)	; same
@@ -2021,11 +2141,19 @@
   001D2970 00000080 .text	HU_iFindInUsePowerUp	(UHudMain.c)	; same
   001D29F0 0000002C .text	HU_iStoreInUse	(UHudMain.c)	; same
   001D2A20 00000024 .text	HU_iStorePickedUp	(UHudMain.c)	; same
+  001D2A70 00000020 .text	HU_vLaunchRemoveSequence	(UHudMain.c)	; same
   001D2A90 00000158 .text	HU_vRemovePickedUpPowerUpAndLaunchSequence	(UHudMain.c)	; like 0.99
   001D2BF0 00000178 .text	HU_vRemoveInUsePowerUpAndLaunchSequence	(UHudMain.c)	; like 0.99
-  001D33E0 0000030C .text	HU_vLaunchWrapCounterUseSequence	(UHudMain.c)	; like 0.66 ?
+  001D2D70 000000F4 .text	HU_vLaunchImmediateUseSequence	(UHudMain.c)	; like 0.98
+  001D2E70 000000D4 .text	HU_vLaunchEndOfValiditySequence	(UHudMain.c)	; like 0.98
+  001D2F50 000000D4 .text	HU_vLaunchEndOfDurationUseSequence	(UHudMain.c)	; like 0.98
+  001D3030 00000110 .text	HU_vLaunchInUsePickupSequence	(UHudMain.c)	; like 0.89
+  001D3140 00000110 .text	HU_vLaunchInUseAdddEffectiveTimePickupSequence	(UHudMain.c)	; like 0.89
+  001D3250 0000018C .text	HU_vLaunchDurationUseSequence	(UHudMain.c)	; like 0.98
+  001D33E0 0000018C .text	HU_vLaunchWrapCounterUseSequence	(UHudMain.c)	; like 0.98
+  001D3570 0000017C .text	HU_vUsePowerUpAndLaunchUseSequence	(UHudMain.c)	; same
   001D36F0 000000F0 .text	HU_vStoreInUseAndLaunchPickUpSequence	(UHudMain.c)	; same
-  001D37E0 000000E0 .text	HU_vLaunchStopWatchSequence	(UHudMain.c)	; like 0.93 ?
+  001D37E0 000000E0 .text	HU_vLaunchStopWatchSequence	(UHudMain.c)	; like 0.93
   001D38C0 00000190 .text	HU_vStorePowerUpAndLaunchPickUpSequence	(UHudMain.c)	; like 0.98
   001D3A50 0000016C .text	HU_vChangePickedUpPowerUpTypeAndAddMover	(UHudMain.c)	; like 0.97
   001D3BC0 00000070 .text	HU_vManagePickedUpPowerUps	(UHudMain.c)	; same
@@ -2040,26 +2168,33 @@
   001D3F40 000000C8 .text	HU_vSetViewportItemConfig	(UHudMain.c)	; same
   001D4010 00000028 .text	HU_vSetViewportCurrentPositions	(UHudMain.c)	; same
   001D4040 00000024 .text	HU_vSetViewportNumberOfOpponents	(UHudMain.c)	; same
+  001D4070 00000034 .text	HU_vSetViewportCarInfo	(UHudMain.c)	; same
   001D40B0 00000024 .text	HU_vSetViewportOpponentInfo	(UHudMain.c)	; same
   001D40E0 00000074 .text	HU_vKillInUsePowerUp	(UHudMain.c)	; same
   001D4160 0000008C .text	HU_vKillAllPickedUpPowerUp	(UHudMain.c)	; same
   001D41F0 00000080 .text	HU_vKillPickedUpPowerUp	(UHudMain.c)	; same
+  001D4270 00000024 .text	HU_vUsePowerUp	(UHudMain.c)	; same
   001D42A0 00000098 .text	HU_vPickUpPowerUp	(UHudMain.c)	; same
   001D4340 00000090 .text	HU_vChangePickedUpPowerUpType	(UHudMain.c)	; same
+  001D43D0 00000024 .text	HU_vPlayStuntCounterSequence	(UHudMain.c)	; same
+  001D4400 00000028 .text	HU_vPlayStopWatchSequence	(UHudMain.c)	; same
   001D4430 00000008 .text	HU_iGetNumberOfMovesInMoverMoves	(UHudUtils.c)	; same
   001D4440 0000013C .text	HU_vManageColorPulsing	(UHudUtils.c)	; same
   001D4580 00000010 .text	HU_vAddToWrapCounter	(UHudUtils.c)	; same
   001D4590 0000001C .text	HU_vStartTimerTransition	(UHudUtils.c)	; same
   001D45B0 000000DC .text	HU_vRenderWrapCounter	(UHudUtils.c)	; same
   001D4690 000003D0 .text	HU_vRenderTimerDotsCarret	(UHudUtils.c)	; same
-  001D4A60 00000134 .text	HU_vAddTimerDotPuff	(UHudUtils.c)	; call 0.60
+  001D4A60 00000084 .text	HU_vAddTimerDotPuff	(UHudUtils.c)	; same
+  001D4AF0 000000A4 .text	HU_vComputeTimerDotsRGBAs	(UHudUtils.c)	; same
+  001D4BA0 00000020 .text	HU_vSetTimerDotsColors	(UHudUtils.c)	; same
   001D4BC0 00000148 .text	HU_vSetTimerDotsTextureAndRadius	(UHudUtils.c)	; same
   001D4D10 00000024 .text	HU_vBuildTimerDotsPuffInit	(UHudUtils.c)	; same
   001D4D40 000001CC .text	HU_vBuildTimerDots	(UHudUtils.c)	; same
   001D4F10 00000054 .text	HU_vInitTimer	(UHudUtils.c)	; same
   001D4F70 00000308 .text	HU_vRenderTimerDots	(UHudUtils.c)	; same
   001D5280 000004C8 .text	HU_boManageTimer	(UHudUtils.c)	; like 0.95
-  001D5750 0000001C .text	HU_vSetTimerDotsPosition	(UHudUtils.c)	; like 0.86 ?
+  001D5750 0000001C .text	HU_vSetTimerDotsPosition	(UHudUtils.c)	; like 0.86
+  001D5770 0000000C .text	HU_vSetTimerPosition	(UHudUtils.c)	; same
   001D5780 000000BC .text	HU_boManagePuff	(UHudUtils.c)	; same
   001D5840 00000114 .text	HU_vManageAllPuffs	(UHudUtils.c)	; same
   001D5960 000000B0 .text	HU_vInitPuffMgr	(UHudUtils.c)	; like 1.00
@@ -2070,6 +2205,7 @@
   001D5AD0 0000035C .text	HU_eManageMoverMove	(UHudUtils.c)	; like 0.99
   001D5E30 00000118 .text	HU_boManageMover	(UHudUtils.c)	; same
   001D5F50 00000120 .text	HU_vManageAllMovers	(UHudUtils.c)	; same
+  001D6070 00000010 .text	HU_vInitMover	(UHudUtils.c)	; same
   001D6080 000000E8 .text	HU_vInitMoverMgr	(UHudUtils.c)	; same
   001D61A0 00000010 .text	HU_vSetMoverMgrScalingAndOffset	(UHudUtils.c)	; same
   001D61B0 0000000C .text	HU_vSetTimerPtrToMustRender	(UHudUtils.c)	; same
@@ -2085,6 +2221,7 @@
   001D6760 00000008 .text	HU_eGetTimerState	(UHudUtils.c)	; same
   001D6770 00000008 .text	HU_spGetMoverTimer	(UHudUtils.c)	; same
   001D6780 0000000C .text	HU_vResetTimer	(UHudUtils.c)	; same
+  001D6790 00000008 .text	HU_vSetTimerColors	(UHudUtils.c)	; same
   001D67A0 000006E4 .text	HU_vAddString	(UHudUtils.c)	; like 0.90
   001D6E90 0000008C .text	HU_vBuild2DigitsString	(UHudUtils.c)	; same
   001D6F20 0000000C .text	HU_vBuild1DigitsString	(UHudUtils.c)	; same
@@ -2093,14 +2230,18 @@
   001D7540 000000D8 .text	HU_vAddEffectiveTimeToCounter	(UHudUtils.c)	; same
   001D7620 00000010 .text	HU_vKillTimer	(UHudUtils.c)	; same
   001D7630 00000014 .text	HU_vSetUserStringColor	(UHudUtils.c)	; same
+  001D7650 00000008 .text	HU_iGetNumberOfMovesInMover	(UHudUtils.c)	; same
   001D7660 00000128 .text	SFXGlow_Create	(USFXGlow.c)	; like 0.99
+  001D7790 00000008 .text	SFXGlow_Destroy	(USFXGlow.c)	; same
   001D77A0 000000AC .text	SFXGlow_Simulate	(USFXGlow.c)	; same
+  001D7850 0000017C .text	SFXGlow_Render	(USFXGlow.c)	; fixed
   001D79D0 00000040 .text	SFXGlow_Add	(USFXGlow.c)	; same
   001D7A10 00000084 .text	SFXGlow_KillDeadSystems	(USFXGlow.c)	; same
   001D7AA0 00000054 .text	SFXGlow_SimulateAll	(USFXGlow.c)	; same
   001D7B00 00000048 .text	SFXGlow_RenderAll	(USFXGlow.c)	; same
   001D7B50 0000004C .text	SFXGlow_KillAllSystems	(USFXGlow.c)	; same
   001D7BA0 00000008 .text	SFXGlow_InitModule	(USFXGlow.c)	; same
+  001D7BB0 00000008 .text	SFXGlow_CloseModule	(USFXGlow.c)	; same
   001DB490 00000010 .data	gp.6	(LIBGRAPH.A graph001.o/)	; data
   001DB4A0 00000020 .data	init_vif_regs.3	(LIBGRAPH.A graph002.o/)	; data
   001DB4C0 00000010 .data	init_mp3.3	(LIBGRAPH.A graph018.o/)	; data
@@ -2119,6 +2260,7 @@
   001DB5D8 00000004 .data	_buffbase	(LIBMPEG.A init.o/)	; data
   001DB5E0 00000004 .data	_refBlockp	(LIBMPEG.A init.o/)	; data
   001DB5E4 00000004 .data	_theSceMpeg	(LIBMPEG.A init.o/)	; data
+  001DB5E8 00000004 .data	_bsDatap	(LIBMPEG.A init.o/)	; data
   001DB600 00000004 .data	_forwFrame	(LIBMPEG.A var.o/)	; data
   001DB604 00000004 .data	_backFrame	(LIBMPEG.A var.o/)	; data
   001DB608 00000004 .data	_zFrame	(LIBMPEG.A var.o/)	; data
@@ -2129,6 +2271,7 @@
   001DB61C 00000004 .data	_backBot	(LIBMPEG.A var.o/)	; data
   001DB620 00000004 .data	_zBot	(LIBMPEG.A var.o/)	; data
   001DB624 00000004 .data	_isTop32dirty	(LIBMPEG.A var.o/)	; data
+  001DB700 00000004 .data	_bsDataSize	(LIBMPEG.A var.o/)	; data
   001DB704 00000004 .data	_totalFrames	(LIBMPEG.A var.o/)	; data
   001DB708 00000004 .data	_isError	(LIBMPEG.A var.o/)	; data
   001DB70C 00000004 .data	_picWidth	(LIBMPEG.A var.o/)	; data
@@ -2155,6 +2298,7 @@
   001DB774 00000004 .data	_display_vertical_size	(LIBMPEG.A var.o/)	; data
   001DB778 00000004 .data	_temporal_reference	(LIBMPEG.A var.o/)	; data
   001DB77C 00000004 .data	_picture_coding_type	(LIBMPEG.A var.o/)	; data
+  001DB780 00000004 .data	_vbv_delay	(LIBMPEG.A var.o/)	; data
   001DB784 00000004 .data	_full_pel_forward_vector	(LIBMPEG.A var.o/)	; data
   001DB788 00000004 .data	_forward_f_code	(LIBMPEG.A var.o/)	; data
   001DB78C 00000004 .data	_full_pel_backward_vector	(LIBMPEG.A var.o/)	; data
@@ -2210,6 +2354,8 @@
   001DBE90 00000008 .data	_headerDts	(LIBMPEG.A var.o/)	; data
   001DBE98 00000004 .data	_top32	(LIBMPEG.A var.o/)	; data
   001DBE9C 00000004 .data	_top32len	(LIBMPEG.A var.o/)	; data
+  001DBEA0 00000004 .data	_load_intra_quantizer_matrix	(LIBMPEG.A var.o/)	; data
+  001DBEA4 00000004 .data	_load_non_intra_quantizer_matrix	(LIBMPEG.A var.o/)	; data
   001DBEB0 00000004 .data	_isMpeg2	(LIBMPEG.A var.o/)	; data
   001DBEB4 00000004 .data	_q_scale_type	(LIBMPEG.A var.o/)	; data
   001DBEB8 00000004 .data	_alternate_scan	(LIBMPEG.A var.o/)	; data
@@ -2428,8 +2574,17 @@
   001EDB60 000005E8 .sdata	HU_fpHudConfigs_s	(UHudMain.c)	; data
   001EE160 00000160 .sdata	HU_xpSpeedNumbersUVs_s	(UHudMain.c)	; data
   001EE2C0 00000100 .sdata	HU_epGearMoves_s	(UHudMain.c)	; data
+  001EE470 000000B0 .sdata	HU_spRemovePowerUpMoverMoveInit_s	(UHudMain.c)	; data
+  001EE520 00000210 .sdata	HU_spPowerUpImmediateUseMoverMoveInit_s	(UHudMain.c)	; data
+  001EE730 000000B0 .sdata	HU_spPowerUpEndOfValidityMoverMoveInit_s	(UHudMain.c)	; data
+  001EE7E0 000000B0 .sdata	HU_spPowerUpEndOfDurationUseMoverMoveInit_s	(UHudMain.c)	; data
+  001EE890 00000160 .sdata	HU_spPowerUpWrapCounterUseMoverMoveInit_s	(UHudMain.c)	; data
+  001EE9F0 00000160 .sdata	HU_spPowerUpUseDurationMoverMoveInit_s	(UHudMain.c)	; data
   001EEB50 000000B0 .sdata	HU_spPowerUpPickUpMoverMoveInit_s	(UHudMain.c)	; data
+  001EEC00 000000B0 .sdata	HU_spStopWatchMoverMoveInit_s	(UHudMain.c)	; data
   001EECB0 000000B0 .sdata	HU_spChangedPickedUpPowerUpMoverMoveInit_s	(UHudMain.c)	; data
+  001EED60 000000B0 .sdata	HU_spInUsePickUpAddEffTimeMoverMoveInit_s	(UHudMain.c)	; data
+  001EEE10 000000B0 .sdata	HU_spInUsePickUpMoverMoveInit_s	(UHudMain.c)	; data
   001EEEC0 00000010 .sdata	HU_spStuntSpriteInfos_s	(UHudMain.c)	; data
   001EEED0 00000004 .sdata	HU_gspCurrentHUDMgr_s	(UHudMain.c)	; data
   001EEEE0 00000060 .sdata	HU_xpFontColors_s	(UHudUtils.c)	; data
@@ -2554,7 +2709,6 @@
   001F1B98 00000008 .sbss	gpPlayerCamera	(UCamAI.c)	; data
   001F1BA0 00000020 .sbss	gDummyCameraTarget	(UCamAI.c)	; data
   001F1BC8 00000008 .sbss	gReplayMode	(UCamAI.c)	; data
-  001F1BD8 00000008 .sbss	giSavedCamera	(UCamAI.c)	; data
   001F1BE0 00000060 .sbss	gReplayCameraAIList	(UCamAI.c)	; data
   001F1C40 00000060 .sbss	gPlayerCameraAIList	(UCamAI.c)	; data
   001F1CA0 00000028 .sbss	gCameraTarget	(UCamAI.c)	; data

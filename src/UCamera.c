@@ -364,7 +364,26 @@ STATIC void Camera_UpdateScaledFieldOfViewValues(Camera *camera)
 
 STATIC void Camera_UpdateScreenMatrices(Camera *camera)
 {
+#ifdef VERSION_RELEASE
+    f32 value;
+    f32 limit;
+
     camera->distance = 0.5f * camera->viewW * camera->invTanHalfFov;
+    value = gTimingOfDMAtoVIF1.load;
+    if (gCpuLoadMonitoring[0x13] > 80) {
+        limit = 0.05f * UnsignedToFloat(gCpuLoadMonitoring[0x13] - 80);
+        if (limit > value) {
+            value = limit;
+        }
+    }
+    if (value > 0.0f) {
+        camera->unk_4B4 = 4.0f * value / camera->distance;
+    } else {
+        camera->unk_4B4 = 0.0f;
+    }
+#else
+    camera->distance = 0.5f * camera->viewW * camera->invTanHalfFov;
+#endif
     camera->mipL = 0;
     camera->mipK = -4.0f - FastLog2(0.001618123f * camera->distance);
     camera->aspect = camera->viewRatio * camera->aspectY;
@@ -438,7 +457,15 @@ STATIC void Camera_Init(Camera *camera)
     Camera_SetFieldOfView(camera, 0, 1.3962635f);
     Camera_SetFrameBuffer(camera, 0, 512.0f, 224.0f, 1.0f, 0.5f);
     Camera_SetViewport(0.0f, 0.0f, 512.0f, 448.0f, camera, 0);
+#ifdef VERSION_RELEASE
+    {
+        f32 aspectY = 1.1666666f;
+
+        Camera_SetAspectRatio(camera, 1, 1.0f, aspectY);
+    }
+#else
     Camera_SetAspectRatio(camera, 1, 1.0f, 1.1666666f);
+#endif
     camera->heading = 0.0f;
     camera->terrain = NULL;
 }
@@ -507,9 +534,9 @@ void Camera_SetPosition(Camera *camera, Vec4 *position, s32 update)
         c = camera;
     }
     CopyQuad(&c->world.row[3], position);
-    camera->ground = TrkInfo_GetTerrainInfoFunc(&camera->terrain, &camera->matrix.row[3], &camera->normal, "UCamera.c", 647);
+    camera->ground = TrkInfo_GetTerrainInfoFunc(&camera->terrain, &camera->CAMERA_MATRIX.row[3], &camera->normal, "UCamera.c", 647);
     if (!camera->terrain) {
-        Interface_GetNearestValidTerrainInfo(&camera->terrain, &camera->matrix.row[3], &camera->ground, &camera->normal);
+        Interface_GetNearestValidTerrainInfo(&camera->terrain, &camera->CAMERA_MATRIX.row[3], &camera->ground, &camera->normal);
     }
     if (update) {
         Camera_UpdateTransformInfo(c);
@@ -525,10 +552,14 @@ void Camera_SetPositionF(Camera *camera, Vec4 *position, s32 update)
     } else {
         c = camera;
     }
+#ifdef VERSION_RELEASE
+    CopyQuad(&camera->world.row[3], position);
+#else
     CopyQuad(&c->matrix.row[3], position);
-    camera->ground = TrkInfo_GetTerrainInfoFunc(&camera->terrain, &camera->matrix.row[3], &camera->normal, "UCamera.c", 658);
+#endif
+    camera->ground = TrkInfo_GetTerrainInfoFunc(&camera->terrain, &camera->CAMERA_MATRIX.row[3], &camera->normal, "UCamera.c", 658);
     if (!camera->terrain) {
-        Interface_GetNearestValidTerrainInfo(&camera->terrain, &camera->matrix.row[3], &camera->ground, &camera->normal);
+        Interface_GetNearestValidTerrainInfo(&camera->terrain, &camera->CAMERA_MATRIX.row[3], &camera->ground, &camera->normal);
     }
 }
 
@@ -702,6 +733,9 @@ void Camera_LookAtTarget(Vec4 *from, Vec4 *target, Mat44 *matrix)
             matrix->row[0].x = matrix->row[2].z;
             matrix->row[0].y = 0.0f;
             matrix->row[0].z = -matrix->row[2].x;
+#ifdef VERSION_RELEASE
+            matrix->row[0].w = 0.0f;
+#endif
             Vec_Normalize(&matrix->row[0], &matrix->row[0]);
         }
         Vec_Cross(&matrix->row[1], &matrix->row[2], &matrix->row[0]);

@@ -24,10 +24,22 @@ typedef struct SFXGlow {
     f32  alpha;
     f32  fadeSpeed;
     f32  growth;
+#ifdef VERSION_RELEASE
+    Mat44 *matrix;
+    u8   unk_44[0xC];
+#endif
 } SFXGlow;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(SFXGlow, 0x50);
+#else
 ASSERT_SIZE(SFXGlow, 0x40);
+#endif
 
 #define GLOW_DEAD 0x80000000
+#ifdef VERSION_RELEASE
+#define GLOW_INSIDE     1
+#define GLOW_BOTH_SIDES 2
+#endif
 
 SFXGlow *SFXGlow_Create(SFXGlowInit *init);
 void SFXGlow_KillAllSystems(void);
@@ -36,13 +48,16 @@ void SFXGlow_Render(SFXGlow *system);
 
 STATIC SFXGlow *SFXGlow_Create(SFXGlowInit *init)
 {
-    SFXGlow *glow = Circular_MemAllocFunc(sizeof(SFXGlow), 2, 0x10);
+    SFXGlow *glow = Circular_MemAllocFunc(sizeof(SFXGlow), 2, OBJECT_ALIGN);
 
     if (!glow) {
         return NULL;
     }
     CopyQuad(&glow->position, &init->position);
     glow->flags = init->flags;
+#ifdef VERSION_RELEASE
+    glow->matrix = init->matrix;
+#endif
     glow->outerRadius = init->radius;
     glow->alpha = init->alpha;
     glow->innerOffset = init->innerOffset;
@@ -78,7 +93,19 @@ void SFXGlow_Simulate(SFXGlow *glow, f32 dt)
 
 void SFXGlow_Render(SFXGlow *system)
 {
+#ifdef VERSION_RELEASE
+    Vec4 *position = system->matrix ? &system->matrix->row[3] : &system->position;
+
+    if (system->flags & GLOW_INSIDE) {
+        ColGlow_AddSorted(position, 0, system->color, system->innerRadius, system->outerRadius, 2, 0.0f, 0);
+    } else if (system->flags & GLOW_BOTH_SIDES) {
+        ColGlow_AddSorted(position, 0, system->color, system->innerRadius, system->outerRadius, 2, 0.0f, 0);
+        ColGlow_AddSorted(position, system->color, 0, system->outerRadius, system->outerRadius - system->innerOffset, 2,
+                          0.0f, 0);
+    }
+#else
     ColGlow_AddPacked(&system->position, 0, system->color, system->innerRadius, system->outerRadius, 2, 0.0f, 0);
+#endif
 }
 
 SFXGlow *SFXGlow_Add(SFXGlowInit *init)

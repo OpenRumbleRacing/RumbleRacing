@@ -64,6 +64,7 @@ enum {
 #define ACTOR_FLAG_ALWAYS_DRAWN   0x00000020
 #define ACTOR_FLAG_SHADOW         0x00000080
 #define ACTOR_FLAG_ONE_PLAYER     0x00000100
+#define ACTOR_FLAG_HITS_PLAYERS   0x00000400
 #define ACTOR_FLAG_NOT_TOLD       0x00800000
 #define ACTOR_FLAG_SOUND          0x01000000
 #define ACTOR_FLAG_ASK_COLLIDE    0x02000000
@@ -207,7 +208,11 @@ void   Kernel_DeleteMail(Actor *actor, s32 slot);
 void   Kernel_AllObjectProcessGenericMail(void);
 Actor *Kernel_NewActorPtr(ActorInit *init);
 s32    Kernel_NewActor(ActorInit *init);
+#ifdef VERSION_RELEASE
+Actor *Kernel_NewActorFromSupAct(ActorInit *init);
+#else
 s32 Kernel_NewActorFromSupAct(ActorInit *init);
+#endif
 void   Kernel_PurgeList(void);
 void   Kernel_DownloadInstance(Resource *res);
 void   Kernel_DownloadRPNstrings(Resource *res);

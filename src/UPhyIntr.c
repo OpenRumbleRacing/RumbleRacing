@@ -53,15 +53,23 @@ void PhysicsInterface_GetHotSpot(Object *object, s32 index, Vec4 *out)
     CopyQuad(out, Object3D_HotSpot(model, index));
 }
 
+#ifdef VERSION_RELEASE
+void PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *hit, Vec4 *start, Vec4 *end, s32 *kind)
+#else
 void PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *hit, Vec4 *start, Vec4 *end, s32 *kind,
                                     const char *file, s32 line)
+#endif
 {
     TrkFence *fence;
 
+#ifndef VERSION_RELEASE
     gCallerFile = file;
     gCallerLine = line;
+#endif
     fence = TrkInfo_CollideWithFenceFunc(from, to, hit, "UPhyIntr.c", 389);
+#ifndef VERSION_RELEASE
     gCallerFile = NULL;
+#endif
     if (fence) {
         *kind = fence->kind;
         CopyQuad(start, &gpDrivableVertices[fence->vertices[0]]);

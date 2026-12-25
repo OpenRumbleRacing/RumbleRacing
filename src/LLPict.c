@@ -264,6 +264,9 @@ STATIC void PI_vSetDMAToIPU(u32 tag)
 {
     D4_TADR = tag & 0x0FFFFFFF;
     D4_QWC = 0;
+#ifdef VERSION_RELEASE
+    D_STAT = D_STAT_TO_IPU;
+#endif
     D4_CHCR = CHCR_STR | CHCR_CHAIN | CHCR_DIR;
 }
 
@@ -271,6 +274,9 @@ STATIC void PI_vSetDMAFromIPU(u32 addr, s32 size)
 {
     D3_MADR = addr & 0x0FFFFFFF;
     D3_QWC = (u32)(size << 10) >> 4;
+#ifdef VERSION_RELEASE
+    D_STAT = D_STAT_FROM_IPU;
+#endif
     D3_CHCR = CHCR_STR;
 }
 
@@ -288,10 +294,12 @@ void PI_vCloseModule(void)
 
 PI_Picture *PI_spDecodePictureAndLoadIntoVRAM(PI_PictureFile *file, s32 size)
 {
+#ifndef VERSION_RELEASE
     s32 columns;
     s32 rows;
     u32 dst;
     s32 part;
+#endif
     s32 blocks;
     PI_Picture *picture;
     void *buffer;
@@ -306,9 +314,13 @@ PI_Picture *PI_spDecodePictureAndLoadIntoVRAM(PI_PictureFile *file, s32 size)
     picture = Circular_MemAllocFunc(sizeof(PI_Picture), 2, 16);
     width = file->width;
     height = file->height;
+#ifdef VERSION_RELEASE
+    blocks = (width / 16) * (height / 16);
+#else
     columns = width / 16;
     rows = height / 16;
     blocks = columns * rows;
+#endif
     buffer = Circular_MemAllocFunc(blocks << 10, 1, 64);
     PI_vSetToIPUTags((u32)PR_gspCurrentPictureMgr->buffer, (u32)file->data, size);
     IPU_CTRL = 0x40000000;
@@ -321,6 +333,10 @@ PI_Picture *PI_spDecodePictureAndLoadIntoVRAM(PI_PictureFile *file, s32 size)
     flags = PI_uiGetFlags();
     IPU_CTRL = (flags & ~4) << 16;
     IPU_CMD = (flags >> 2 & 1) << 24 | 0x10010000;
+#ifdef VERSION_RELEASE
+    while (!(D_STAT & D_STAT_FROM_IPU)) {
+    }
+#else
     dst = (u32)buffer;
     blocks = columns * rows;
     while (blocks) {
@@ -331,6 +347,7 @@ PI_Picture *PI_spDecodePictureAndLoadIntoVRAM(PI_PictureFile *file, s32 size)
         dst += part << 10;
         blocks -= part;
     }
+#endif
     sceIpuSync(0, 0);
     IPU_CMD = 0x40000020;
     sceIpuSync(0, 0);

@@ -25,7 +25,7 @@ typedef struct {
     f32  angle;
     u8   onTop;
     u8   shape;
-    u8   unk_26;
+    u8   sorted;
     u8   unk_27[9];
 } GlowDef;
 ASSERT_SIZE(GlowDef, 0x30);
@@ -47,8 +47,13 @@ extern GlowDefList *gCurrentGlowDefsThisFrame;
      (FloatToInt(255.0f * COLGLOW_CLAMP((color)->z)) & 0xFF) << 16 | \
      (FloatToInt(255.0f * COLGLOW_CLAMP((color)->w)) & 0xFF) << 25)
 
+#ifdef VERSION_RELEASE
+static inline void ColGlow_Add(Vec4 *position, u32 innerColor, u32 outerColor, f32 innerRadius, f32 outerRadius,
+                               s32 shape, f32 angle, u8 onTop, u8 sorted)
+#else
 static inline void ColGlow_AddPacked(Vec4 *position, u32 innerColor, u32 outerColor, f32 innerRadius, f32 outerRadius,
                                      s32 shape, f32 angle, u8 onTop)
+#endif
 {
     if (gCurrentGlowDefsThisFrame->count < MAX_GLOWS) {
         GlowDef *def = &gCurrentGlowDefsThisFrame->defs[gCurrentGlowDefsThisFrame->count++];
@@ -60,8 +65,20 @@ static inline void ColGlow_AddPacked(Vec4 *position, u32 innerColor, u32 outerCo
         def->outerRadius = outerRadius;
         def->angle = angle;
         def->onTop = onTop;
+#ifdef VERSION_RELEASE
+        def->sorted = sorted;
+#endif
         def->shape = shape;
     }
 }
+
+#ifdef VERSION_RELEASE
+#define ColGlow_AddPacked(position, innerColor, outerColor, innerRadius, outerRadius, shape, angle, onTop) \
+    ColGlow_Add(position, innerColor, outerColor, innerRadius, outerRadius, shape, angle, onTop, 0)
+#define ColGlow_AddSorted(position, innerColor, outerColor, innerRadius, outerRadius, shape, angle, onTop) \
+    ColGlow_Add(position, innerColor, outerColor, innerRadius, outerRadius, shape, angle, onTop, 1)
+#else
+#define ColGlow_AddSorted ColGlow_AddPacked
+#endif
 
 #endif

@@ -47,6 +47,7 @@ typedef struct {
 #define D_STAT_VIF1     0x002
 #define D_STAT_GIF      0x004
 #define D_STAT_FROM_IPU 0x008
+#define D_STAT_TO_IPU   0x010
 #define D_STAT_FROM_SPR 0x100
 
 #define VIF_FLUSHE       0x10000000

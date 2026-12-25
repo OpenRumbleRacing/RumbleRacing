@@ -118,9 +118,14 @@ s32 File_ReadAsync(s32 fd, void *buf, u32 size, u32 offset)
         if (sceCdRead(lsn, size / SECTOR_SIZE, buf, &gCDReadMode) == 1) {
             break;
         }
+#ifndef VERSION_RELEASE
         sceCdGetError();
+#endif
     }
     if (i > gNumFileOpenRetries) {
+#ifdef VERSION_RELEASE
+        sceCdGetError();
+#endif
         gCDstatus = 0;
         return -1;
     }
@@ -128,6 +133,44 @@ s32 File_ReadAsync(s32 fd, void *buf, u32 size, u32 offset)
     return 0;
 }
 
+#ifdef VERSION_RELEASE
+void *File_ReadFile(const char *name, s32 *sizeOut)
+{
+    CdFile file;
+    char path[0x40];
+    s32 i;
+    void *buf;
+    s32 size;
+    s32 aligned;
+
+    sprintf(path, "\\%s;1", name);
+    for (i = 0; i <= gNumFileOpenRetries; i++) {
+        sceCdDiskReady(0);
+        if (sceCdSearchFile(&file, path)) {
+            break;
+        }
+    }
+    if (i > gNumFileOpenRetries) {
+        return NULL;
+    }
+    size = file.size;
+    aligned = (size + SECTOR_SIZE - 1) & ~(SECTOR_SIZE - 1);
+    buf = Circular_MemAllocFunc(aligned, 1, 0x40);
+    if (!buf) {
+        return NULL;
+    }
+    if (!sceCdRead(file.lsn, aligned / SECTOR_SIZE, buf, &gCDReadMode)) {
+        sceCdGetError();
+        return buf;
+    }
+    sceCdSync(0);
+    sceCdGetError();
+    if (sizeOut) {
+        *sizeOut = size;
+    }
+    return buf;
+}
+#else
 void *File_ReadFile(const char *name, s32 *sizeOut)
 {
     CdFile file;
@@ -214,6 +257,7 @@ void *File_ReadFile(const char *name, s32 *sizeOut)
     }
     return buf;
 }
+#endif
 
 s32 File_InitOnce(void)
 {

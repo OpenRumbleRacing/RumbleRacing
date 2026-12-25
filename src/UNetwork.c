@@ -91,6 +91,9 @@ typedef struct
     NetMover net;
     u8 invulnerable;
     f32 wakeTimer;
+#ifdef VERSION_RELEASE
+    TrkPoly *lastTerrain;
+#endif
 } NetActor;
 ASSERT_SIZE(NetActor, 0x1C0);
 
@@ -338,6 +341,16 @@ STATIC void NetActor_BuildNetActorMatrix(NetActor *actor)
         else
         {
             TrkInfo_GetTerrainInfoFunc(&actor->terrain, &actor->position, &normal, "UNetwork.c", 402);
+#ifdef VERSION_RELEASE
+            if (!actor->terrain)
+            {
+                actor->terrain = actor->lastTerrain;
+                normal.x = 0.0f;
+                normal.y = 1.0f;
+                normal.z = 0.0f;
+                normal.w = 0.0f;
+            }
+#endif
             normal.x += 3.0f * actor->axes[1].x;
             normal.x *= 0.25f;
             normal.y += 3.0f * actor->axes[1].y;
@@ -1060,6 +1073,9 @@ STATIC void NetActor_Init(s32 cmd, NetActor *actor, ActorInit *init, void *arg2)
     Network_InitNetActor(actor, init, &actor->position);
     actor->invulnerable = 0;
     actor->objectFlags |= 0x20;
+#ifdef VERSION_RELEASE
+    actor->lastTerrain = actor->terrain;
+#endif
 }
 
 STATIC void Physics_WakeUp(NetActor *actor)
@@ -1182,10 +1198,22 @@ STATIC void NetActor_Simulate(s32 cmd, NetActor *actor, s32 dt)
         if ((actor->flags & (ACTOR_FLAG_NOT_LISTED | ACTOR_FLAG_ALWAYS_DRAWN)) != (ACTOR_FLAG_NOT_LISTED | ACTOR_FLAG_ALWAYS_DRAWN))
         {
             TrkInfo_GetTerrainInfoFunc(&actor->terrain, &actor->position, NULL, "UNetwork.c", 1434);
+#ifdef VERSION_RELEASE
+            if (!actor->terrain)
+            {
+                actor->terrain = actor->lastTerrain;
+            }
+#endif
         }
         Mat_Load(actor->axes);
         Vec_TransformLoaded(&actor->center, &actor->model->sphere);
     }
+#ifdef VERSION_RELEASE
+    if (actor->terrain)
+    {
+        actor->lastTerrain = actor->terrain;
+    }
+#endif
 }
 
 STATIC void handleFlyingDeath(NetActor *actor)

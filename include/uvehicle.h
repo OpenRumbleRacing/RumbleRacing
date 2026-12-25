@@ -467,6 +467,8 @@ ASSERT_SIZE(VehicleInit, 0x40);
 #define VEHICLE_OFF_ROAD       0x10000
 #define VEHICLE_TUMBLING       0x20000
 #define VEHICLE_STUNT_TURNING  0x40000
+#define VEHICLE_POWERUP_PUSHED 0x8000000
+#define VEHICLE_DRAWN          0x10000000
 #define VEHICLE_FRONT_END      0x40000000
 #define VEHICLE_OWNS_CAR       0x80000000
 
@@ -492,7 +494,8 @@ typedef struct VehicleCollision {
     f32    maxZ;
     f32    halfSize[3];
 #ifdef VERSION_RELEASE
-    u8     unk_044[0x30];
+    u8     unk_044[0x2C];
+    f32    contactTime;
     f32    airTime;
     f32    ground;
     u8     unk_07C[4];
@@ -535,7 +538,8 @@ typedef struct VehicleCollision {
     f32    groundFriction;
     f32    groundTorque;
 #ifdef VERSION_RELEASE
-    u8     unk_1D8[0xC];
+    u8     unk_1D8[8];
+    f32    slipperyTime;
     u8     shape;
     s32    unk_1E4;
     u8     unk_1EC[0xA4];

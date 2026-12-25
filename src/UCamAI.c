@@ -298,8 +298,14 @@ extern u8          *LT_spCurrentLightTrailMgr_g;
 void Collide_CollideBBoxWithFences(FenceContact *contact, TrkFenceHit *fences, s32 count, Vec4 *position, Vec4 *velocity,
                                    Vec4 *middle, f32 ground);
 void Interface_GetNearestValidTerrainInfo(TrkPoly **poly, Vec4 *position, f32 *height, Vec4 *normal);
+#ifdef VERSION_RELEASE
+void PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *normal, Vec4 *point, Vec4 *unknown, s32 *hit);
+#define PhysicsInterface_FenceTestFunc(from, to, normal, a, b, kind, file, line) \
+    (PhysicsInterface_FenceTestFunc)(from, to, normal, a, b, kind)
+#else
 void PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *normal, Vec4 *point, Vec4 *unknown, s32 *hit,
                                     const char *file, s32 line);
+#endif
 void Collider_RegainWorldPosition(s32 unknown, VehicleCollision *collision, Physics *body);
 VehicleCollision *VectorClusterCollider_Create(VectorClusterColliderInit *init);
 void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);

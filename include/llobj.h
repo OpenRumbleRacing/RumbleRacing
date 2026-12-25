@@ -101,7 +101,11 @@ typedef struct {
     Vec4 position;
     u8  unk_300[0x1AC];
     f32 nearZ;
+#ifdef VERSION_RELEASE
+    u8  unk_4B0[0x10];
+#else
     u8  unk_4B0[0xC];
+#endif
     OL_Frustum frustums[3];
 } OL_View;
 

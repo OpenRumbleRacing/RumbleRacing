@@ -249,7 +249,11 @@ s32 Kernel_NewActor(ActorInit *init)
     return -2;
 }
 
+#ifdef VERSION_RELEASE
+Actor *Kernel_NewActorFromSupAct(ActorInit *init)
+#else
 s32 Kernel_NewActorFromSupAct(ActorInit *init)
+#endif
 {
     Actor *actor = (Actor *)Kernel_Allocate(init->cmd(ACTOR_CMD_GETSIZE, NULL, NULL, NULL));
 
@@ -258,7 +262,11 @@ s32 Kernel_NewActorFromSupAct(ActorInit *init)
     actor->cmd(ACTOR_CMD_INIT, actor, init, NULL);
     Kernel_AddEndList(actor);
     actor->flags |= ACTOR_FLAG_SUPERACTOR;
+#ifdef VERSION_RELEASE
+    return actor;
+#else
     return actor->id;
+#endif
 }
 
 void Kernel_PurgeList(void)
@@ -322,6 +330,7 @@ void Kernel_DownloadInstance(Resource *res)
         return;
     }
 
+#ifndef VERSION_RELEASE
     if (init.def->flags & ACTOR_FLAG_COLLIDES) {
         gNbActiveColliders++;
     }
@@ -329,6 +338,7 @@ void Kernel_DownloadInstance(Resource *res)
         gNb1PlayerOnlyActors++;
     }
     gNbLoadedActors++;
+#endif
     if (!gSplitScreen || !(init.def->flags & ACTOR_FLAG_ONE_PLAYER)) {
         chunk = Resources_GetChunkInBuffer(res->data, res->size, TAG_RSL, res->key2);
         init.resList = (ActorResList *)&chunk->id;

@@ -166,10 +166,11 @@ typedef struct {
     s32         mainBackground;
     s32         demoTimer;
     s32         idleTime;
-    char        text[0xA0];
 #ifdef VERSION_RELEASE
-    s32         unk_0C0;
+    s16         musicFadeTime;
+    s8          musicFade;
 #endif
+    char        text[0xA0];
     s16         question;
     s32         screenVar;
     s32         numSteps;

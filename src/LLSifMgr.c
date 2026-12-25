@@ -88,12 +88,14 @@ s32 SifMgr_InitModule(void)
     if (SifMgr_LoadIRXModule("LIBSD.IRX") < 0) {
         return -5;
     }
+#ifndef VERSION_RELEASE
     if (SifMgr_LoadIRXModule("USBD.IRX") < 0) {
         return -6;
     }
     if (SifMgr_LoadIRXModule("USBKEYBD.IRX") < 0) {
         return -7;
     }
+#endif
     DisableInterrupts();
     sceSifSetCmdBuffer(cmdbuffer, 16);
     EnableInterrupts();

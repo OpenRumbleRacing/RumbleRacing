@@ -268,6 +268,9 @@ void ParticleSystem_Simulate(ParticleSystem *system, f32 dt);
 ParticleSystem *ParticleSystem_AddParticleSystem(ParticleSystemInit *init);
 void ParticleSystem_KillDeadSystems(void);
 void ParticleSystem_UpdateAll(f32 dt);
+#ifdef VERSION_RELEASE
+void ParticleFountain_PostLoad(void);
+#endif
 void ParticleFountain_StartFinishLineFountains(s32 player);
 
 ModelResourceList *ModelResourceList_CreateFromGlobals(s32 first, s32 last);

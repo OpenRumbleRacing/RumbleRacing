@@ -121,7 +121,7 @@ STATIC void spawnSuperActor(SupAct *supAct, s32 unused)
         }
         info->numActors++;
 #ifdef VERSION_RELEASE
-        Variables_Parse(info->action, 0, -1, (Actor *)Kernel_NewActorFromSupAct(&info->init));
+        Variables_Parse(info->action, 0, -1, Kernel_NewActorFromSupAct(&info->init));
 #else
         Kernel_NewActorFromSupAct(&info->init);
         Variables_Parse(info->action, 0, -1, NULL);

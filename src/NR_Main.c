@@ -39,7 +39,9 @@ STATIC void MA_vOnceInit(s32 argc, char **argv)
 {
     s32 i;
 
+#ifndef VERSION_RELEASE
     ExceptionPatch();
+#endif
     gGlobalsBuffer = Mem_AllocFunc(21 * sizeof(s32), 16);
     for (i = 0; i < 17; i++) {
         gGlobalsBuffer[i] = 0;
@@ -59,7 +61,9 @@ STATIC void MA_vOnceInit(s32 argc, char **argv)
     Input_InitModule(1);
     MemCrd_InitModule();
     Displ_InitModule();
+#ifndef VERSION_RELEASE
     CO_vInitModule();
+#endif
 }
 
 STATIC void MA_vOnceClose(void)
@@ -68,7 +72,9 @@ STATIC void MA_vOnceClose(void)
     Mem_FreeFunc(gLocalVars);
     Mem_FreeFunc(gTimerVars);
     Mem_FreeFunc(gRandomVars);
+#ifndef VERSION_RELEASE
     CO_vCloseModule();
+#endif
     Displ_CloseModule();
     MemCrd_CloseModule();
     Input_CloseModule();
@@ -76,7 +82,9 @@ STATIC void MA_vOnceClose(void)
     SifMgr_CloseModule();
     Circular_FinalCleanUp();
     MF_vCloseOnce();
+#ifndef VERSION_RELEASE
     ExceptionRemove();
+#endif
 }
 
 s32 main(s32 argc, char **argv)

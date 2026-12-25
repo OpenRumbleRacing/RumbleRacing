@@ -43,6 +43,7 @@ enum {
 #define PAD_L1                          0x0004
 #define PAD_R1                          0x0008
 #define PAD_TRIANGLE                    0x0010
+#define PAD_CIRCLE                      0x0020
 #define PAD_CROSS                       0x0040
 #define PAD_SQUARE                      0x0080
 #define PAD_START                       0x0800

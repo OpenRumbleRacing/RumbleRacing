@@ -79,8 +79,16 @@ typedef struct ParticleFountain {
     f32 timer;
     s32 state;
     s32 id;
+#ifdef VERSION_RELEASE
+    s16 sound;
+    s32 soundHandle;
+#endif
 } ParticleFountain;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(ParticleFountain, 0x58);
+#else
 ASSERT_SIZE(ParticleFountain, 0x50);
+#endif
 
 #define FOUNTAIN_GROUND_RELATIVE 1
 #define FOUNTAIN_ONE_PLAYER    2
@@ -94,22 +102,39 @@ typedef struct {
     f32      torqueX;
     f32      torqueY;
     f32      torqueZ;
+#ifdef VERSION_RELEASE
+    u8       unk_D0[0x40];
+#endif
 } RotatingParticle;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(RotatingParticle, 0x110);
+#else
 ASSERT_SIZE(RotatingParticle, 0xD0);
+#endif
 
 typedef struct {
     Particle  base;
     Object3D *model;
+#ifdef VERSION_RELEASE
+    u8        unk_84[0x3C];
+#else
     u8        unk_84[0xC];
+#endif
 } O3DParticle;
+#ifdef VERSION_RELEASE
+ASSERT_SIZE(O3DParticle, 0xC0);
+#else
 ASSERT_SIZE(O3DParticle, 0x90);
+#endif
 
+#ifndef VERSION_RELEASE
 extern s32 gNbParticleInfo;
 extern s32 gNb1PlayerOnlyParticleInfo;
 extern s32 gNbParticleFountain;
 extern s32 gNb1PlayerOnlyParticleFountain;
 
 extern void *gpDebugSphere;
+#endif
 
 typedef struct {
     ParticleSystem *system;
@@ -184,7 +209,7 @@ typedef struct {
     f32 timeVariance0;
     f32 time1;
     f32 timeVariance1;
-    s16 unk_64;
+    s16 sound;
     s16 maxParticles;
 } ParticleFountainDef;
 
@@ -677,10 +702,12 @@ void ParticleInfo_DownloadInstance(Resource *res)
     ParticleInfo *info;
 
     def = (ParticleInfoDef *)((u8 *)Resources_GetDataInBuffer(res->data, res->size, 'tACT', res->key2) - 4);
+#ifndef VERSION_RELEASE
     gNbParticleInfo++;
     if (def->flags & PI_ONE_PLAYER) {
         gNb1PlayerOnlyParticleInfo++;
     }
+#endif
     if ((!gSplitScreen || !(def->flags & PI_ONE_PLAYER)) && gFEData.lookBack == 1) {
         info = &gParticleInfo[def->kind];
         info->texture = def->texture;
@@ -765,17 +792,47 @@ void ParticleFountain_DownloadInstance(Resource *res)
         fountain->timeVariances[1] = def->timeVariance1;
         fountain->radiusMin = LENGTH(def->radiusMin);
         fountain->radiusMax = LENGTH(def->radiusMax);
+#ifdef VERSION_RELEASE
+        fountain->sound = def->sound;
+        fountain->soundHandle = -1;
+#endif
         fountain->next = gspParticleFountainList;
         gspParticleFountainList = fountain;
         fountain->state = 0;
         ParticleFountain_SetState(fountain, 0);
     }
+#ifndef VERSION_RELEASE
     gNbParticleFountain++;
     if (def->flags & FOUNTAIN_ONE_PLAYER) {
         gNb1PlayerOnlyParticleFountain++;
     }
+#endif
     Circular_MemFreeFunc(res);
 }
+
+#ifdef VERSION_RELEASE
+void ParticleFountain_PostLoad(void)
+{
+    ParticleFountain *fountain;
+    s32 index;
+    Vec4 position;
+
+    for (fountain = gspParticleFountainList; fountain; fountain = fountain->next) {
+        if (!fountain->system->poly) {
+            index = ActCar_FindNearestPoint(&fountain->system->matrix.row[3], 1);
+            if (index >= 0) {
+                position.x = gAICarNetwork[index].x;
+                position.y = gAICarNetwork[index].y;
+                position.z = gAICarNetwork[index].z;
+                position.w = 1.0f;
+                fountain->system->groundHeight = TrkInfo_GetTerrainInfoFunc(&fountain->system->poly, &position,
+                                                                            &fountain->system->groundNormal, "UParticl.c", 0);
+                fountain->system->groundNormal.w = 0.0f;
+            }
+        }
+    }
+}
+#endif
 
 void ParticleSystemInit_SetupExplosionBehavior(ParticleSystemInit *init, s32 kind, s32 count, f32 speed, f32 radius)
 {
@@ -1364,12 +1421,24 @@ void ParticleSystem_AddBurst(ParticleSystem *system, s32 kind, const Vec4 *posit
     if (!system) {
         return;
     }
+#ifdef VERSION_RELEASE
+    if (gTimingOfDMAtoVIF1.load > 0.0f) {
+        return;
+    }
+    if (gCpuLoadMonitoring[19] <= 90) {
+        if (gCpuLoadMonitoring[19] > 80) {
+            count >>= 1;
+        } else if (gCpuLoadMonitoring[19] > 70) {
+            count = (count * 3) >> 2;
+        }
+#else
     if (gCpuLoadMonitoring[19] <= 100) {
         if (gCpuLoadMonitoring[19] > 85) {
             count >>= 1;
         } else if (gCpuLoadMonitoring[19] > 70) {
             count = count * 75 / 100;
         }
+#endif
     } else {
         return;
     }
@@ -2237,7 +2306,9 @@ STATIC void ParticleSystem_RenderO3D(ParticleSystem *system)
 
 void ParticleSystem_Render(ParticleSystem *system, VM_Viewport *viewport, s32 options)
 {
+#ifndef VERSION_RELEASE
     Camera_SelectCamera(viewport->camera);
+#endif
     if (options & 1 && !ParticleSystem_IsInView(system, viewport)) {
         return;
     }
@@ -2328,6 +2399,11 @@ STATIC void ParticleFountain_Simulate(ParticleFountain *fountain, f32 dt)
     if (fountain->flags & FOUNTAIN_PAUSED) {
         return;
     }
+#ifdef VERSION_RELEASE
+    if (fountain->soundHandle < 0 && fountain->sound > 0) {
+        fountain->soundHandle = UAudio_AddTravelSound(fountain->sound, &fountain->system->matrix.row[3], 1.0f, 1.0f);
+    }
+#endif
     fountain->timer -= dt;
     if (fountain->timer <= 0.0f) {
         if (!fountain->state) {
@@ -2394,6 +2470,9 @@ void ParticleSystem_RenderAll(VM_Viewport *viewport)
     f32 depth;
 
     system = gParticalSystemList;
+#ifdef VERSION_RELEASE
+    Camera_SelectCamera(viewport->camera);
+#endif
     list.count = 0;
     for (; system; system = system->next) {
         if (!(system->flags & PARTICLE_NOT_SORTED)) {
@@ -2412,13 +2491,18 @@ void ParticleSystem_RenderAll(VM_Viewport *viewport)
     PV_vQuickSortParticleSystemListRange(&list, 0, list.count - 1);
     sorted = list.sorted;
     for (n = list.count; n > 0; n--) {
+#ifdef VERSION_RELEASE
+        ParticleSystem_Render((*sorted)->system, viewport, 0);
+#else
         ParticleSystem_Render((*sorted)->system, viewport, 1);
+#endif
         sorted++;
     }
 }
 
 void ParticleSystem_InitModule(void)
 {
+#ifndef VERSION_RELEASE
     SFXSurfaceInit init;
 
     init.radiusFunc = SFXSurface_ConstantRadiusFunction;
@@ -2438,9 +2522,12 @@ void ParticleSystem_InitModule(void)
     init.unk_54 = 2;
     init.unk_58 = -1;
     init.flags = SURFACE_COLORED;
+#endif
     gParticalSystemList = NULL;
     gspParticleFountainList = NULL;
+#ifndef VERSION_RELEASE
     gpDebugSphere = SFXSurface_Create(&init);
+#endif
 }
 
 ModelResourceList *ModelResourceList_CreateFromGlobals(s32 first, s32 last)

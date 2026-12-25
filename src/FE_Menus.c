@@ -43,7 +43,12 @@ void  FE_SetFontGlow(f32 glow);
 void  FE_SetFontOpacity(f32 opacity);
 void  FE_SetImageOpacity(f32 opacity);
 u8    FE_CheckInput(s32 buttons, s32 player, s32 repeat);
+#ifdef VERSION_RELEASE
+void  UAudio_AddCockpitSound(s16 sound, s8 channel);
+void  UAudio_DelCockpitSound(s32 sound);
+#else
 void  UAudio_AddCockpitSound(s32 sound, s32 channel);
+#endif
 void  UAudio_DelTravelSound(s32 sound);
 void  FE_RenderHelp(s32 a, const char *str, s32 x0, s32 y0, s32 x1, s32 y1, s32 b);
 void  FE_GrabInputs(void);
@@ -55,7 +60,11 @@ s32   FE_RenderQuestion(s32 a, s32 y, const char *str, s8 *answer, s32 player);
 void  FE_RenderImage(s32 slot, f32 x0, f32 y0, f32 x1, f32 y1, f32 z);
 s32   FE_SetupTXFImage(s32 x, s32 y, s32 group, s32 slot, s32 w, s32 h, s32 drawW, s32 drawH);
 char *FE_GetChampName(const char *name);
+#ifdef VERSION_RELEASE
+void  FE_ClearRecords(s32 table, s32 arg);
+#else
 void  FE_ClearRecords(s32 table);
+#endif
 s32   Input_GetPadType(s32 port);
 void  FO_vSetCurrentSpacingScaleFactor(f32 scale);
 void  FO_vSetCurrentScaleFactor(f32 x, f32 y);
@@ -108,7 +117,36 @@ extern f32   gScrnY_ModScale;
     }
 
 #define CLAMP(v, max) ((v) < 0 ? 0 : (v) > (max) ? (max) : (v))
+#ifdef VERSION_RELEASE
+#define FE_STEP_OPTION(option, dir, n)  \
+    v = (option) + (dir);               \
+    v = WRAP(v, n);                     \
+    (option) = v
+#else
+#define FE_STEP_OPTION(option, dir, n)  \
+    v = (option) + (dir);               \
+    (option) = CLAMP(v, (n) - 1)
+#endif
+#ifdef VERSION_RELEASE
+#define FE_CARD_WARNING_BOX 166, 284, 346, 388
+#else
+#define FE_CARD_WARNING_BOX 166, 260, 346, 370
+#endif
 #define CUP(v) ((v) < 0 ? num + (v) : (v) >= num ? (v) - num : (v))
+
+#ifdef VERSION_RELEASE
+#define NO_RECORD    "{{{{"
+#define HALL_NAME    FE_FindTextRes(2615)
+#define HALL_OVERALL FE_FindTextRes(2617)
+#define HALL_TROPHY  FE_FindTextRes(2608)
+#define HALL_CHAMPION (gFEData.hallTable ? 2622 : 2614)
+#else
+#define NO_RECORD    "----"
+#define HALL_NAME    "Name"
+#define HALL_OVERALL "Overall"
+#define HALL_TROPHY  "Trophy"
+#define HALL_CHAMPION 2614
+#endif
 
 void PV_boVideoSequenceCallback(void);
 
@@ -278,12 +316,10 @@ void FE_HandleET_MainOptions(void)
         if (dir) {
             switch (fe->sel) {
             case 2:
-                v = gFEData.difficulty + dir;
-                gFEData.difficulty = v < 0 ? 0 : v > 2 ? 2 : v;
+                FE_STEP_OPTION(gFEData.difficulty, dir, 3);
                 break;
             case 3:
-                v = gFEData.powerUps + dir;
-                gFEData.powerUps = v < 0 ? 0 : v > 1 ? 1 : v;
+                FE_STEP_OPTION(gFEData.powerUps, dir, 2);
                 break;
             default:
                 dir = 0;
@@ -299,10 +335,16 @@ void FE_HandleET_MainOptions(void)
                 fe->next = -1;
             } else {
                 gFEData.numPlayers = 1;
+#ifdef VERSION_RELEASE
+                gFEData.unk_234 = 0;
+#endif
             }
         } else if (fe->sel == 1) {
             if (Input_GetPadType(0) > 1 && Input_GetPadType(1) > 1) {
                 gFEData.numPlayers = 2;
+#ifdef VERSION_RELEASE
+                gFEData.unk_234 = 1;
+#endif
             } else {
                 UAudio_AddCockpitSound(0x4C, -1);
                 fe->question = 2;
@@ -617,7 +659,11 @@ void FE_HandleET_GameOptions(void)
             }
             if (v != -1) {
                 if (v) {
+#ifdef VERSION_RELEASE
+                    FE_ClearRecords(fe->question, 0);
+#else
                     FE_ClearRecords(fe->question);
+#endif
                     fe->questionOpen = 1;
                     fe->question += 10;
                 } else {
@@ -645,20 +691,16 @@ void FE_HandleET_GameOptions(void)
             if (dir) {
                 switch (fe->sel) {
                 case 1:
-                    v = gFEData.setName + dir;
-                    gFEData.setName = CLAMP(v, 1);
+                    FE_STEP_OPTION(gFEData.setName, dir, 2);
                     break;
                 case 2:
-                    v = gFEData.loadSave + dir;
-                    gFEData.loadSave = CLAMP(v, 1);
+                    FE_STEP_OPTION(gFEData.loadSave, dir, 2);
                     break;
                 case 3:
-                    v = gFEData.clear + dir;
-                    gFEData.clear = CLAMP(v, 1);
+                    FE_STEP_OPTION(gFEData.clear, dir, 2);
                     break;
                 case 4:
-                    v = gFEData.lookBack + dir;
-                    gFEData.lookBack = CLAMP(v, 1);
+                    FE_STEP_OPTION(gFEData.lookBack, dir, 2);
                     break;
                 default:
                     dir = 0;
@@ -701,11 +743,22 @@ void FE_HandleET_GameOptions(void)
 void FE_HandleET_AudioOptions(void)
 {
     s32 v;
-    s32 r, g, b;
+    s32 r;
     s32 i;
+#ifdef VERSION_RELEASE
+    s32 sound;
+#endif
+    s32 g;
     s32 dir;
+    s32 b;
+#ifdef VERSION_RELEASE
+    s32 channel;
+#endif
     FE_Manager *fe;
     u8 stop;
+#ifdef VERSION_RELEASE
+    u8 repeat;
+#endif
 
     fe = pFEndData;
     stop = 0;
@@ -755,8 +808,12 @@ void FE_HandleET_AudioOptions(void)
     }
     FE_GrabInputs();
     if (!FE_Handle_BasicMenuControls(fe->audioMenu, 6)) {
+#ifdef VERSION_RELEASE
+        repeat = fe->sel >= 4;
+#else
         u8 repeat = fe->sel >= 4;
 
+#endif
         dir = 0;
         if (FE_CheckInput(PAD_LEFT, -1, repeat)) {
             dir = -1;
@@ -765,12 +822,10 @@ void FE_HandleET_AudioOptions(void)
         }
         if (dir) {
             if (fe->sel == 4) {
-                v = gFEData.voiceFrequency + dir;
-                gFEData.voiceFrequency = CLAMP(v, 3);
+                FE_STEP_OPTION(gFEData.voiceFrequency, dir, 4);
                 fe->changed = 1;
             } else if (fe->sel == 5) {
-                v = gFEData.soundMode + dir;
-                gFEData.soundMode = CLAMP(v, 2);
+                FE_STEP_OPTION(gFEData.soundMode, dir, 3);
                 UAudio_SetMode(gFEData.soundMode);
                 fe->changed = 1;
             } else {
@@ -781,11 +836,29 @@ void FE_HandleET_AudioOptions(void)
                 } else {
                     if (fe->sel == 0) {
                         UAudio_SetSfxVolume(gFEData.volume[fe->sel]);
+#ifdef VERSION_RELEASE
+                        sound = 0x4A;
+                        channel = 1;
+#endif
                     } else if (fe->sel == 3) {
                         UAudio_SetAnnouncerVolume(gFEData.volume[fe->sel]);
+#ifdef VERSION_RELEASE
+                        sound = 0x5B;
+                        channel = 4;
+#endif
                     } else if (fe->sel == 1) {
                         UAudio_SetEngineVolume(gFEData.volume[fe->sel]);
+#ifdef VERSION_RELEASE
+                        sound = 0x5A;
+                        channel = 5;
+#endif
                     }
+#ifdef VERSION_RELEASE
+                    if (fe->loopSound == -1) {
+                        UAudio_AddCockpitSound(sound, channel);
+                        fe->loopSound = 1;
+                    }
+#endif
                 }
             }
         }
@@ -800,7 +873,11 @@ void FE_HandleET_AudioOptions(void)
         stop = 1;
     }
     if (stop && fe->loopSound != -1) {
+#ifdef VERSION_RELEASE
+        UAudio_DelCockpitSound(fe->loopSound);
+#else
         UAudio_DelTravelSound(fe->loopSound);
+#endif
         fe->loopSound = -1;
     }
 }
@@ -1083,7 +1160,11 @@ STATIC s32 FE_MemCardStartSave(void)
             }
         }
         gFEData.step = 16;
+#ifdef VERSION_RELEASE
+    } else if (gFEData.numDirEntries > 2) {
+#else
     } else if (gFEData.numDirEntries) {
+#endif
         sprintf(fe->fileName, "%s/%s", "/BASLUS-20174RUMRAC",
                 gFEData.dir[gFEData.numDirEntries - 1].name);
         MemCrd_DeleteFile(gFEData.slot, 0, fe->fileName);
@@ -1092,6 +1173,9 @@ STATIC s32 FE_MemCardStartSave(void)
         MemCrd_DeleteFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC");
         gFEData.step = 17;
     }
+#ifdef VERSION_RELEASE
+    fe->numSteps = gFEData.step;
+#endif
     return 1;
 }
 
@@ -1177,6 +1261,15 @@ STATIC void FE_MemCardRestoreData(void)
     gFEData.volume[1] = UAudio_GetEngineVolume();
     gFEData.soundMode = UAudio_GetMode();
     gFEData.voiceFrequency = save->voiceFrequency;
+#ifdef VERSION_RELEASE
+    if (UAudio_GetMusicVolume()) {
+        if (!(u8)Stream_IsMusicActive()) {
+            Stream_StartMusic(0);
+        }
+    } else if (Stream_IsMusicActive()) {
+        UAudio_StopStreamingMusic(0);
+    }
+#endif
     for (i = 0; i < 2; i++) {
         gFEData.controllerType[i] = save->controllerType[i];
         gFEData.controllerConfig[i] = save->controllerConfig[i];
@@ -1190,6 +1283,9 @@ STATIC void FE_MemCardRestoreData(void)
             gFEData.champs2[i][j] = save->champs2[i][j];
         }
     }
+#ifdef VERSION_RELEASE
+    UAudEE_SendCommandsNow();
+#endif
 }
 
 STATIC s32 FE_MemCardStartLoad(void)
@@ -1217,10 +1313,19 @@ s32 FE_MemCardUpdateStatus(void)
             gFEData.slot = -3;
         } else if (gFEData.slot < -1) {
             gFEData.slot = -1 - MemCrd_SlotsLeftToScan();
+#ifdef VERSION_RELEASE
+            if (gFEData.slot == -1) {
+                fe->slotInfo = MemCrd_GetSlotInfo(0, 0);
+                if (fe->slotInfo->type == MEMCRD_TYPE_PS2) {
+                    gFEData.slot = 0;
+                }
+            }
+#else
             fe->slotInfo = MemCrd_GetSlotInfo(0, 0);
             if (fe->slotInfo->type == MEMCRD_TYPE_PS2) {
                 gFEData.slot = 0;
             }
+#endif
         }
         gFEData.cardState = FE_CARD_NONE;
         gFEData.dirState = FE_DIR_NOT_READ;
@@ -1346,7 +1451,11 @@ void FE_MemCardHandleOperations(s32 active)
     case FE_CARD_OP_LOAD_FAILED:
     case FE_CARD_OP_SAVE_FAILED:
         gFEData.operation = FE_CARD_OP_IDLE;
+#ifdef VERSION_RELEASE
+        fe->question = 30;
+#else
         fe->question = 60;
+#endif
         break;
     case FE_CARD_OP_SAVE_NOT_FOUND:
     case FE_CARD_OP_SAVE_FOUND:
@@ -1566,7 +1675,11 @@ error:
                 }
             }
             fe->clusters = used.numFiles >= 0 ? MemCrd_GetNewDirClusterSize(&used) : 0;
+#ifdef VERSION_RELEASE
+            if (pFEndData->clustersNeeded - fe->clusters > fe->slotInfo->freeClusters - 2) {
+#else
             if (pFEndData->clustersNeeded - fe->clusters > fe->slotInfo->freeClusters) {
+#endif
                 gFEData.operation = FE_CARD_OP_NO_SPACE;
             } else {
                 if (active && fe->saveNow) {
@@ -1631,6 +1744,9 @@ void FE_HandleET_MemoryCard(void)
         gFEData.operation = gFEData.lastOperation = gFEData.prevOperation = FE_CARD_OP_IDLE;
         gFEData.cardState = gFEData.prevCardState = FE_CARD_READY;
         gFEData.dirState = FE_DIR_NOT_READ;
+#ifdef VERSION_RELEASE
+        MemCrd_ScanAllSlots();
+#endif
     }
     player = gFEData.numPlayers == 1 ? 0 : -1;
     state = FE_MemCardUpdateStatus();
@@ -1755,16 +1871,33 @@ show:
     if (fe->question) {
         FE_SelectFont(0);
         FE_SetFontDropShadow(2.0f, 1.0f);
-        FE_DrawStringBox(224, 224, 10, FE_FindTextRes(2403), 166, 260, 346, 370, 1);
+        FE_DrawStringBox(224, 224, 10, FE_FindTextRes(2403), FE_CARD_WARNING_BOX, 1);
         FE_SetFontDropShadow(0.0f, 0.0f);
         fe->question--;
+#ifdef VERSION_RELEASE
+        if (gFEData.step >= 0 && (gFEData.operation == FE_CARD_OP_SAVING || gFEData.operation == FE_CARD_OP_SAVED ||
+                                  gFEData.prevOperation == FE_CARD_OP_SAVED)) {
+            i = gFEData.step < 0 ? 0 : gFEData.step > fe->numSteps ? fe->numSteps : gFEData.step;
+            FE_FillRect(5, 5, 5, 191, 265, 328, 276, -216);
+            FE_FillRect(123, 123, 235, 190, 265, 326 - (s32)(136.0f * ((f32)i / fe->numSteps)), 274, 0);
+            FE_FrameRect(240, 240, 240, 190, 265, 326, 274, 1, 0);
+        }
+#endif
     }
     FE_GrabInputs();
     for (i = 0; i < gFEData.numPlayers; i++) {
         if (!enabled) {
+#ifdef VERSION_RELEASE
+            if (gFEData.dirState != FE_DIR_ASK_FORMAT) {
+                fe->inputs[i] = 0;
+                fe->inputTime[i] = gSimuTick;
+                fe->inputHeld[i] = 1;
+            }
+#else
             fe->inputs[i] = 0;
             fe->inputTime[i] = gSimuTick;
             fe->inputHeld[i] = 1;
+#endif
         } else if (gFEData.askToSave != 0 && !gFEData.saveAccepted && gFEData.dirState != FE_DIR_ASK_FORMAT && gFEData.operation != FE_CARD_OP_ASK_SAVE &&
                    gFEData.operation != FE_CARD_OP_ASK_LOAD) {
             if (fe->inputs[i] & PAD_TRIANGLE) {
@@ -1796,6 +1929,9 @@ show:
             }
             goto done;
         } else {
+#ifdef VERSION_RELEASE
+            pFEndData->questionOpen = 0;
+#endif
             if (gFEData.cardState != FE_CARD_CHECKING && gFEData.scansToWait == 0) {
                 fe->saveNow = 0;
             }
@@ -2022,7 +2158,7 @@ prev:
         FE_DecorateFrame(r / 2 + 82, g / 2 + 82, b / 2 + 92, 67, 272, 239, 362, 2);
         FE_SetFontDropShadow(1.0f, 1.0f);
         FE_SelectFont(0);
-        FE_DrawString(230, 230, 230, FE_FindTextRes(2614), 153, 275, 1);
+        FE_DrawString(230, 230, 230, FE_FindTextRes(HALL_CHAMPION), 153, 275, 1);
         {
             f32 opacity = 1.0f;
 
@@ -2048,6 +2184,24 @@ prev:
     }
     FE_SelectFont(1);
     FE_SetFontGlow(1.0f);
+#ifdef VERSION_RELEASE
+    i = 0;
+    if (gFEData.hallTable == 0) {
+        if (gFEData.champs1[gFEData.hallCup][0].time) {
+            FE_RenderInterfaceModel(0, 3 - gFEData.champs1[gFEData.hallCup][0].award, 348.0f, i + 380, 1.14f,
+                                    0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f);
+        } else {
+            FE_DrawString(200, 200, 200, FE_FindTextRes(2604), 348, 315, 1);
+        }
+    } else {
+        if (gFEData.champs2[gFEData.hallCup][0].time) {
+            FE_RenderInterfaceModel(0, 3 - gFEData.champs2[gFEData.hallCup][0].award, 348.0f, i + 380, 1.14f,
+                                    0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f);
+        } else {
+            FE_DrawString(200, 200, 200, FE_FindTextRes(2604), 348, 315, 1);
+        }
+    }
+#else
     if (gFEData.hallTable == 0) {
         if (gFEData.champs1[gFEData.hallCup][0].time) {
             {
@@ -2071,6 +2225,7 @@ prev:
             FE_DrawString(200, 200, 200, FE_FindTextRes(2604), 348, 315, 1);
         }
     }
+#endif
     FE_SetFontGlow(0.0f);
     if (FE_CheckInput(PAD_RIGHT, player, 0)) {
         if (fe->scrollSpeed == 0) {
@@ -2142,9 +2297,9 @@ void FE_HandleET_HallScores(void)
     FE_DrawString(230, 230, 230, FE_FindTextRes(gFEData.hallCup + 5080), 255, 52, 1);
     FE_SelectFont(1);
     FE_SetFontDropShadow(2.0f, 0.75f);
-    FE_DrawString(224, 224, 10, "Name", 87, 152 - (gFEData.hallTable ? 47 : 39), 0);
-    FE_DrawString(224, 224, 10, "Overall", 234, 152 - (gFEData.hallTable ? 47 : 39), 0);
-    FE_DrawString(224, 224, 10, "Trophy", 361, 152 - (gFEData.hallTable ? 47 : 39), 0);
+    FE_DrawString(224, 224, 10, HALL_NAME, 87, 152 - (gFEData.hallTable ? 47 : 39), 0);
+    FE_DrawString(224, 224, 10, HALL_OVERALL, 234, 152 - (gFEData.hallTable ? 47 : 39), 0);
+    FE_DrawString(224, 224, 10, HALL_TROPHY, 361, 152 - (gFEData.hallTable ? 47 : 39), 0);
     FE_SetFontDropShadow(1.0f, 1.0f);
     if (gFEData.hallTable == 0) {
         limit = fe->asking + 158;
@@ -2162,9 +2317,9 @@ void FE_HandleET_HallScores(void)
                 FE_DrawString(230, 230, 230, pAwardType[gFEData.champs1[gFEData.hallCup][i].award], 362, i * 42 + 152, 0);
             } else {
                 FE_SelectFont(0);
-                FE_DrawString(230, 230, 230, "----", 90, i * 42 + 150, 0);
-                FE_DrawString(230, 230, 230, "----", 237, i * 42 + 150, 0);
-                FE_DrawString(230, 230, 230, "----", 364, i * 42 + 150, 0);
+                FE_DrawString(230, 230, 230, NO_RECORD, 90, i * 42 + 150, 0);
+                FE_DrawString(230, 230, 230, NO_RECORD, 237, i * 42 + 150, 0);
+                FE_DrawString(230, 230, 230, NO_RECORD, 364, i * 42 + 150, 0);
             }
         }
     } else if (gFEData.hallTable == 1) {
@@ -2185,9 +2340,9 @@ void FE_HandleET_HallScores(void)
             } else {
                 FE_SelectFont(0);
                 FE_SelectFont(0);
-                FE_DrawString(230, 230, 230, "----", 90, i * 47 + 148, 0);
-                FE_DrawString(230, 230, 230, "----", 237, i * 47 + 148, 0);
-                FE_DrawString(230, 230, 230, "----", 364, i * 47 + 148, 0);
+                FE_DrawString(230, 230, 230, NO_RECORD, 90, i * 47 + 148, 0);
+                FE_DrawString(230, 230, 230, NO_RECORD, 237, i * 47 + 148, 0);
+                FE_DrawString(230, 230, 230, NO_RECORD, 364, i * 47 + 148, 0);
             }
         }
     }
@@ -3392,6 +3547,7 @@ prev:
     }
     if (gFEData.championship) {
         gFEData.cup = cup;
+#ifndef VERSION_RELEASE
         FE_SelectFont(1);
         FE_SetFontDropShadow(2.0f, 0.75f);
         FE_DrawString(r / 2 + 127, g / 2 + 127, 60,
@@ -3404,6 +3560,7 @@ prev:
                       FE_FindTextRes(pCupLayout[gFEData.cup][2].track + pCupLayout[gFEData.cup][2].group * 10 + 5000),
                       33, 235, 0);
         FE_SetFontDropShadow(0.0f, 0.0f);
+#endif
         FE_SelectFont(3);
         FE_SetFontDropShadow(3.0f, 0.5f);
         FE_DrawString(230, 230, 230, FE_FindTextRes(gFEData.cup + 5080), 253, 144, 1);
@@ -3420,6 +3577,45 @@ prev:
         fe->mapDistance = (tick + 58666) % 88000 - 13000;
         FE_RenderSplineMap(pCupLayout[gFEData.cup][0].group, pCupLayout[gFEData.cup][0].track - 1,
                            0.2f - -0.5f / 88000.0f * (fe->mapDistance - 88000), -0.5f / 88000.0f * (fe->mapDistance - 88000));
+#ifdef VERSION_RELEASE
+        FE_SelectFont(1);
+        FE_SetFontDropShadow(2.0f, 0.75f);
+        if (fe->mapDistance >= -10000 && fe->mapDistance <= 19332) {
+            tick = 100;
+            FE_SetFontGlow(1.8f);
+        } else {
+            tick = 0;
+        }
+        if (pCupLayout[gFEData.cup][0].group == 1 && pCupLayout[gFEData.cup][0].track == 1) {
+            FO_vSetCurrentScaleFactor(0.9f, gScrnY_ModScale);
+        }
+        FE_DrawString(r / 2 + 127, g / 2 + 127, tick + 60,
+                      FE_FindTextRes(pCupLayout[gFEData.cup][0].track + pCupLayout[gFEData.cup][0].group * 10 + 5000),
+                      33, 139, 0);
+        FO_vSetCurrentScaleFactor(1.0f, gScrnY_ModScale);
+        FE_SetFontGlow(0.0f);
+        if (fe->mapDistance >= 19333 && fe->mapDistance <= 48665) {
+            tick = 100;
+            FE_SetFontGlow(1.8f);
+        } else {
+            tick = 0;
+        }
+        FE_DrawString(r / 2 + 127, g / 2 + 127, tick + 60,
+                      FE_FindTextRes(pCupLayout[gFEData.cup][1].track + pCupLayout[gFEData.cup][1].group * 10 + 5000),
+                      33, 187, 0);
+        FE_SetFontGlow(0.0f);
+        if (fe->mapDistance < -10000 || (fe->mapDistance >= 48666 && fe->mapDistance <= 77998)) {
+            tick = 100;
+            FE_SetFontGlow(1.8f);
+        } else {
+            tick = 0;
+        }
+        FE_DrawString(r / 2 + 127, g / 2 + 127, tick + 60,
+                      FE_FindTextRes(pCupLayout[gFEData.cup][2].track + pCupLayout[gFEData.cup][2].group * 10 + 5000),
+                      33, 235, 0);
+        FE_SetFontGlow(0.0f);
+        FE_SetFontDropShadow(0.0f, 0.0f);
+#endif
         if (FE_GetTrackLock(gFEData.cup, gFEData.shownTrack[1]) == 0) {
             Vec4 position = { 0.0f, 0.0f, 1.0f, 0.0f };
 
@@ -3696,8 +3892,8 @@ void FE_HandleET_TrackScores(void)
                 FE_DrawInt32(color[0], color[1], color[2], gFEData.stuntRecords[gFEData.locale][gFEData.track][i].score, 353, i * 19 + 130, 1);
             } else {
                 FE_SelectFont(0);
-                FE_DrawString(230, 230, 230, "----", 130, i * 19 + 129, 0);
-                FE_DrawString(230, 230, 230, "----", 344, i * 19 + 129, 0);
+                FE_DrawString(230, 230, 230, NO_RECORD, 130, i * 19 + 129, 0);
+                FE_DrawString(230, 230, 230, NO_RECORD, 344, i * 19 + 129, 0);
             }
         } else {
             FE_SelectFont(0);
@@ -3709,9 +3905,9 @@ void FE_HandleET_TrackScores(void)
                 FE_DrawTime(color[0], color[1], color[2], 362, i * 19 + 130, gFEData.raceRecords[gFEData.locale][gFEData.track][i].time);
             } else {
                 FE_SelectFont(0);
-                FE_DrawString(230, 230, 230, "----", 82, i * 19 + 129, 0);
-                FE_DrawString(230, 230, 230, "----", 227, i * 19 + 129, 0);
-                FE_DrawString(230, 230, 230, "----", 364, i * 19 + 129, 0);
+                FE_DrawString(230, 230, 230, NO_RECORD, 82, i * 19 + 129, 0);
+                FE_DrawString(230, 230, 230, NO_RECORD, 227, i * 19 + 129, 0);
+                FE_DrawString(230, 230, 230, NO_RECORD, 364, i * 19 + 129, 0);
             }
         }
     }
@@ -3729,17 +3925,25 @@ void FE_HandleET_TrackScores(void)
         } else {
             color[0] = color[1] = color[2] = 245;
         }
+#ifdef VERSION_RELEASE
+        FE_SelectFont(0);
+#else
         FE_SelectFont(4);
+#endif
         if (gFEData.raceRecords[gFEData.locale][gFEData.track][10].time) {
             FE_DrawString(color[0], color[1], color[2], gFEData.raceRecords[gFEData.locale][gFEData.track][10].name, 80, 354, 0);
+#ifndef VERSION_RELEASE
             FE_SelectFont(0);
+#endif
             FE_DrawTime(color[0], color[1], color[2], 225, 357, gFEData.raceRecords[gFEData.locale][gFEData.track][10].lap);
             FE_DrawTime(color[0], color[1], color[2], 362, 357, gFEData.raceRecords[gFEData.locale][gFEData.track][10].time);
         } else {
+#ifndef VERSION_RELEASE
             FE_SelectFont(0);
-            FE_DrawString(230, 230, 230, "----", 82, 356, 0);
-            FE_DrawString(230, 230, 230, "----", 227, 356, 0);
-            FE_DrawString(230, 230, 230, "----", 364, 356, 0);
+#endif
+            FE_DrawString(230, 230, 230, NO_RECORD, 82, 356, 0);
+            FE_DrawString(230, 230, 230, NO_RECORD, 227, 356, 0);
+            FE_DrawString(230, 230, 230, NO_RECORD, 364, 356, 0);
         }
     }
     FE_SetFontDropShadow(0.0f, 0.0f);
@@ -4383,7 +4587,16 @@ setup:
                 strcpy(fe->unlockText, FE_FindTextRes(2740));
                 fe->unlocked.group = fe->newSkin;
                 fe->newSkin = -1;
+#ifdef VERSION_RELEASE
+                if (gFEData.playerSkin[0] < (u8)fe->unlocked.group) {
+                    gFEData.playerSkin[0] = fe->unlocked.group;
+                }
+                if (gFEData.numPlayers == 2 && gFEData.playerSkin[1] < (u8)fe->unlocked.group) {
+                    gFEData.playerSkin[1] = fe->unlocked.group;
+                }
+#else
                 fe->carSkin[0]++;
+#endif
                 FE_LoadCarResource(0, fe->car[0], fe->carSkin[0] = fe->unlocked.group);
             }
             fe->numNames++;
@@ -4477,6 +4690,10 @@ setup:
             FE_DrawString(230, 230, 230, FE_FindTextRes(fe->unlocked.track + fe->unlocked.group * 10 + 5000), 253, 164, 1);
             FE_SetFontGlow(0.0f);
             fe->mapDistance = 1500;
+#ifdef VERSION_RELEASE
+            i = fe->unlocked.group;
+            FE_RenderSplineMap(i, fe->unlocked.track - 1, 0.0f, 0.32f);
+#else
             i = fe->unlocked.track - 1;
             {
                 f32 x = 0.0f;
@@ -4484,6 +4701,7 @@ setup:
 
                 FE_RenderSplineMap(fe->unlocked.group, i, x, scale);
             }
+#endif
             if (fe->unlocked.group == pCupLayout[13][0].group && fe->unlocked.track == pCupLayout[13][0].track) {
                 strcpy(text, FE_FindTextRes(2103));
                 strcat(text, fe->currentPassword);
@@ -4552,6 +4770,9 @@ void FE_HandleET_AboutEA(void)
     s32 r, g, b;
     s32 n;
     FE_Manager *fe;
+#ifdef VERSION_RELEASE
+    s32 arg;
+#endif
     char path[64];
 
     fe = pFEndData;
@@ -4572,6 +4793,9 @@ void FE_HandleET_AboutEA(void)
     }
     FE_GrabInputs();
     if (FE_Handle_BasicMenuControls(fe->aboutMenu, n) == -1) {
+#ifdef VERSION_RELEASE
+        arg = 0;
+#endif
 choose:
         if (fe->sel == 1) {
             sprintf(path, "%s%sCREDITS.FLM", "\\DATA\\", "ABOUTEA\\");
@@ -4583,7 +4807,11 @@ choose:
 play:
         UAudio_SwitchAudio(0);
         VI_vInitModule();
+#ifdef VERSION_RELEASE
+        VI_vFadeToBlackAndStreamFullScreenVideoSequence(path, PV_boVideoSequenceCallback, &arg, 2);
+#else
         VI_vFadeToBlackAndStreamFullScreenVideoSequence(path, PV_boVideoSequenceCallback, NULL, 1);
+#endif
         VI_vCloseModule();
         if (fe->movie < -1) {
             fe->screen = FE_SCREEN_MAIN;
@@ -4616,11 +4844,18 @@ void FE_HandleET_TrackLoading(void)
 STATIC void FE_RenderMenuItem(s32 r, s32 g, s32 b, FE_MenuItem *menu, s32 i, s32 n)
 {
     FE_Manager *fe = pFEndData;
+#ifdef VERSION_RELEASE
+    s32 x;
+    f32 opacity;
+    s32 y;
+    s32 t;
+#else
     s32 x;
     s32 y;
     f32 dist;
     s32 t;
     f32 opacity;
+#endif
     u8 active;
 
     if (r == -1 && g == -1 && b == -1) {
@@ -4651,12 +4886,25 @@ STATIC void FE_RenderMenuItem(s32 r, s32 g, s32 b, FE_MenuItem *menu, s32 i, s32
         }
     } else {
         t = 1.5f * fe->idleTime;
+#ifdef VERSION_RELEASE
+        t = t % 42000 - 0x8000 - 0x1C40;
+#else
         t = t % 42000 - 40000;
+#endif
+#ifdef VERSION_RELEASE
+        if (active) {
+            opacity = 0.95f;
+        } else {
+            opacity = 0.45f;
+        }
+        FE_SetFontDropShadow(2.0f, opacity);
+#else
         {
             f32 distance = 2.0f;
 
             FE_SetFontDropShadow(distance, active ? 0.95f : 0.45f);
         }
+#endif
         if (active && t >= i * 200 - 200 && t < i * 200 + 400) {
             t = t - i * 200 - 300;
             FE_SetFontGlow(1.0f + 1.5f * (__abs(t) / 300.0f));
@@ -4754,7 +5002,12 @@ STATIC void FE_RenderMenuTag(s32 r, s32 g, s32 b, FE_MenuItem *item, char *tag, 
     }
     FE_RenderImage(10, x + 139 - fe->slideX, y - 4, x + 171 - fe->slideX, y + 28, 0.0f);
     FE_SelectFont(1);
+#ifdef VERSION_RELEASE
+    if (strcasecmp(tag, "memory card (PS2)") == 0 || strcasecmp(tag, "carte m\351moire (PS2)") == 0 ||
+        strcasecmp(tag, "blick nach hinten") == 0) {
+#else
     if (!strcmp(tag, "Memory card (PS2)")) {
+#endif
         FO_vSetCurrentSpacingScaleFactor(1.0f);
         FO_vSetCurrentScaleFactor(0.94f, 0.95f);
         x -= 4;

@@ -168,6 +168,17 @@ void Physics_AddDampeningForce(Physics *self, f32 amount)
     Vec_AddTo(&self->force, &force, &self->force);
 }
 
+#ifdef VERSION_RELEASE
+static inline void Physics_Displace(Physics *self)
+{
+    if (self->flags & PHYSICS_DISPLACED) {
+        Vec_Add(&self->matrix.row[3], &self->matrix.row[3], &self->displacement);
+        ClearQuad(&self->displacement);
+        self->flags &= ~PHYSICS_DISPLACED;
+    }
+}
+#endif
+
 void Physics_UpdatePositionAndOrientationAndDisplace(Physics *self, f32 dt)
 {
     Vec4 step;
@@ -179,9 +190,13 @@ void Physics_UpdatePositionAndOrientationAndDisplace(Physics *self, f32 dt)
         return;
     }
     if (!(self->flags & PHYSICS_FIXED)) {
+#ifdef VERSION_RELEASE
+        Physics_Displace(self);
+#else
         Vec_Add(&self->matrix.row[3], &self->matrix.row[3], &self->displacement);
         ClearQuad(&self->displacement);
         CopyQuad(&self->lastDisplacement, &self->displacement);
+#endif
         Vec_Scale(&step, &self->spin, dt);
         PhysicsUtil_RotateMatrixAboutWorldVector(&self->matrix, &step);
         Vec_Sub(&arm, &self->matrix.row[3], &self->center);
@@ -191,6 +206,26 @@ void Physics_UpdatePositionAndOrientationAndDisplace(Physics *self, f32 dt)
         self->distance += Vec_Length(&step);
         Vec_AddTo(&self->matrix.row[3], &self->matrix.row[3], &step);
     }
+#ifdef VERSION_RELEASE
+    if (self->spin.w != 0.0f) {
+        self->spin.w = 0.0f;
+    }
+    if (self->velocity.w != 0.0f) {
+        self->velocity.w = 0.0f;
+    }
+    if (self->matrix.row[0].w != 0.0f) {
+        self->matrix.row[0].w = 0.0f;
+    }
+    if (self->matrix.row[1].w != 0.0f) {
+        self->matrix.row[1].w = 0.0f;
+    }
+    if (self->matrix.row[2].w != 0.0f) {
+        self->matrix.row[2].w = 0.0f;
+    }
+    if (self->matrix.row[3].w != 1.0f) {
+        self->matrix.row[3].w = 1.0f;
+    }
+#endif
     Vec_Add(&center, &self->centerShift, &self->centerOffset);
     center.w = 1.0f;
     Mat_Load(&self->matrix);
@@ -202,9 +237,14 @@ void Physics_Simulate(Physics *self, f32 dt, f32 energy)
     Vec4 change;
     f32 scale;
 
+#ifdef VERSION_RELEASE
+    CopyQuad(&self->lastDisplacement, &self->displacement);
+    Physics_Displace(self);
+#else
     Vec_Add(&self->matrix.row[3], &self->matrix.row[3], &self->displacement);
     CopyQuadTo(&self->displacement, &self->lastDisplacement);
     ClearQuad(&self->displacement);
+#endif
     Vec_AddTo(&self->force, &self->weightForce, &self->force);
     if (self->dampening != 0.0f) {
         scale = -self->dampening;

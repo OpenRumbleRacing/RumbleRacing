@@ -25,6 +25,10 @@ extern s32 *gTimerVars;
 #include "ukernel.h"
 #include "umisc.h"
 
+#ifdef VERSION_RELEASE
+extern Vec4 gSndToPlayPosition;
+#endif
+
 #define STACK_SIZE 8
 
 enum {
@@ -151,6 +155,20 @@ void Variables_UpdateTimer(s32 ticks)
         }
     }
 }
+
+#ifdef VERSION_RELEASE
+STATIC void Variables_SetSoundPosition(Actor *actor)
+{
+    if (gSndToPlayIndex) {
+        if (actor) {
+            CopyQuad(&gSndToPlayPosition, &actor->position);
+            gSndToPlayPosition.w = 1.0f;
+        } else {
+            ClearQuad(&gSndToPlayPosition);
+        }
+    }
+}
+#endif
 
 static inline s32 Abs(s32 x)
 {
@@ -391,15 +409,21 @@ s32 Variables_Parse(s8 *p, s32 killed, s32 value, Actor *actor)
                 if (b) {
                     continue;
                 }
+#ifdef VERSION_RELEASE
+                Variables_SetSoundPosition(actor);
+#endif
                 return a;
             case VAR_OP_READ_ACTOR:
                 if (b == 0) {
                     a = actor->cmd(ACTOR_CMD_READDATA, actor, (void *)a, NULL);
                 } else if (b >= 0) {
                     a = Kernel_ReadDataFromActor(b, (void *)a);
-                } else {
+                }
+#ifndef VERSION_RELEASE
+                else {
                     continue;
                 }
+#endif
                 break;
             case VAR_OP_MSG_TO_ACTOR:
                 if (c == 0) {
@@ -429,6 +453,9 @@ s32 Variables_Parse(s8 *p, s32 killed, s32 value, Actor *actor)
         }
         stk[n++] = a;
     } while (*p);
+#ifdef VERSION_RELEASE
+    Variables_SetSoundPosition(actor);
+#endif
     return stk[--n];
 }
 

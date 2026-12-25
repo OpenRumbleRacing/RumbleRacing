@@ -47,5 +47,8 @@ ResChunk *Resources_GetChunkInBuffer(void *buf, u32 size, u32 tag, s32 id);
 void      Resources_UpdateOldResourceTime(Resource *res);
 void      Resources_Add(Resource *res);
 Resource *Resources_Get(s32 key1, s32 key2);
+#ifdef VERSION_RELEASE
+Resource *Resources_Find(s32 key1, s32 key2);
+#endif
 
 #endif

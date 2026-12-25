@@ -138,6 +138,12 @@ STATIC void RocketCarAssembly_Update(Vehicle *vehicle, f32 dt, VehicleAssembly *
         } \
     }
 
+#ifdef VERSION_RELEASE
+#define ASSEMBLY_FLAGS(init) ((init)->body->flags)
+#else
+#define ASSEMBLY_FLAGS(init) 0
+#endif
+
 static inline void Vec_Invert(Vec4 *d, const Vec4 *a)
 {
     d->x = 1.0f / a->x;
@@ -396,7 +402,11 @@ extern s8        gTrailColors[6][2][3];
 extern Vec4      gFrontEndCarPosition[2];
 
 void  Collider_RegainWorldPosition(Vehicle *vehicle, VehicleCollision *collision, BoxPhysics *body);
+#ifdef VERSION_RELEASE
+STATIC void VehicleEffects_Update(Vehicle *vehicle, f32 dt, s32 effects);
+#else
 STATIC void VehicleEffects_Update(Vehicle *vehicle, f32 dt);
+#endif
 STATIC void VehicleSuspension_Simulate(Vehicle *vehicle, f32 dt);
 
 extern TerrainEffect gTerrainData[];
@@ -449,6 +459,9 @@ void Vehicle_Reset(Vehicle *vehicle)
     vehicle->body->flags &= ~PHYSICS_ASLEEP;
     vehicle->flags |= OBJECT_REPLACED;
     gTotalTime = 0.0f;
+#ifdef VERSION_RELEASE
+    Mat_Copy(&vehicle->lastMatrix, &vehicle->body->matrix);
+#endif
     vehicle->assembly->update(vehicle, 0.0f, vehicle->assembly);
     Vec_AddTo(&center, &vehicle->body->centerOffset, &vehicle->body->centerShift);
     center.w = 1.0f;
@@ -462,6 +475,16 @@ void Vehicle_Reset(Vehicle *vehicle)
             SkidMark_Reset(vehicle->skidMarks[i]);
         }
     }
+#ifdef VERSION_RELEASE
+    vehicle->trickFailTimer = 0.0f;
+    vehicle->numTrickEvents = 0;
+    vehicle->powerups &= ~VEHICLE_STUNT;
+    vehicle->trailFade = 0.0f;
+    vehicle->rollAngle = 0.0f;
+    vehicle->pitchAngle = 0.0f;
+    vehicle->tumbleAngle = 0.0f;
+    CopyQuadTo(&vehicle->body->matrix.row[3], &vehicle->collision->position);
+#endif
 }
 
 STATIC void VehicleEngineInit(Vehicle *vehicle, VehicleEngine *engine, VehicleEngineInitInfo *info)
@@ -778,6 +801,93 @@ STATIC void Vehicle_ParseTricksPass1(Vehicle *vehicle)
     vehicle->numTrickEvents = n;
 }
 
+#ifdef VERSION_RELEASE
+STATIC s32 Vehicle_CalculateTrickReward(Vehicle *vehicle)
+{
+    u8 event;
+    s32 total;
+    s32 changed;
+    s32 i;
+    s32 value;
+    s32 factor;
+    s32 count;
+
+    total = 0;
+    i = 0;
+    factor = 0;
+    if (vehicle->numTrickEvents == 0) {
+        return 0;
+    }
+    Vehicle_ParseTricksPass1(vehicle);
+    event = vehicle->trickEvents[0];
+    count = vehicle->numTrickEvents;
+    changed = 0;
+    do {
+        i++;
+        switch (event) {
+        case TRICK_ROLL_BACK:
+        case TRICK_ROLL:
+            factor += 3;
+            value = 250;
+            break;
+        case TRICK_PITCH:
+            factor += 3;
+            value = 1000;
+            break;
+        case TRICK_PITCH_BACK:
+            factor += 3;
+            value = 1250;
+            break;
+        case TRICK_TUMBLE:
+            factor += 3;
+            value = 2000;
+            break;
+        case TRICK_TUMBLE_BACK:
+            factor += 3;
+            value = 2500;
+            break;
+        case TRICK_DOUBLE + TRICK_ROLL_BACK:
+        case TRICK_DOUBLE + TRICK_ROLL:
+            factor += 4;
+            value = 500;
+            break;
+        case TRICK_DOUBLE + TRICK_PITCH:
+            factor += 4;
+            value = 2000;
+            break;
+        case TRICK_DOUBLE + TRICK_PITCH_BACK:
+            factor += 4;
+            value = 2500;
+            break;
+        case TRICK_DOUBLE + TRICK_TUMBLE:
+            factor += 4;
+            value = 4000;
+            break;
+        case TRICK_DOUBLE + TRICK_TUMBLE_BACK:
+            factor += 4;
+            value = 5000;
+            break;
+        default:
+            value = 0;
+            break;
+        }
+        if (changed) {
+            value *= 2;
+        }
+        value = value * factor / 4;
+        total += value;
+        if (i < count) {
+            event = vehicle->trickEvents[i];
+            if (event != vehicle->trickEvents[i - 1]) {
+                changed = 1;
+            } else {
+                changed = 0;
+            }
+        }
+    } while (i < count);
+    return total;
+}
+#else
 STATIC s32 Vehicle_CalculateTrickReward(Vehicle *vehicle)
 {
     u8 event;
@@ -843,6 +953,7 @@ STATIC s32 Vehicle_CalculateTrickReward(Vehicle *vehicle)
     } while (i < count);
     return total;
 }
+#endif
 
 STATIC void Vehicle_TestForTrickEvent(Vehicle *vehicle, f32 turns)
 {
@@ -874,20 +985,32 @@ STATIC void Vehicle_TestForTrickEvent(Vehicle *vehicle, f32 turns)
         vehicle->rollAngle = x - PI;
         Vehicle_AddTrickEvent(vehicle, TRICK_ROLL);
         vehicle->tumbleAngle = 0.0f;
+#ifdef VERSION_RELEASE
+        vehicle->pitchAngle = 0.0f;
+#endif
     } else if (x < least) {
         vehicle->rollAngle = PI + x;
         Vehicle_AddTrickEvent(vehicle, TRICK_ROLL_BACK);
         vehicle->tumbleAngle = 0.0f;
+#ifdef VERSION_RELEASE
+        vehicle->pitchAngle = 0.0f;
+#endif
     }
     z = vehicle->pitchAngle;
     if (z > angle) {
         vehicle->pitchAngle = z - PI;
         Vehicle_AddTrickEvent(vehicle, TRICK_PITCH);
         vehicle->tumbleAngle = 0.0f;
+#ifdef VERSION_RELEASE
+        vehicle->rollAngle = 0.0f;
+#endif
     } else if (z < least) {
         vehicle->pitchAngle = PI + z;
         Vehicle_AddTrickEvent(vehicle, TRICK_PITCH_BACK);
         vehicle->tumbleAngle = 0.0f;
+#ifdef VERSION_RELEASE
+        vehicle->rollAngle = 0.0f;
+#endif
     }
 }
 
@@ -1560,6 +1683,9 @@ void Vehicle_PauseSfx(Vehicle *vehicle, s32 pause)
 void Vehicle_Draw(Vehicle *vehicle)
 {
     vehicle->assembly->render(vehicle->assembly, vehicle->renderArg);
+#ifdef VERSION_RELEASE
+    vehicle->powerups |= VEHICLE_DRAWN;
+#endif
 }
 
 STATIC void Vehicle_PreProcess(Vehicle *vehicle)
@@ -2695,7 +2821,11 @@ STATIC void BasicVehicleAssembly_Render(VehicleAssembly *assembly, s32 arg)
             if (assembly->exhaust.model) {
                 VM_vAddObjectToCurrentViewportObjectsList(&assembly->exhaust, 0);
             }
+#ifdef VERSION_RELEASE
+            if (assembly->unk_0B0.model && gNumPlayers < 2) {
+#else
             if (assembly->unk_0B0.model) {
+#endif
                 VM_vAddObjectToCurrentViewportObjectsList(&assembly->unk_0B0, 0);
             }
             if (assembly->glows[0].model) {
@@ -2828,42 +2958,42 @@ STATIC void Vehicle_InitBasicVehicleAssembly(VehicleAssemblyInit *init, VehicleA
     assembly->tireModels[3] = init->tireModels[3];
     Mat_Copy(&assembly->mounts, &init->mounts);
     VehicleAssembly_SetTireMounts(assembly, 0.0f);
-    Object_Init(&assembly->tires[1], assembly->tireModels[0], 0);
-    Object_Init(&assembly->tires[0], assembly->tireModels[0], 0);
-    Object_Init(&assembly->tires[2], assembly->tireModels[1], 0);
-    Object_Init(&assembly->tires[3], assembly->tireModels[1], 0);
+    Object_Init(&assembly->tires[1], assembly->tireModels[0], ASSEMBLY_FLAGS(init));
+    Object_Init(&assembly->tires[0], assembly->tireModels[0], ASSEMBLY_FLAGS(init));
+    Object_Init(&assembly->tires[2], assembly->tireModels[1], ASSEMBLY_FLAGS(init));
+    Object_Init(&assembly->tires[3], assembly->tireModels[1], ASSEMBLY_FLAGS(init));
     assembly->tires[1].lightEnv = init->lightEnv;
     assembly->tires[0].lightEnv = init->lightEnv;
     assembly->tires[2].lightEnv = init->lightEnv;
     assembly->tires[3].lightEnv = init->lightEnv;
-    Object_Init(&assembly->exhaust, init->exhaustModel, 0);
-    Object_Init(&assembly->unk_0B0, init->unk_60, 0);
-    Object_Init(&assembly->unk_1D0, init->unk_68, 0);
+    Object_Init(&assembly->exhaust, init->exhaustModel, ASSEMBLY_FLAGS(init));
+    Object_Init(&assembly->unk_0B0, init->unk_60, ASSEMBLY_FLAGS(init));
+    Object_Init(&assembly->unk_1D0, init->unk_68, ASSEMBLY_FLAGS(init));
     assembly->exhaust.lightEnv = init->lightEnv;
     assembly->unk_0B0.lightEnv = init->lightEnv;
     assembly->unk_1D0.lightEnv = init->lightEnv;
     if (init->flags & 3) {
         glow = (Object3D **)Resources_Get(TAG_O3D, 0x1772);
         if (glow) {
-            Object_Init(&assembly->glows[0], *glow, 0);
+            Object_Init(&assembly->glows[0], *glow, ASSEMBLY_FLAGS(init));
             if (init->flags & 2) {
-                Object_Init(&assembly->glows[1], *glow, 0);
+                Object_Init(&assembly->glows[1], *glow, ASSEMBLY_FLAGS(init));
             } else {
-                Object_Init(&assembly->glows[1], NULL, 0);
+                Object_Init(&assembly->glows[1], NULL, ASSEMBLY_FLAGS(init));
             }
             size = 2.0f * assembly->glows[0].model->boxMax.v[0];
             assembly->glowScale[1] = assembly->glowScale[0] =
                 AbsFloat(init->mounts.row[2].x - init->mounts.row[3].x) / size;
             assembly->glowScale[2] = assembly->glowScale[0];
         } else {
-            Object_Init(&assembly->glows[0], NULL, 0);
-            Object_Init(&assembly->glows[1], NULL, 0);
+            Object_Init(&assembly->glows[0], NULL, ASSEMBLY_FLAGS(init));
+            Object_Init(&assembly->glows[1], NULL, ASSEMBLY_FLAGS(init));
         }
         assembly->glows[0].lightEnv = init->lightEnv;
         assembly->glows[1].lightEnv = init->lightEnv;
     } else {
-        Object_Init(&assembly->glows[0], NULL, 0);
-        Object_Init(&assembly->glows[1], NULL, 0);
+        Object_Init(&assembly->glows[0], NULL, ASSEMBLY_FLAGS(init));
+        Object_Init(&assembly->glows[1], NULL, ASSEMBLY_FLAGS(init));
     }
     CopyQuad(&assembly->exhaustOffset, &init->exhaustOffset);
     assembly->update = BasicVehicleAssembly_Update;
@@ -3071,8 +3201,8 @@ STATIC void RocketCarAssembly_Update(Vehicle *vehicle, f32 dt, VehicleAssembly *
 STATIC void Vehicle_InitRocketCarAssembly(VehicleAssemblyInit *init, RocketCarAssembly *assembly)
 {
     Vehicle_InitBasicVehicleAssembly(init, &assembly->base);
-    Object_Init(&assembly->first, init->moverModels[0], 0);
-    Object_Init(&assembly->second, init->moverModels[2], 0);
+    Object_Init(&assembly->first, init->moverModels[0], ASSEMBLY_FLAGS(init));
+    Object_Init(&assembly->second, init->moverModels[2], ASSEMBLY_FLAGS(init));
     assembly->first.lightEnv = init->lightEnv;
     assembly->models[0] = init->moverModels[0];
     assembly->models[1] = init->moverModels[1];
@@ -3147,7 +3277,7 @@ STATIC void RoadCaptainExtraAssembly_Update(Vehicle *vehicle, f32 dt, RoadCaptai
 STATIC void Vehicle_InitRoadCaptainExtraAssembly(RoadCaptainExtraAssemblyInit *init, RoadCaptainExtraAssembly *assembly)
 {
     assembly->body = init->body;
-    Object_Init(&assembly->object, init->model, 0);
+    Object_Init(&assembly->object, init->model, ASSEMBLY_FLAGS(init));
     assembly->object.lightEnv = NULL;
     CopyQuad(&assembly->offset, &init->offset);
     assembly->frame = 0;
@@ -3170,7 +3300,11 @@ static inline s32 ParticleInfo_IsBad(s32 kind)
     return kind < 0 || kind >= gNumParticleTypes;
 }
 
+#ifdef VERSION_RELEASE
+STATIC void VehicleEffects_Update(Vehicle *vehicle, f32 dt, s32 effects)
+#else
 STATIC void VehicleEffects_Update(Vehicle *vehicle, f32 dt)
+#endif
 {
     f32 slips[4];
     Vec4 velocity;
@@ -3536,6 +3670,65 @@ pick:
     }
 }
 
+#ifdef VERSION_RELEASE
+STATIC void SideTumbleCar(Vehicle *vehicle, Vehicle *other, s32 side, s32 kind, s32 glow, f32 speed)
+{
+    Vec4 v;
+    SFXGlowInit init;
+    f32 scale;
+    f32 amount;
+    f32 x;
+
+    if (vehicle->car->team != other->car->team && !(vehicle->powerups & (VEHICLE_POWERUP_3 | VEHICLE_POWERUP_INVINCIBLE))) {
+        if (speed > 7.5f) {
+            scale = 1.0f;
+        } else {
+            scale = speed / 7.5f;
+        }
+        if (kind & 0xC) {
+            x = 0.75f * scale;
+            if (x > 0.75f) {
+                x = 0.75f;
+            }
+            amount = scale;
+            vehicle->body->velocity.y += x;
+        } else {
+            amount = 0.5f * scale;
+        }
+        x = 0.5f * scale;
+        if (x > 0.45f) {
+            x = 0.45f;
+        }
+        Vec_Scale(&v, &other->body->velocity, x);
+        Vec_Add(&vehicle->body->velocity, &vehicle->body->velocity, &v);
+        x = 8.0f * PI * amount;
+        if (x > 22.0f) {
+            x = 22.0f;
+        }
+        if (side & 1) {
+            Vec_Scale(&v, &vehicle->body->matrix.row[2], x);
+        } else {
+            Vec_Scale(&v, &vehicle->body->matrix.row[2], -x);
+        }
+        Vec_Add(&vehicle->body->spin, &vehicle->body->spin, &v);
+        vehicle->flags |= OBJECT_TIPPED | OBJECT_LOOSE;
+        if (glow) {
+            CopyQuad(&init.position, &vehicle->body->matrix.row[3]);
+            init.flags = 2;
+            init.radius = 0.5f * vehicle->car->radius;
+            init.endRadius = 2.0f * vehicle->car->radius;
+            init.innerOffset = -0.03125f;
+            init.red = 0.5f;
+            init.green = 0.5f;
+            init.blue = 0.7f;
+            init.alpha = 0.4f * scale;
+            init.duration = 0.3f;
+            init.matrix = &vehicle->body->matrix;
+            SFXGlow_Add(&init);
+        }
+    }
+}
+#else
 STATIC void SideTumbleCar(Vehicle *vehicle, Vehicle *other, s32 side, f32 speed)
 {
     Vec4 v;
@@ -3579,7 +3772,67 @@ STATIC void SideTumbleCar(Vehicle *vehicle, Vehicle *other, s32 side, f32 speed)
         }
     }
 }
+#endif
 
+#ifdef VERSION_RELEASE
+STATIC void ForwardTumbleCar(Vehicle *vehicle, Vehicle *other, s32 side, s32 kind, s32 glow, f32 speed)
+{
+    Vec4 v;
+    SFXGlowInit init;
+    f32 scale;
+    f32 amount;
+    f32 x;
+
+    if (vehicle->car->team != other->car->team && !(vehicle->powerups & (VEHICLE_POWERUP_3 | VEHICLE_POWERUP_INVINCIBLE))) {
+        if (speed > 7.5f) {
+            scale = 1.0f;
+        } else {
+            scale = speed / 7.5f;
+        }
+        if (kind & 0xC) {
+            x = 1.125f * scale;
+            if (x > 0.75f) {
+                x = 0.75f;
+            }
+            amount = scale;
+            vehicle->body->velocity.y += x;
+        } else {
+            amount = 0.5f * scale;
+        }
+        x = 0.5f * scale;
+        if (x > 0.45f) {
+            x = 0.45f;
+        }
+        Vec_Scale(&v, &other->body->velocity, x);
+        Vec_Add(&vehicle->body->velocity, &vehicle->body->velocity, &v);
+        x = 8.0f * PI * amount;
+        if (x > 22.0f) {
+            x = 22.0f;
+        }
+        if (side & 4) {
+            Vec_Scale(&v, &vehicle->body->matrix.row[0], -x);
+        } else {
+            Vec_Scale(&v, &vehicle->body->matrix.row[0], x);
+        }
+        Vec_Add(&vehicle->body->spin, &vehicle->body->spin, &v);
+        vehicle->flags |= OBJECT_TIPPED | OBJECT_LOOSE;
+        if (glow) {
+            CopyQuad(&init.position, &vehicle->body->matrix.row[3]);
+            init.flags = 2;
+            init.radius = 0.5f * vehicle->car->radius;
+            init.endRadius = 2.0f * vehicle->car->radius;
+            init.innerOffset = -0.03125f;
+            init.red = 0.5f;
+            init.green = 0.5f;
+            init.blue = 0.7f;
+            init.alpha = 0.4f * scale;
+            init.duration = 0.3f;
+            init.matrix = &vehicle->body->matrix;
+            SFXGlow_Add(&init);
+        }
+    }
+}
+#else
 STATIC void ForwardTumbleCar(Vehicle *vehicle, Vehicle *other, s32 side, f32 speed)
 {
     Vec4 v;
@@ -3623,7 +3876,36 @@ STATIC void ForwardTumbleCar(Vehicle *vehicle, Vehicle *other, s32 side, f32 spe
         }
     }
 }
+#endif
 
+#ifdef VERSION_RELEASE
+STATIC void SpinCar(Vehicle *vehicle, Vehicle *other, s32 side, f32 speed)
+{
+    Vec4 v;
+    BoxPhysics *body;
+    f32 amount = vehicle->collision->localPoint.x / vehicle->collision->maxX;
+
+    if (vehicle->car->team != other->car->team && !(vehicle->powerups & (VEHICLE_POWERUP_3 | VEHICLE_POWERUP_TIRES | VEHICLE_POWERUP_INVINCIBLE))) {
+        if (amount >= 0.0f && amount < 0.25f) {
+            amount = 0.25f;
+        } else if (amount < 0.0f && amount > -0.25f) {
+            amount = -0.25f;
+        }
+        amount *= speed;
+        if (side & 4) {
+            body = vehicle->body;
+            Vec_Scale(&v, &body->matrix.row[1], PI / 16.0f * amount);
+        } else {
+            body = vehicle->body;
+            Vec_Scale(&v, &body->matrix.row[1], -PI / 16.0f * amount);
+        }
+        Vec_Add(&vehicle->body->spin, &vehicle->body->spin, &v);
+        vehicle->recovery = -2.0f;
+        vehicle->powerups |= VEHICLE_POWERUP_SPIN;
+        vehicle->flags |= OBJECT_LOOSE;
+    }
+}
+#else
 STATIC void SpinCar(Vehicle *vehicle, Vehicle *other, s32 side, f32 speed)
 {
     Vec4 v;
@@ -3650,8 +3932,241 @@ STATIC void SpinCar(Vehicle *vehicle, Vehicle *other, s32 side, f32 speed)
         vehicle->flags |= OBJECT_LOOSE;
     }
 }
+#endif
 
 #pragma fast_fptosi on
+#ifdef VERSION_RELEASE
+STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt, s32 effects)
+{
+    Vec4 slowPoint;
+    Vec4 fastPoint;
+    Vec4 push;
+    Vec4 lift;
+    Vec4 force;
+    Vec4 arm;
+    Vehicle *fast;
+    f32 dot;
+    Vehicle *slow;
+    s32 slowSide;
+    f32 hit;
+    s32 fastSide;
+    f32 speed;
+    f32 ratio;
+    f32 along;
+    s32 sound;
+    Vehicle *other;
+    s32 sides;
+    s32 stream;
+
+    if (vehicle->collision->flags & COLLISION_OBJECT) {
+        if (vehicle->suspension.wheelsOnGround) {
+            other = vehicle->other;
+            if (other->flags & OBJECT_VEHICLE && other->other == vehicle &&
+                !(other->powerups & (VEHICLE_POWERUP_3 | VEHICLE_POWERUP_TIRES | VEHICLE_POWERUP_INVINCIBLE))) {
+                if (AbsFloat(Vec_Dot(&other->collision->normal, &other->body->matrix.row[0])) > 0.9f) {
+                    dot = Vec_Dot(&other->collision->normal, &vehicle->suspension.contacts[0].forward);
+                    if (dot < 0.0f) {
+                        if (dot < -0.5f) {
+                            dot = -0.5f;
+                        }
+                        Vec_ScaleBy(&force, 15.0f * (vehicle->body->weight * dot), &vehicle->other->collision->normal);
+                        Vec_SubTo(&arm, &vehicle->other->collision->point, &vehicle->other->body->center);
+                        Physics_AddTorquingForceOneAxis(1.0f, vehicle->other->body, &force, &arm, 1);
+                        other->powerups |= VEHICLE_POWERUP_PUSHED;
+                    }
+                }
+            }
+        }
+        if (vehicle->other && !(vehicle->powerups & (VEHICLE_POWERUP_SPIN | VEHICLE_POWERUP_INVINCIBLE)) &&
+            vehicle->other->flags & OBJECT_SPINS_CARS &&
+            (!((Tumbler *)vehicle->other)->owner || ((Tumbler *)vehicle->other)->owner->team != vehicle->car->team) &&
+            !(vehicle->flags & OBJECT_TIPPED)) {
+            vehicle->body->velocity.y += 2.1875f;
+            vehicle->body->spin.z += 1.5f * PI;
+            vehicle->body->spin.x += 1.75f * PI;
+            vehicle->flags |= OBJECT_TIPPED | OBJECT_LOOSE;
+            UAudio_AddSampleSound(0x123, &vehicle->body->matrix.row[3], 1.0f, 1.0f);
+            vehicle->other->flags &= ~OBJECT_SPINS_CARS;
+            if (vehicle->car->type == ACTOR_PLAYER_CAR) {
+                stream = Stream_GetRandomStreamIndex(40, 5);
+                if (stream >= 0) {
+                    Stream_RequestPlayBack(stream, vehicle->car, 1);
+                }
+            }
+        }
+        if (effects) {
+            ParticleSystem_AddBurst(vehicle->scrapeEffect, 0x25, &vehicle->collision->point, 0, 5);
+            ParticleSystem_AddParticle(vehicle->hitEffect, 0x32, &vehicle->collision->localPoint, 0);
+        }
+        vehicle->recovery = 0.0f;
+        if (vehicle->objectTimer == 0.0f) {
+            hit = vehicle->collision->speed;
+            if (hit >= 0.125f) {
+                Vehicle_Rumble(vehicle, 4.0f * hit);
+            }
+            other = vehicle->other;
+            if (other->flags & OBJECT_VEHICLE && !(other->flags & OBJECT_RAMMED)) {
+                if (vehicle->powerups & VEHICLE_POWERUP_3 && !(other->powerups & (VEHICLE_POWERUP_3 | VEHICLE_POWERUP_INVINCIBLE)) &&
+                    other->car->team != vehicle->car->team) {
+                    other->body->velocity.y += 2.1875f;
+                    other->body->spin.z += 1.9f * PI;
+                    other->body->spin.x += 1.5f * PI;
+                    other->flags |= OBJECT_TIPPED | OBJECT_LOOSE | OBJECT_RAMMED;
+                    UAudio_AddSampleSound(0x123, &other->body->matrix.row[3], 1.0f, 1.0f);
+                    if (other->car->type == ACTOR_PLAYER_CAR) {
+                        stream = Stream_GetRandomStreamIndex(33, 5);
+                        if (stream >= 0) {
+                            Stream_RequestPlayBack(stream, other->car, 1);
+                        }
+                    }
+                }
+                if (!(vehicle->other->flags & OBJECT_LOOSE)) {
+                    vehicle->recovery = 0.0f;
+                    if (vehicle->body->speed > vehicle->other->body->speed) {
+                        slow = vehicle->other;
+                        fast = vehicle;
+                    } else {
+                        slow = vehicle;
+                        fast = vehicle->other;
+                    }
+                    if (slow->car->type == ACTOR_PLAYER_CAR) {
+                        stream = Stream_GetRandomStreamIndex(3, 5);
+                        if (stream >= 0) {
+                            Stream_RequestPlayBack(stream, slow->car, 1);
+                        }
+                    } else if (fast->car->type == ACTOR_PLAYER_CAR) {
+                        stream = Stream_GetRandomStreamIndex(3, 5);
+                        if (stream >= 0) {
+                            Stream_RequestPlayBack(stream, fast->car, 1);
+                        }
+                    }
+                    speed = slow->collision->speed <= fast->collision->speed ? fast->collision->speed
+                                                                              : slow->collision->speed;
+                    if (effects) {
+                        if (speed > 0.25f) {
+                            ParticleSystem_AddParticle(slow->hitEffect, 0x2D, &slow->collision->localPoint, 0);
+                        } else if (speed > 0.125f) {
+                            ParticleSystem_AddParticle(slow->hitEffect, 0x2D, &slow->collision->localPoint, 0);
+                        }
+                    }
+                    Vec_Normalize(&slowPoint, &slow->collision->localPoint);
+                    Vec_Normalize(&fastPoint, &fast->collision->localPoint);
+                    if (slow->collision->localPoint.x > 0.95f * slow->collision->maxX) {
+                        slowSide = 1;
+                    } else if (slow->collision->localPoint.x < 0.95f * slow->collision->minX) {
+                        slowSide = 2;
+                    } else {
+                        slowSide = 0;
+                    }
+                    if (slow->collision->localPoint.z > slow->collision->maxZ * 0.95f) {
+                        slowSide |= 4;
+                    } else if (slow->collision->localPoint.z < 0.95f * slow->collision->minZ) {
+                        slowSide |= 8;
+                    }
+                    if (fast->collision->localPoint.x > 0.95f * fast->collision->maxX) {
+                        fastSide = 1;
+                        sound = 13;
+                    } else if (fast->collision->localPoint.x < 0.95f * fast->collision->minX) {
+                        fastSide = 2;
+                        sound = 13;
+                    } else {
+                        fastSide = 0;
+                        sound = 0;
+                    }
+                    if (fast->collision->localPoint.z > 0.95f * fast->collision->maxZ) {
+                        fastSide |= 4;
+                        sound = 15;
+                    } else if (fast->collision->localPoint.z < 0.95f * fast->collision->minZ) {
+                        fastSide |= 8;
+                        sound = 15;
+                    }
+                    sides = slowSide | fastSide;
+                    if (sound & 0xFFFF) {
+                        UAudio_CollisionSound(sound, &slow->body->matrix.row[3], slow->collision->speed);
+                    }
+                    if (speed > 1.0f) {
+                        if (sides == 0xC) {
+                            if (speed > 6.0f) {
+                                ForwardTumbleCar(slow, fast, slowSide, fastSide, effects, speed);
+                            } else if (speed > 4.0f) {
+                                SpinCar(slow, fast, slowSide, 2.0f);
+                            } else {
+                                SpinCar(slow, fast, slowSide, 1.0f);
+                            }
+                        } else if (speed > 4.0f) {
+                            if (sides & 0xC && sides & 3) {
+                                if (slowSide & 3 && fast->body->speed > 3.0f) {
+                                    SideTumbleCar(slow, fast, slowSide, fastSide, effects, speed);
+                                }
+                            } else if (sides == 4) {
+                                if (speed > 6.0f) {
+                                    if (fast->body->speed > 6.0f) {
+                                        ForwardTumbleCar(slow, fast, slowSide, fastSide, effects, speed);
+                                    }
+                                    if (slow->body->speed > 6.0f) {
+                                        ForwardTumbleCar(fast, slow, fastSide, slowSide, effects, speed);
+                                    }
+                                } else {
+                                    if (fast->body->speed > 4.0f) {
+                                        SpinCar(slow, fast, slowSide, 1.0f);
+                                    }
+                                    if (slow->body->speed > 4.0f) {
+                                        SpinCar(fast, slow, fastSide, 1.0f);
+                                    }
+                                }
+                            }
+                        }
+                        if (speed > 0.1875f && !(slow->powerups & (VEHICLE_POWERUP_3 | VEHICLE_POWERUP_INVINCIBLE))) {
+                            ratio = fast->body->mass * fast->body->hitMassScale /
+                                    (slow->body->mass * slow->body->hitMassScale);
+                            if (ratio > 2.0f) {
+                                ratio = 2.0f;
+                            } else if (ratio < 0.5f) {
+                                ratio = 0.5f;
+                            }
+                            if (speed > 1.0f) {
+                                along = 2.4018399f;
+                                speed = 46.875f;
+                            } else {
+                                along = 2.4018399f * speed;
+                                speed = 46.875f * speed;
+                            }
+                            if (slowSide & 3) {
+                                along *= slow->body->inertia.z;
+                                speed *= ratio * slow->body->mass;
+                                if (slowSide & 1) {
+                                    Vec_Scale(&push, &slow->body->matrix.row[2], along);
+                                    Vec_Scale(&lift, &slow->body->matrix.row[0], -speed);
+                                } else {
+                                    Vec_Scale(&push, &slow->body->matrix.row[2], -along);
+                                    Vec_Scale(&lift, &slow->body->matrix.row[0], speed);
+                                }
+                                Vec_Add(&slow->body->torque, &push, &slow->body->torque);
+                                Physics_AddForce(slow->body, &lift);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        vehicle->objectTimer = 0.25f;
+    } else if (vehicle->objectTimer != 0.0f) {
+        vehicle->objectTimer -= dt;
+        if (vehicle->objectTimer < 0.0f) {
+            vehicle->objectTimer = 0.0f;
+        }
+    }
+    if (vehicle->recovery < 1.0f) {
+        vehicle->recovery += 2.0f * dt;
+        if (vehicle->recovery > 1.0f) {
+            vehicle->powerups &= ~VEHICLE_POWERUP_SPIN;
+            vehicle->recovery = 1.0f;
+        } else if (vehicle->recovery > 0.2f) {
+            vehicle->powerups &= ~VEHICLE_POWERUP_PUSHED;
+        }
+    }
+}
+#else
 STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt)
 {
     Vec4 slowPoint;
@@ -3855,6 +4370,7 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt)
         }
     }
 }
+#endif
 
 STATIC void Vehicle_ManagePowerups(Vehicle *vehicle, f32 dt)
 {
@@ -3892,7 +4408,11 @@ STATIC void Vehicle_ManagePowerups(Vehicle *vehicle, f32 dt)
     }
 }
 
+#ifdef VERSION_RELEASE
+STATIC void Vehicle_ManageCollisions(Vehicle *vehicle, f32 dt, s32 effects)
+#else
 STATIC void Vehicle_ManageCollisions(Vehicle *vehicle, f32 dt)
+#endif
 {
     Vec4 local;
     Vec4 world;
@@ -4059,6 +4579,9 @@ static inline void Vehicle_CheckWorldPosition(Vehicle *vehicle)
         Vehicle_PreProcess(vehicle);
         Vehicle_ComputeTerrainInfo(vehicle);
         ClearQuad(&vehicle->body->displacement);
+#ifdef VERSION_RELEASE
+        vehicle->body->flags &= ~PHYSICS_DISPLACED;
+#endif
         if (vehicle->collision->flags & COLLISION_NO_GROUND) {
             Vehicle_Reset(vehicle);
         }
@@ -4130,11 +4653,24 @@ STATIC void Vehicle_Simulate(Vehicle *vehicle, f32 dt)
     u8 lastGrounded;
     u8 mask;
     s32 front;
+#ifdef VERSION_RELEASE
+    s32 reward;
+    s32 effects;
+#endif
 
+#ifdef VERSION_RELEASE
+    if (vehicle->powerups & VEHICLE_DRAWN) {
+        effects = CPU_LOAD < 81 ? 1 : 0;
+    } else {
+        effects = 0;
+    }
+    vehicle->flags &= ~OBJECT_REPLACED;
+#else
     vehicle->flags &= ~OBJECT_REPLACED;
     if (!gSimCars) {
         return;
     }
+#endif
     lastFlags = vehicle->flags;
     step = dt > 1.0f / 60.0f ? 1.0f / 60.0f : dt;
     gsTotalSimTime += dt;
@@ -4144,9 +4680,13 @@ STATIC void Vehicle_Simulate(Vehicle *vehicle, f32 dt)
             vehicle->turboTimer = 0.0f;
         }
     }
+#ifdef VERSION_RELEASE
+    VehicleEffects_Update(vehicle, dt, effects);
+#else
     if (CPU_LOAD < 90) {
         VehicleEffects_Update(vehicle, dt);
     }
+#endif
     if (vehicle->fenceTimer != 0.0f && vehicle->body->speed < 1.25f && vehicle->suspension.wheelsOnGround) {
         if (vehicle->control.steer > vehicle->control.maxSteerFast) {
             force = -(13.6771622f * vehicle->body->inertia.y);
@@ -4163,7 +4703,12 @@ STATIC void Vehicle_Simulate(Vehicle *vehicle, f32 dt)
     }
 turned:
     Vehicle_ManagePowerups(vehicle, dt);
+#ifdef VERSION_RELEASE
+    Vehicle_ManageObjectCollisions(vehicle, dt, effects);
+    CopyQuadTo(&vehicle->body->matrix.row[3], &vehicle->collision->position);
+#else
     Vehicle_ManageObjectCollisions(vehicle, dt);
+#endif
     Physics_UpdatePositionAndOrientationAndDisplace(vehicle->body, dt);
     Vehicle_PreProcess(vehicle);
     Vehicle_ComputeTerrainInfo(vehicle);
@@ -4203,10 +4748,20 @@ turned:
         }
     }
     lastGrounded = vehicle->suspension.wheelsOnGround;
+#ifdef VERSION_RELEASE
+    VehicleSuspension_Simulate(vehicle, dt);
+    Vehicle_ManageCollisions(vehicle, dt, effects);
+    if (vehicle->inWater & WHEELS_ALL || vehicle->inWater & ~WHEELS_ALL) {
+        vehicle->flags |= OBJECT_FLOATS;
+    } else if (vehicle->waterTimer < 0.7f) {
+        vehicle->flags &= ~OBJECT_FLOATS;
+    }
+#else
     if (!(vehicle->flags & OBJECT_FLOATS)) {
         VehicleSuspension_Simulate(vehicle, dt);
     }
     Vehicle_ManageCollisions(vehicle, dt);
+#endif
     if (vehicle->powerups & VEHICLE_RIGHTING) {
         vehicle->body->flags &= ~PHYSICS_ASLEEP;
     }
@@ -4297,12 +4852,22 @@ set:
     vehicle->body->weightForce.y = -vehicle->body->weight;
     vehicle->body->simulate(vehicle->body, step);
     if (vehicle->powerups & VEHICLE_STUNT) {
+#ifdef VERSION_RELEASE
+        if (vehicle->flags & OBJECT_FLOATS || (vehicle->collision->airTime < 0.1f && vehicle->uprightness < -0.707f)) {
+            goto fail;
+        }
+#endif
         if (vehicle->powerups & VEHICLE_TUMBLING) {
             turn = Vec_Dot(&vehicle->body->spin, &vehicle->tumbleAxis);
             vehicle->tumbleAngle += turn * dt;
         } else {
+#ifdef VERSION_RELEASE
+            vehicle->rollAngle += Vec_Dot(&vehicle->body->spin, &vehicle->body->matrix.row[2]) * dt;
+            vehicle->pitchAngle += Vec_Dot(&vehicle->body->spin, &vehicle->body->matrix.row[0]) * dt;
+#else
             vehicle->rollAngle += vehicle->body->localSpin.z * dt;
             vehicle->pitchAngle += vehicle->body->localSpin.x * dt;
+#endif
         }
         Vehicle_TestForTrickEvent(vehicle, 0.95f);
         if (vehicle->suspension.wheelsOnGround) {
@@ -4330,7 +4895,15 @@ set:
         if (vehicle->trickFailTimer > 0.0f) {
             vehicle->trickFailTimer -= dt;
             if (vehicle->trickFailTimer <= 0.0f) {
+#ifdef VERSION_RELEASE
+fail:
+                reward = Vehicle_CalculateTrickReward(vehicle);
+                if (reward > 0) {
+                    ActCar_HandleStuntCompletion(vehicle->car, -reward);
+                }
+#else
                 Vehicle_CalculateTrickReward(vehicle);
+#endif
                 vehicle->trickFailTimer = 0.0f;
                 vehicle->numTrickEvents = 0;
                 Vehicle_EndTricks(vehicle);
@@ -4426,15 +4999,21 @@ set:
             vehicle->skidMarks[i]->load = (&vehicle->suspension.normalForces.x)[i];
         }
     }
+#ifdef VERSION_RELEASE
+    if (vehicle->body->matrix.row[3].y < vehicle->collision->ground && !(vehicle->flags & OBJECT_FLOATS)) {
+#else
     if (vehicle->body->matrix.row[3].y < vehicle->collision->ground) {
+#endif
         vehicle->body->matrix.row[3].y = vehicle->collision->ground;
     }
     if (vehicle->collision->flags & COLLISION_NO_GROUND) {
         Vehicle_Reset(vehicle);
     }
+#ifndef VERSION_RELEASE
     if ((vehicle->inWater & WHEELS_ALL) == WHEELS_ALL || vehicle->inWater & ~WHEELS_ALL) {
         vehicle->flags |= OBJECT_FLOATS;
     }
+#endif
     if (vehicle->flags & OBJECT_FLOATS) {
         vehicle->waterTimer -= dt;
         if (vehicle->waterTimer < 0.0f) {
@@ -4475,6 +5054,9 @@ set:
         }
         vehicle->speedSum = 0.0f;
     }
+#ifdef VERSION_RELEASE
+    vehicle->powerups &= ~VEHICLE_DRAWN;
+#endif
 }
 
 #pragma fast_fptosi reset
@@ -5023,6 +5605,68 @@ Vehicle *Vehicle_Create(VehicleInit *init)
     return vehicle;
 }
 
+#ifdef VERSION_RELEASE
+f32 Vehicle_PredictHangTime(Vehicle *vehicle)
+{
+    struct TrkPoly *poly = NULL;
+    Vec4 position;
+    f32 time;
+    f32 total = 0.0f;
+    f32 ground;
+    f32 speed;
+    f32 root;
+    f32 first;
+    f32 fall;
+    s32 i;
+
+    time = 2.0f * vehicle->body->velocity.y / GRAVITY;
+    if (time > 0.0f) {
+        position.x = vehicle->body->matrix.row[3].x + vehicle->body->velocity.x * time;
+        position.z = vehicle->body->matrix.row[3].z + vehicle->body->velocity.z * time;
+        position.y = vehicle->body->matrix.row[3].y;
+        position.w = 1.0f;
+        ground = TrkInfo_GetTerrainInfoFunc(&poly, &position, NULL, "UVehicle.c", 13092);
+        if (!poly) {
+            goto end;
+        }
+    } else {
+        time = 0.0f;
+        position.x = vehicle->body->matrix.row[3].x;
+        position.z = vehicle->body->matrix.row[3].z;
+        position.y = vehicle->body->matrix.row[3].y;
+        position.w = 1.0f;
+        ground = TrkInfo_GetTerrainInfoFunc(&poly, &position, NULL, "UVehicle.c", 13092);
+    }
+    speed = vehicle->body->velocity.y;
+    if (speed > 0.0f) {
+        speed = -speed;
+    }
+    for (i = 0; i < 10; i++) {
+        root = sqrtf(speed * speed + 2.0f * GRAVITY * (position.y - ground));
+        first = (speed + root) / GRAVITY;
+        fall = (speed - root) / GRAVITY;
+        fall = first <= fall ? fall : first;
+        if (fall < 0.0f) {
+            break;
+        }
+        position.x += vehicle->body->velocity.x * fall;
+        position.z += vehicle->body->velocity.z * fall;
+        position.y += speed * fall;
+        position.w = 1.0f;
+        speed -= GRAVITY * fall;
+        ground = TrkInfo_GetTerrainInfoFunc(&poly, &position, NULL, "UVehicle.c", 13092);
+        if (!poly) {
+            break;
+        }
+        if (position.y < ground) {
+            break;
+        }
+        total += fall;
+    }
+end:
+    return 1.12f * time + 0.95f * total;
+}
+#else
 f32 Vehicle_PredictHangTime(Vehicle *vehicle)
 {
     TrkPoly *poly = NULL;
@@ -5058,6 +5702,7 @@ f32 Vehicle_PredictHangTime(Vehicle *vehicle)
     }
     return time + second;
 }
+#endif
 
 #ifdef VERSION_RELEASE
 #define FAKE_OBJECT_FLAGS 0x51
@@ -5096,6 +5741,52 @@ void Vehicle_CleanupModule(void)
     gpTireGlow = NULL;
 }
 
+#ifdef VERSION_RELEASE
+void Vehicle_AddSpeedBoost(Vehicle *vehicle, f32 a, f32 excess, f32 boost)
+{
+    BoxPhysics *body = vehicle->body;
+    s32 i;
+    f32 room;
+    Vec4 push;
+    f32 speed;
+    f32 limit;
+    EngineData *data = vehicle->control.engine.data;
+
+    room = data->gears[ENGINE_GEARS - 1];
+    speed = body->localVelocity.z;
+    limit = room + excess;
+    room = limit - speed;
+    boost = boost + room / 2.0f;
+    if (boost + speed > limit) {
+        boost = room;
+    }
+    Vec_Scale(&push, &vehicle->body->matrix.row[2], boost);
+    Vec_Add(&vehicle->body->velocity, &push, &vehicle->body->velocity);
+    body = vehicle->body;
+    Mat_Load(&body->matrix);
+    Vec_InverseRotateLoaded(&body->velocity, &body->localVelocity);
+    vehicle->body->speed = sqrtf(vehicle->body->velocity.x * vehicle->body->velocity.x +
+                                 vehicle->body->velocity.y * vehicle->body->velocity.y +
+                                 vehicle->body->velocity.z * vehicle->body->velocity.z);
+    for (i = 3; i > 0; i--) {
+        if (!(vehicle->body->speed <= vehicle->control.engine.data->gears[i])) {
+            break;
+        }
+    }
+    i++;
+    if (vehicle->control.engine.gear < i) {
+        vehicle->control.engine.gear = i;
+    }
+    vehicle->control.engine.ratio = vehicle->control.engine.ratios[vehicle->control.engine.gear];
+    vehicle->control.engine.speed = vehicle->control.engine.ratio *
+        (60.0f * (vehicle->body->speed / vehicle->suspension.wheelRadius.z) / (2.0f * PI));
+    if (vehicle->control.engine.speed > vehicle->control.engine.data->maxSpeed) {
+        vehicle->control.engine.speed = vehicle->control.engine.data->maxSpeed;
+    }
+    vehicle->control.engine.smoothSpeed = vehicle->control.engine.speed;
+    vehicle->control.engine.unk_0D8 = vehicle->control.engine.speed * vehicle->control.engine.unk_0D4;
+}
+#else
 void Vehicle_AddSpeedBoost(Vehicle *vehicle, f32 a, f32 excess, f32 boost)
 {
     BoxPhysics *body = vehicle->body;
@@ -5117,6 +5808,7 @@ void Vehicle_AddSpeedBoost(Vehicle *vehicle, f32 a, f32 excess, f32 boost)
     Vec_Scale(&push, &vehicle->body->matrix.row[2], amount);
     Vec_Add(&vehicle->body->velocity, &push, &vehicle->body->velocity);
 }
+#endif
 
 void Powerup_Activate(CarActor *car, s32 kind)
 {
@@ -5299,7 +5991,11 @@ void Powerup_Deactivate(CarActor *car, s32 which)
         car->car->powerups &= ~VEHICLE_POWERUP_INVINCIBLE;
         car->car->flags &= ~OBJECT_HEAVY;
         if (car->car->invincible) {
+#ifdef VERSION_RELEASE
+            InvincibleSFX_Destroy(car->car->invincible);
+#else
             car->car->invincible->flags |= INVINCIBLE_DEAD;
+#endif
             car->car->invincible = NULL;
         }
     }

@@ -124,6 +124,11 @@ STATIC void ActBase_BasicInit(Actor *actor, ActorInit *init)
         actor->hitScript = NULL;
         actor->mailScript = NULL;
     }
+#ifdef VERSION_RELEASE
+    if (def->type != ACTOR_PLAYER_CAR && def->type != ACTOR_AI_CAR && def->team == 0) {
+        def->team = 0xFF;
+    }
+#endif
     actor->team = def->team;
     actor->number = def->id;
     actor->group = def->group;
@@ -138,6 +143,11 @@ STATIC void ActBase_BasicInit(Actor *actor, ActorInit *init)
     if (actor->flags & ACTOR_FLAG_INDESTRUCTIBLE) {
         actor->flags |= ACTOR_FLAG_EXPLODED;
     }
+#ifdef VERSION_RELEASE
+    if (actor->flags & ACTOR_FLAG_HITS_PLAYERS) {
+        actor->flags |= ACTOR_FLAG_ASK_COLLIDE;
+    }
+#endif
     if (init->resList) {
         res = (Resource *)init->resList->refs[0].value;
     } else {
@@ -304,6 +314,11 @@ s32 ActBase_BasicExeCmd(s32 cmd, Actor *actor, void *arg1, void *arg2)
         }
         return 0;
     case ACTOR_CMD_COLLIDES:
+#ifdef VERSION_RELEASE
+        if (actor->flags & ACTOR_FLAG_HITS_PLAYERS && ((Actor *)arg1)->type != ACTOR_PLAYER_CAR) {
+            return 0;
+        }
+#endif
         return 1;
     case ACTOR_CMD_COLLISION:
     case ACTOR_CMD_SETLIFE:
