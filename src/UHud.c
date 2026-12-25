@@ -563,6 +563,11 @@ STATIC void Hud_DrawBorder(f32 x, f32 y, f32 w, f32 h)
     }
 }
 
+static inline f32 Hud_TextWidth(char *text)
+{
+    return 512.0f * FO_fGetStringSize(text);
+}
+
 #ifdef VERSION_RELEASE
 STATIC void Hud_DrawHelp(s32 canExit, f32 y)
 {
@@ -585,36 +590,51 @@ STATIC void Hud_DrawHelp(s32 canExit, f32 y)
     Hud_DrawRect(&kMenuColor_InnerWindow, HUD_X(x), HUD_Y(y), HUD_X(w), 39.0f * kNumInv448);
     FO_vSetCurrentTextMode(0);
     FO_SetColor(&kMenuColor_Text);
-    FO_vSetCurrentScaleFactor(1.0f, 1.0f);
-    FO_vAddStringToDisplayList(HUD_X(changeX), HUD_Y(2.0f + y), kHudText[HUD_TEXT_CHANGE]);
+    {
+        f32 scale = 1.0f;
+
+        FO_vSetCurrentScaleFactor(scale, scale);
+    }
+    {
+        f32 px = HUD_X(changeX);
+
+        FO_vAddStringToDisplayList(px, HUD_Y(2.0f + y), kHudText[HUD_TEXT_CHANGE]);
+    }
     FO_vAddStringToDisplayList(HUD_X(acceptX), HUD_Y(20.0f + y), kHudText[HUD_TEXT_ACCEPT]);
     if (canExit) {
         FO_vAddStringToDisplayList(HUD_X(exitX), HUD_Y(20.0f + y), kHudText[HUD_TEXT_EXIT]);
-        x = exitX + 512.0f * FO_fGetStringSize(kHudText[HUD_TEXT_EXIT]);
+        x = FO_fGetStringSize(kHudText[HUD_TEXT_EXIT]);
+        x = exitX + 512.0f * x;
         {
-            f32 v0 = 1.0f;
-            f32 v7 = 16.0f;
-            f32 v8 = 16.0f;
+            f32 px = 3.0f + x;
 
-            Hud_DrawPicture(v0, 3.0f + x, 21.0f + y, 0x00, 0x80, 0.0f, 0.0f, v7, v8);
+            Hud_DrawPicture(1.0f, px, 21.0f + y, 0x00, 0x80, 0.0f, 0.0f, 16.0f, 16.0f);
         }
     }
+    x = Hud_TextWidth(kHudText[HUD_TEXT_ACCEPT]);
     {
-        f32 a0 = 1.0f;
-        f32 size = FO_fGetStringSize(kHudText[HUD_TEXT_ACCEPT]);
+        f32 a = 1.0f;
+        f32 h = 16.0f;
 
-        Hud_DrawPicture(a0, 3.0f + (acceptX + 512.0f * size), 21.0f + y, 0x10, 0x80, 0.0f, 0.0f, 16.0f, 16.0f);
+        Hud_DrawPicture(a, 3.0f + (acceptX + x), 21.0f + y, 0x10, 0x80, 0.0f, 0.0f, 16.0f, h);
+    }
+    x = FO_fGetStringSize(kHudText[HUD_TEXT_CHANGE]);
+    x = changeX + 512.0f * x;
+    {
+        f32 a = 1.0f;
+        f32 px = 3.0f + x;
+        f32 w = 22.0f;
+
+        Hud_DrawPicture(a, px, 2.0f + y, 0x20, 0x90, 0.0f, 0.0f, w, 16.0f);
     }
     {
-        f32 a0;
-        f32 h0;
+        f32 a = 1.0f;
+        f32 w = 32.0f;
+        f32 zw = 0.0f;
+        f32 h = 12.0f;
 
-        a0 = 1.0f;
-        h0 = 16.0f;
-        x = changeX + 512.0f * FO_fGetStringSize(kHudText[HUD_TEXT_CHANGE]);
-        Hud_DrawPicture(a0, 3.0f + x, 2.0f + y, 0x20, 0x90, 0.0f, 0.0f, 22.0f, h0);
+        Hud_DrawPicture(a, 18.0f + x, 6.0f + y, 0x20, 0x80, zw, 0.0f, w, h);
     }
-    Hud_DrawPicture(1.0f, 18.0f + x, 6.0f + y, 0x20, 0x80, 0.0f, 0.0f, 32.0f, 12.0f);
 }
 #else
 STATIC void Hud_DrawHelp(s32 canExit, f32 y)
