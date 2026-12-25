@@ -1512,12 +1512,14 @@ void Hud_Draw(s32 viewport)
 STATIC void Hud_DrawSlider(s32 x, s32 y, s32 w, s32 value)
 {
     s32 thumb;
-#ifdef VERSION_RELEASE
-    s32 range;
-#endif
 
     Hud_DrawRect(&kMenuColor_SliderColor, HUD_X(x), HUD_Y(y), HUD_X(w), HUD_Y(14.0f));
+#ifdef VERSION_RELEASE
+    w -= 15;
+    thumb = x + w * (value + 1) / 100;
+#else
     thumb = x + (w - 15) * (value + 1) / 100;
+#endif
     Hud_DrawRect(&kMenuColor_InnerWindow, HUD_X(thumb + 1), HUD_Y(y + 1), HUD_X(12.0f), HUD_Y(12.0f));
     Hud_DrawRect(&kMenuColor_ThumbColor, HUD_X(thumb + 2), HUD_Y(y + 2), HUD_X(10.0f), HUD_Y(10.0f));
 }
@@ -1544,6 +1546,10 @@ STATIC void Hud_DrawReplayMenu(void)
     s32 pointsX;
     s32 timeX;
     s32 shift;
+    s32 score;
+    s32 bestLap;
+    u32 raceTime;
+    char *timeHeading;
     char *heading;
     s32 team;
     s32 rank;
@@ -1656,13 +1662,13 @@ STATIC void Hud_DrawReplayMenu(void)
     }
     FO_vAddStringToDisplayList(HUD_X(pointsX), HUD_Y(top + 33), heading);
     if (gGlobalsBuffer->raceType == 1) {
-        heading = kHudText[HUD_TEXT_TIME];
+        timeHeading = kHudText[HUD_TEXT_TIME];
         timeX = x + w - 0x30;
     } else {
-        heading = kHudText[HUD_TEXT_BEST_LAP];
+        timeHeading = kHudText[HUD_TEXT_BEST_LAP];
         timeX = x + w - 0x30;
     }
-    FO_vAddStringToDisplayList(HUD_X(timeX), HUD_Y(top + 33), heading);
+    FO_vAddStringToDisplayList(HUD_X(timeX), HUD_Y(top + 33), timeHeading);
 
     allDone = 1;
     FO_SetColor(&kMenuColor_Text);
@@ -1709,9 +1715,8 @@ STATIC void Hud_DrawReplayMenu(void)
             columnX = x + w - 0x88;
         } else {
             if (gCarList[rank]->finishTime) {
-                u32 time = standing->time;
-
-                sprintf(text, "%02d:%02d.%02d", time / 6000, time / 100 % 60, time % 100);
+                raceTime = standing->time;
+                sprintf(text, "%02d:%02d.%02d", raceTime / 6000, raceTime / 100 % 60, raceTime % 100);
             } else {
                 strcpy(text, kHudText[HUD_TEXT_RACING]);
                 allDone = 0;
@@ -1730,10 +1735,9 @@ STATIC void Hud_DrawReplayMenu(void)
             }
             columnX = x + w - 0x30;
         } else {
-            s32 time = gCarList[rank]->bestLap;
-
-            if (time > 0) {
-                sprintf(text, "%02ld:%02ld.%02ld", time / 72000, time / 1200 % 60, time / 12 % 100);
+            bestLap = gCarList[rank]->bestLap;
+            if (bestLap > 0) {
+                sprintf(text, "%02ld:%02ld.%02ld", bestLap / 72000, bestLap / 1200 % 60, bestLap / 12 % 100);
                 columnX = x + w - 0x30;
             } else {
                 text[0] = 0;
@@ -2334,8 +2338,6 @@ STATIC void Hud_DrawPauseMenu(CarActor *car, s32 numLines)
     s32 end;
     CarDriver *driver;
     s32 sliderY;
-    s32 frequency;
-    s32 mode;
     s32 config;
 
     innerH = numLines * 18 + 8;
@@ -2444,8 +2446,7 @@ STATIC void Hud_DrawPauseMenu(CarActor *car, s32 numLines)
                 Hud_DrawSlider(281, sliderY, 64, volume);
                 break;
             case 4:
-                frequency = gGlobalsBuffer->voiceFrequency;
-                switch (frequency) {
+                switch (gGlobalsBuffer->voiceFrequency) {
                 case -1:
                     strcat(label, kHudText[HUD_TEXT_OFF]);
                     break;
@@ -2461,8 +2462,7 @@ STATIC void Hud_DrawPauseMenu(CarActor *car, s32 numLines)
                 }
                 break;
             case 5:
-                mode = UAudio_GetMode();
-                switch (mode) {
+                switch (UAudio_GetMode()) {
                 case 0:
                     strcat(label, kHudText[HUD_TEXT_MONO]);
                     break;

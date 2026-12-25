@@ -408,7 +408,11 @@ void  RE_vClearCurrentFrameBuffer(s32 a, s32 b);
 void  RE_vSetFieldMode(void);
 void  RE_vInitDisplayStatesForFieldMode(void);
 void *PI_spDecodePictureAndLoadIntoVRAM(void *file, s32 size);
+#ifdef VERSION_RELEASE
+void  VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, void (*callback)(void), void *arg, u8 flags);
+#else
 void  VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, void (*callback)(void), void *arg, s32 n);
+#endif
 void  PV_boVideoSequenceCallback(void);
 
 #ifdef VERSION_RELEASE
@@ -1840,9 +1844,6 @@ void FE_PrepareRace(u8 demo)
     s32 i, j, k;
     FE_Manager *fe;
     u8 open;
-    s32 class2;
-    s32 racer;
-    s32 strength;
     s32 maxSkin;
 
     fe = pFEndData;
