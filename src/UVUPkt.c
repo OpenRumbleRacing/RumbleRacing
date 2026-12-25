@@ -50,6 +50,11 @@ static inline s32 VP_GetRectRoom(VP_VUPacketMgr *mgr, s32 size)
     return VP_MIN((size - mgr->vuInputSize) / 3, (0xDF - mgr->vuOutputSize) / 12);
 }
 
+static inline s32 VP_GetCylinderRoom(VP_VUPacketMgr *mgr, s32 size)
+{
+    return VP_MIN((size - mgr->vuInputSize) / 2, (0xDF - mgr->vuOutputSize) / 6);
+}
+
 static inline u32 VP_UnpackV4(s32 num, s32 addr)
 {
     return num << 16 | (addr | 0x8000) | VIF_UNPACK_V4_32;
@@ -104,9 +109,7 @@ typedef struct {
 } VP_CylinderSequence;
 
 #define VP_GET_STRIP_ROOM(room, mgr, size)     \
-    room = ((size) - (mgr)->vuInputSize) / 3;  \
-    room2 = (0xDF - (mgr)->vuOutputSize) / 3;  \
-    room = room <= room2 ? room : room2;       \
+    room = VP_MIN(((size) - (mgr)->vuInputSize) / 3, (0xDF - (mgr)->vuOutputSize) / 3); \
     room &= ~3
 
 #ifdef VERSION_RELEASE
@@ -245,7 +248,6 @@ void vPrelitTriangleStripWithUVs_AddDataSequence(void *data)
     VP_PacketTags *tags;
     VP_VUPacketMgr *mgr;
     u128 *src;
-    s32 room2;
     u128 *out;
     s32 left;
     s32 texSkip;
@@ -289,6 +291,8 @@ void vPrelitTriangleStripWithUVs_AddDataSequence(void *data)
                 VP_ADD_CODE(VIF_MSCNT);
             }
             if (VP_IsPending(mgr)) {
+                s32 size;
+
                 VP_SEND_BUFFER(out);
             } else {
                 VP_SelectBuffer(mgr, mgr->buffer);
@@ -432,7 +436,6 @@ void vPrelitTriangleStripWithoutUVs_AddDataSequence(void *data)
     u128 *src;
     u128 *vertices;
     s32 vertexSkip;
-    s32 room2;
     u32 *colorOut;
     s32 quads;
     VP_Color *colors;
@@ -440,7 +443,6 @@ void vPrelitTriangleStripWithoutUVs_AddDataSequence(void *data)
     u128 *end;
     u32 *colorSrc;
     s32 left;
-    s32 pairs;
     u128 *out;
     VP_VUPacketMgr *mgr;
     s32 k;
@@ -478,6 +480,8 @@ void vPrelitTriangleStripWithoutUVs_AddDataSequence(void *data)
                 VP_ADD_CODE(VIF_MSCNT);
             }
             if (VP_IsPending(mgr)) {
+                s32 size;
+
                 VP_SEND_BUFFER(out);
             } else {
                 VP_SelectBuffer(mgr, mgr->buffer);
@@ -517,8 +521,7 @@ void vPrelitTriangleStripWithoutUVs_AddDataSequence(void *data)
             out += 2;
             src += vertexSkip;
         }
-        pairs = (n - 2) >> 1;
-        vertices += pairs * (vertexSkip + 1);
+        vertices += ((n - 2) >> 1) * (vertexSkip + 1);
         mgr->vuInputSize += n;
         mgr->vuInputSize += n;
 
@@ -548,7 +551,7 @@ void vPrelitTriangleStripWithoutUVs_AddDataSequence(void *data)
             colorSrc += colorSkip;
         }
         first[0].b &= 0xFE;
-        colors += pairs * (colorSkip + 1);
+        colors += ((n - 2) >> 1) * (colorSkip + 1);
         first[1].b &= 0xFE;
         mgr->vuInputSize += n;
         count -= n;
@@ -890,6 +893,126 @@ void vFlatCylinder_StartVUPacketFormat(void)
 {
 }
 
+#ifdef VERSION_RELEASE
+void vFlatCylinder_AddDataSequence(void *data)
+{
+    u128 *colors;
+    s32 resume;
+    u128 *pointsPrev;
+    s32 more;
+    VP_VUPacketMgr *mgr;
+    VP_CylinderSequence *sequence;
+    u8 *dest;
+    s32 size;
+    u128 *colorsPrev;
+    u128 *points;
+    s32 count;
+    s32 step;
+    u128 *colorsEnd;
+    Vec4 begin[2];
+    s32 room;
+    u128 *pointsEnd;
+    u128 *out;
+    s32 n;
+    Vec4 end[2];
+    s32 i;
+    u128 *tag;
+    u8 startPacket;
+    VP_PacketTags *tags;
+
+    mgr = VP_spCurrentVUPacketMgr_g;
+    startPacket = 0;
+    resume = 0;
+    sequence = data;
+    if (sequence->count < 2) {
+        return;
+    }
+    tags = &mgr->tags;
+    step = sequence->flags & 1 ? 0 : 1;
+    count = sequence->count;
+    points = sequence->points;
+    colors = sequence->colors;
+    if (mgr->startPacket) {
+        mgr->startPacket = 0;
+        startPacket = 1;
+    }
+    for (;;) {
+        more = 0;
+        if (!startPacket) {
+            room = VP_GetCylinderRoom(mgr, 0xDF);
+            if (room < 4) {
+                startPacket = 1;
+            }
+        }
+        if (startPacket) {
+            vFlatCylinder_EndCurrentVUPacket();
+            if (VP_IsPending(mgr)) {
+                VP_AddMscnt(mgr);
+            }
+            if (VP_IsPending(mgr)) {
+                VP_SEND_BUFFER(dest);
+            } else {
+                VP_SelectBuffer(mgr, mgr->buffer);
+            }
+            mgr->vuInputSize = 0;
+            mgr->vuOutputSize = 0;
+            room = VP_MIN((0xDE - mgr->vuInputSize) / 2, (0xDF - mgr->vuOutputSize) / 6);
+            VP_ADD_CODE(VIF_UNPACK_V4_32 | 1 << 16 | 0x8000);
+            startPacket = 0;
+            tag = mgr->write++;
+            tags->stripCount = (s32 *)tag;
+            mgr->vuInputSize++;
+            ZERO_QUAD(*tag);
+        }
+        (*tags->stripCount)++;
+        if (count + resume <= room) {
+            n = count + resume;
+        } else {
+            n = room;
+            pointsEnd = VP_At(points + n - resume, -1);
+            pointsPrev = VP_At(pointsEnd, -1);
+            colorsEnd = VP_At(colors, step * (n - resume - 1));
+            colorsPrev = colorsEnd - step;
+            Vec_Lerp(&end[0], pointsPrev, pointsEnd, 0.5f);
+            Vec_Lerp(&end[1], colorsPrev, colorsEnd, 0.5f);
+            more = 1;
+        }
+        VP_ADD_CODE(VP_UNPACK(1, mgr->vuInputSize | 0x8000, VIF_UNPACK_V4_32));
+        out = VP_Next(mgr);
+        tags->gifTag = (VP_GifTag *)out;
+        ((u64 *)out)[0] = (s64)n | 0x3002400000000000;
+        ((u64 *)out)[1] = 0x412;
+        mgr->vuInputSize++;
+        mgr->vuOutputSize += n * 3 * 2 + 1;
+        VP_ADD_CODE(VP_UnpackPairs(n * 2, mgr->vuInputSize | 0x8000, VIF_UNPACK_V4_32));
+        out = mgr->write;
+        mgr->write = out + n * 2;
+        if (resume) {
+            out[0] = *(u128 *)&begin[0];
+            out[1] = *(u128 *)&begin[1];
+            out += 2;
+        }
+        for (i = n - resume - more; i > 0; i--) {
+            out[0] = *points++;
+            out[1] = *colors;
+            out += 2;
+            colors += step;
+        }
+        if (more) {
+            out[0] = *(u128 *)&end[0];
+            out[1] = *(u128 *)&end[1];
+        }
+        mgr->vuInputSize += n * 2;
+        count = count - (n - resume - more);
+        if (!count) {
+            break;
+        }
+        resume = 1;
+        CopyQuad(&begin[0], &end[0]);
+        CopyQuad(&begin[1], &end[1]);
+    }
+}
+#else
 void vFlatCylinder_AddDataSequence(void *data)
 {
     u128 *colors;
@@ -922,9 +1045,7 @@ void vFlatCylinder_AddDataSequence(void *data)
     if (sequence->count < 2) {
         return;
     }
-#ifndef VERSION_RELEASE
     CO_vAddCommandDataVURCNT(5, sequence->count);
-#endif
     tags = &mgr->tags;
     step = sequence->flags & 1 ? 0 : 1;
     count = sequence->count;
@@ -1010,6 +1131,7 @@ void vFlatCylinder_AddDataSequence(void *data)
         CopyQuad(&begin[1], &end[1]);
     }
 }
+#endif
 
 void vFlatCylinder_EndCurrentVUPacket(void)
 {

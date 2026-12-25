@@ -6200,22 +6200,22 @@ STATIC Vehicle *Powerup_Grenade_CalcInitialConditions(Vehicle *vehicle, Vec4 *ve
                                                       f32 speed, f32 time, f32 lead)
 {
     TrkPoly *poly = NULL;
+    f32 otherX;
+    f32 dy;
     f32 x;
     f32 z;
     f32 dx;
     f32 forwardX;
     f32 forwardZ;
     f32 dz;
-    f32 toY;
+    f32 otherY;
+    f32 otherZ;
     f32 square;
     f32 toX;
     f32 toZ;
+    f32 toY;
     f32 inverse;
     f32 distance;
-    f32 dy;
-    f32 otherX;
-    f32 otherY;
-    f32 otherZ;
     f32 dot;
     Vehicle *target = NULL;
     Vehicle *other;

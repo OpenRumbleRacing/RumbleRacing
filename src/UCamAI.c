@@ -4,7 +4,7 @@
  * for the race and one list for the replay. The file selects the active camera from the
  * buttons of the player, the camera zones on the track and the replay mode. It keeps the
  * camera above the ground and inside the fences. It also calculates the blur of the picture
- * and controls a free camera that the first controller moves.
+ * and, in the prototype only, controls a free camera that the first controller moves.
  */
 
 #include "types.h"
@@ -357,7 +357,9 @@ STATIC void CameraAI_SimulateFollower(FollowerCameraAI *ai, s32 player, f32 dt);
 STATIC void CameraAI_SimulateHelicopterCamera(HelicopterCameraAI *ai, s32 player, f32 dt);
 STATIC void PlayerAICameraList_Update(s32 player, f32 dt);
 STATIC void ReplayAICameraList_Update(s32 player, f32 dt);
+#ifndef VERSION_RELEASE
 STATIC void AICamera_UpdateSpyCamera(s32 player);
+#endif
 
 #ifdef __MWERKS__
 static inline void Mat_Copy33(void *d, const void *s)
@@ -2868,6 +2870,7 @@ void AICamera_AddBlur(s32 player)
     }
 }
 
+#ifndef VERSION_RELEASE
 STATIC void AICamera_UpdateSpyCamera(s32 player)
 {
     static f32 cameraYaw;
@@ -2975,6 +2978,7 @@ STATIC void AICamera_UpdateSpyCamera(s32 player)
         }
     }
 }
+#endif
 
 void AICamera_Update(f32 dt)
 {

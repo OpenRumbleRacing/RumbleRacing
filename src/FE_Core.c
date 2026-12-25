@@ -1428,17 +1428,23 @@ s32 FE_CheckEventStatus(void)
                 for (i = 0; i < gFEData.numPlayers; i++) {
                     player = FE_FindPlayer(i);
                     if (gFEData.standings[player].place) {
+#ifdef VERSION_RELEASE
+                        u32 time;
+#endif
                         u32 best;
 
                         if (gFEData.laps == 3) {
                             for (k = 9; k >= 0; k--) {
                                 best = gFEData.raceRecords[gFEData.locale][gFEData.track][k].time;
-                                if (!best || gFEData.standings[player].time < best) {
+#ifdef VERSION_RELEASE
+                                if (!best || (time = gFEData.standings[player].time) < best) {
+                                    record[i] = k;
+                                } else if (time == best &&
+                                           gFEData.standings[player].bestLap < gFEData.raceRecords[gFEData.locale][gFEData.track][k].lap) {
                                     record[i] = k;
                                 }
-#ifdef VERSION_RELEASE
-                                else if (gFEData.standings[player].time == best &&
-                                         gFEData.standings[player].bestLap < gFEData.raceRecords[gFEData.locale][gFEData.track][k].lap) {
+#else
+                                if (!best || gFEData.standings[player].time < best) {
                                     record[i] = k;
                                 }
 #endif
