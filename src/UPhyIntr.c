@@ -20,10 +20,10 @@ typedef struct {
     s32 y;
     s32 thickness;
     s32 length;
-    u8  r;
-    u8  g;
-    u8  b;
-    u8  unk_1F;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 unk_1F;
 } FloatBar;
 ASSERT_SIZE(FloatBar, 0x20);
 
@@ -35,17 +35,17 @@ typedef struct {
     s32 clipped;
 } ScreenPoint;
 
-extern s32         gsNumFloatBars;
-extern FloatBar    gsFloatBar[20];
+extern s32 gsNumFloatBars;
+extern FloatBar gsFloatBar[20];
 extern const char *gCallerFile;
-extern s32         gCallerLine;
-extern AINetwork  *gAICarNetwork;
-extern u8          gInFrontEnd;
+extern s32 gCallerLine;
+extern AINetwork *gAICarNetwork;
+extern u8 gInFrontEnd;
 
-s32   Network_FindValidConnectingPoint(AINetwork *network, s32 node);
+s32 Network_FindValidConnectingPoint(AINetwork *network, s32 node);
 void *SFXUtil_GifPacket_Start(void);
-void  SFXUtil_GifPacket_End(void);
-void  SFXUtil_GifPacket_AddQuad(ScreenPoint *points, s32 *order, u8 r, u8 g, u8 b, u8 a);
+void SFXUtil_GifPacket_End(void);
+void SFXUtil_GifPacket_AddQuad(ScreenPoint *points, s32 *order, u8 r, u8 g, u8 b, u8 a);
 
 void PhysicsInterface_GetHotSpot(Object *object, s32 index, Vec4 *out)
 {

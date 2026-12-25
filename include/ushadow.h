@@ -23,7 +23,7 @@ typedef struct {
 } ShadowTexCoord;
 
 typedef struct ShadowPolygon {
-    Vec4           vertices[4];
+    Vec4 vertices[4];
     ShadowTexCoord texCoords[4];
 } ShadowPolygon;
 ASSERT_SIZE(ShadowPolygon, 0x80);

@@ -28,17 +28,17 @@
 #include "ucamera.h"
 #include "uhudmain.h"
 
-#define TICKS    1200
+#define TICKS 1200
 
 #define PICKUP_ACTOR_SIZE 0x110
 #define SCRIPT_NUMBER     0x8000
 
 #ifdef VERSION_RELEASE
-#define EXPLOSION_SOUND   0x16
-#define PICKUP_HEIGHT     0.15625f
+#define EXPLOSION_SOUND 0x16
+#define PICKUP_HEIGHT   0.15625f
 #else
-#define EXPLOSION_SOUND   0x2B
-#define PICKUP_HEIGHT     0.08125f
+#define EXPLOSION_SOUND 0x2B
+#define PICKUP_HEIGHT   0.08125f
 #endif
 
 #define SET_TOP_SPEED(who, mph) \
@@ -57,23 +57,23 @@
 
 typedef struct {
     s32 number;
-    u8  unk_04[0x22];
+    u8 unk_04[0x22];
     u16 pickupFlags;
-    s8  seconds;
+    s8 seconds;
 } PickupDef;
 
 typedef struct {
-    ActorDef  base;
-    s32       unk_24;
+    ActorDef base;
+    s32 unk_24;
     CarActor *target;
 } TwisterDef;
 
 typedef struct {
-    ActorDef  base;
-    s32       unk_24;
+    ActorDef base;
+    s32 unk_24;
     CarActor *owner;
-    u8        kind;
-    s32       held;
+    u8 kind;
+    s32 held;
 } PickupActorDef;
 
 typedef struct {
@@ -81,78 +81,78 @@ typedef struct {
     s32 delay;
     u16 pickupFlags;
     s16 savedTravelSound;
-    s8  seconds;
+    s8 seconds;
     f32 angle;
 } StopwatchActor;
 
 typedef struct {
     ACTOR_FIELDS
-    Twister   *twister;
-    CarActor  *target;
+    Twister *twister;
+    CarActor *target;
     AINetwork *network;
-    f32        topSpeedMPH;
-    s16        node;
-    s16        nextNode;
-    s32        timeLeft;
+    f32 topSpeedMPH;
+    s16 node;
+    s16 nextNode;
+    s32 timeLeft;
 } TwisterActor;
 
 #define MAX_EVENTS 16
 
 const u8 gPowerUpProbabilityTable[POWERUP_KINDS][8] = {
-    { 10, 10, 10, 10, 10,  5, 10, 10 },
-    {  5,  5, 10, 10, 10, 15, 15, 15 },
-    { 10, 10, 10,  5,  5, 10, 10, 10 },
+    { 10, 10, 10, 10, 10, 5, 10, 10 },
+    { 5, 5, 10, 10, 10, 15, 15, 15 },
+    { 10, 10, 10, 5, 5, 10, 10, 10 },
     { 10, 10, 10, 10, 10, 10, 10, 10 },
-    { 15, 10,  5,  5,  5,  5,  0,  0 },
-    { 10, 10, 10,  5,  5,  5, 10, 10 },
-    {  5,  5,  5, 10, 10, 10, 15, 15 },
-    { 10, 10, 10, 10, 10,  5,  5,  5 },
-    { 10, 10, 10, 15, 15, 15,  5,  5 },
-    {  5, 10, 10, 10, 10, 10, 15, 15 },
-    { 10, 10, 10, 10, 10, 10,  5,  5 },
-    {  0,  0,  0,  0,  0,  0,  0,  0 }
+    { 15, 10, 5, 5, 5, 5, 0, 0 },
+    { 10, 10, 10, 5, 5, 5, 10, 10 },
+    { 5, 5, 5, 10, 10, 10, 15, 15 },
+    { 10, 10, 10, 10, 10, 5, 5, 5 },
+    { 10, 10, 10, 15, 15, 15, 5, 5 },
+    { 5, 10, 10, 10, 10, 10, 15, 15 },
+    { 10, 10, 10, 10, 10, 10, 5, 5 },
+    { 0, 0, 0, 0, 0, 0, 0, 0 }
 };
 
 PowerUpInfo gPowerUpList[POWERUP_KINDS] = {
-    {  8400, 36000,  0,  0 },
-    { 16800, 36000,  1,  1 },
-    {  9600, 36000,  2,  2 },
-    {  1200, 36000,  4,  3 },
-    { 12000, 12000,  7,  5 },
-    {  1200, 36000,  8,  6 },
-    {  9600, 36000,  9,  7 },
-    {  7200, 36000, 10,  8 },
-    { 12000, 36000, 11,  9 },
-    {  1200, 36000, 13, 11 },
+    { 8400, 36000, 0, 0 },
+    { 16800, 36000, 1, 1 },
+    { 9600, 36000, 2, 2 },
+    { 1200, 36000, 4, 3 },
+    { 12000, 12000, 7, 5 },
+    { 1200, 36000, 8, 6 },
+    { 9600, 36000, 9, 7 },
+    { 7200, 36000, 10, 8 },
+    { 12000, 36000, 11, 9 },
+    { 1200, 36000, 13, 11 },
     { 16800, 36000, 15, 13 },
-    {  3600, 36000, 17, 15 }
+    { 3600, 36000, 17, 15 }
 };
 
-extern s32        gNbTwistersAlive;
-extern s32        gNbTwistersThisRace;
+extern s32 gNbTwistersAlive;
+extern s32 gNbTwistersThisRace;
 extern Variables *gGlobalsBuffer;
-extern CarActor  *gCarList[8];
-extern s32        gNumCarsInRace;
-extern CarActor  *gLocalPlayers[2];
-extern s32        gNumPlayers;
-extern RaceStats  gRaceStats[2];
-extern UserKeys   gUserKeysArray[2];
+extern CarActor *gCarList[8];
+extern s32 gNumCarsInRace;
+extern CarActor *gLocalPlayers[2];
+extern s32 gNumPlayers;
+extern RaceStats gRaceStats[2];
+extern UserKeys gUserKeysArray[2];
 extern AINetwork *gAICarNetwork;
-extern s32        gInterestingEvent[2][MAX_EVENTS];
-extern s32        gInterestingEventCounter[2];
-extern s32        gSimuTick;
-extern s32        gRaceResultsSimTimeout;
-extern s8         gGamePauser;
-extern u8         gGameStatus;
+extern s32 gInterestingEvent[2][MAX_EVENTS];
+extern s32 gInterestingEventCounter[2];
+extern s32 gSimuTick;
+extern s32 gRaceResultsSimTimeout;
+extern s8 gGamePauser;
+extern u8 gGameStatus;
 
 void HU_vPickUpPowerUp(s32 player, s32 kind, f32 amount);
 void HU_vChangePickedUpPowerUpType(s32 player, s32 slot, s32 kind);
 void *Mem_move(void *dst, void *src, s32 size);
-s32  Stream_GetRandomStreamIndex(u8 group, s32 interval);
+s32 Stream_GetRandomStreamIndex(u8 group, s32 interval);
 void Stream_RequestPlayBack(s32 index, void *car, s32 onlyIfIdle);
 void UAudio_AddSampleSound(s32 sound, Vec4 *position, f32 a, f32 b);
 void UAudio_Twister(Vec4 *position, s32 on);
-s32  ActBase_BasicExeCmd(s32 cmd, void *actor, void *arg1, void *arg2);
+s32 ActBase_BasicExeCmd(s32 cmd, void *actor, void *arg1, void *arg2);
 void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Vec4 *matrix);
 void *SFX_CreateFreeze(void *matrix);
 void SFX_InitPowerup(PowerUpActor *self);
@@ -167,13 +167,13 @@ void VM_vAddObjectToCurrentViewportObjectsList(void *object, s32 arg);
 #endif
 void PowerUp_ClearEffect(CarActor *car, s32 type);
 #ifdef VERSION_RELEASE
-s32  PowerUp_AssignPowerUp(CarActor *car, s32 kind, s32 amount, s32 varied);
+s32 PowerUp_AssignPowerUp(CarActor *car, s32 kind, s32 amount, s32 varied);
 #define PowerUp_AssignPowerUp(car, kind, amount) (PowerUp_AssignPowerUp)(car, kind, amount, 0)
 #else
-s32  PowerUp_AssignPowerUp(CarActor *car, s32 kind, s32 amount);
+s32 PowerUp_AssignPowerUp(CarActor *car, s32 kind, s32 amount);
 #endif
-s32  PowerUp_TwisterExeCmd(s32 cmd, TwisterActor *self, void *arg1, void *arg2);
-s32  PowerUp_PickupActorExeCmd(s32 cmd, PickupActor *self, void *arg1, void *arg2);
+s32 PowerUp_TwisterExeCmd(s32 cmd, TwisterActor *self, void *arg1, void *arg2);
+s32 PowerUp_PickupActorExeCmd(s32 cmd, PickupActor *self, void *arg1, void *arg2);
 
 static inline void Actor_UpdateCenter(Actor *actor)
 {
@@ -629,7 +629,7 @@ countdown:
 }
 
 #ifdef VERSION_RELEASE
-s32 (PowerUp_AssignPowerUp)(CarActor *car, s32 kind, s32 amount, s32 varied)
+s32(PowerUp_AssignPowerUp)(CarActor *car, s32 kind, s32 amount, s32 varied)
 {
     s32 i;
     s32 j;
@@ -973,7 +973,8 @@ void PowerUp_AreaEffect(Vec4 *position, s32 kind, Tumbler *source)
                 strength = (7.5f - distance) / 7.5f;
 #endif
                 strength += 0.25f;
-                strength = strength < 0.0f ? 0.0f : strength > 1.0f ? 1.0f : strength;
+                strength = strength < 0.0f ? 0.0f : strength > 1.0f ? 1.0f
+                                                                    : strength;
                 if (!recorded && strength > 0.5f && !gGlobalsBuffer->replay) {
                     player = Race_FindLocalPlayer(number);
                     if (player) {
@@ -1532,7 +1533,8 @@ static inline f32 Twister_GetSpeed(TwisterActor *self, AINode *node, AINode *nex
             }
         }
         average = (to * fromSpeed + from * speed) / (to + from);
-        speed = average < fromSpeed ? fromSpeed : average > speed ? speed : average;
+        speed = average < fromSpeed ? fromSpeed : average > speed ? speed
+                                                                  : average;
     }
     return speed;
 }
@@ -1560,7 +1562,8 @@ STATIC void twister_Simulate(TwisterActor *self, s32 ticks)
         if (gCarList[i] && gCarList[i] == self->target) {
             distance = Vec_GetDistance2D(&self->position, &gCarList[i]->position);
             bonus = 10.0f * (distance / 0.0625f) / 500.0f;
-            bonus = bonus < 0.0f ? 0.0f : bonus > 10.0f ? 10.0f : bonus;
+            bonus = bonus < 0.0f ? 0.0f : bonus > 10.0f ? 10.0f
+                                                        : bonus;
             SET_TOP_SPEED(self->target, self->topSpeedMPH + bonus);
             if (distance > 312.5f) {
                 self->timeLeft = -1;
@@ -1798,7 +1801,8 @@ STATIC s32 pickupActor_Init(PickupActor *self, ActorInit *init, void *arg2)
     self->bounces = def->held > 600;
     if (self->bounces) {
         held = def->held;
-        held = held < 600 ? 600 : held > 3600 ? 3600 : held;
+        held = held < 600 ? 600 : held > 3600 ? 3600
+                                              : held;
         if (self->kind != POWERUP_GRENADE && self->kind != POWERUP_SPIN && self->kind != POWERUP_INVINCIBLE) {
             goto done;
         }

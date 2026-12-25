@@ -23,18 +23,18 @@ void VP_vBuildAndAddVUData_TriStrips(Vec4 *vertices, LT_Color *colors, s32 count
 #define LT_SCRATCHPAD 0x70000000
 
 #define LT_SIDES(sides, px, py, x, y, half) \
-    sides = 0;                              \
-    if ((px) <= (x) - (half)) {             \
-        sides |= 1;                         \
-    }                                       \
-    if (!((px) < (x) + (half))) {           \
-        sides |= 2;                         \
-    }                                       \
-    if ((py) <= (y) - (half)) {             \
-        sides |= 4;                         \
-    }                                       \
-    if (!((py) < (y) + (half))) {           \
-        sides |= 8;                         \
+    sides = 0; \
+    if ((px) <= (x) - (half)) { \
+        sides |= 1; \
+    } \
+    if (!((px) < (x) + (half))) { \
+        sides |= 2; \
+    } \
+    if ((py) <= (y) - (half)) { \
+        sides |= 4; \
+    } \
+    if (!((py) < (y) + (half))) { \
+        sides |= 8; \
     }
 
 void LT_vInitModule(void)

@@ -20,7 +20,7 @@ typedef struct {
 
 extern struct CtrlFctGlobal {
     CtrlFct *volatile list;
-    volatile s32      count;
+    volatile s32 count;
 } gCtrlFctGlobal;
 
 void CtrlFct_InitModule(void)

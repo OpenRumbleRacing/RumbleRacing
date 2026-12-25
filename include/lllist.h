@@ -23,7 +23,11 @@ ASSERT_SIZE(DL_Timing, 0x20);
 extern DL_Timing gTimingOfDMAtoVIF1;
 
 #pragma enumsalwaysint off
-typedef enum { DL_SORTED, DL_FIRST, DL_LAST } BYTE_ENUM DL_Position;
+typedef enum {
+    DL_SORTED,
+    DL_FIRST,
+    DL_LAST
+} BYTE_ENUM DL_Position;
 #pragma enumsalwaysint reset
 
 void DL_vSetCurrentDisplayList(s32 list);

@@ -41,6 +41,7 @@ Install `python3`, the Python package `capstone`, and `wine`.
 5. To make sure that the assembly code is correct, run `make verify`.
 6. To compare the micro code with the original, run `make vu`.
 7. To compare the tables and strings with the original, run `make data`.
+8. To give all C files the same format, run `make format`. The rules are in `.clang-format`. VS Code uses the same rules when you save a file.
 
 These commands use the prototype. To use the release, add `VERSION=release` to the command, for example
 `make match VERSION=release`.

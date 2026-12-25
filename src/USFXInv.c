@@ -139,7 +139,7 @@ InvincibleSFX *InvincibleSFX_Create(InvincibleSFXInit *init)
                 break;
             }
             system->orbs[i].color = FloatToInt(255.0f * trail.colors[0][0]) |
-                (FloatToInt(255.0f * trail.colors[0][2]) << 16 | 0x7F000000 | FloatToInt(255.0f * trail.colors[0][1]) << 8);
+                                    (FloatToInt(255.0f * trail.colors[0][2]) << 16 | 0x7F000000 | FloatToInt(255.0f * trail.colors[0][1]) << 8);
         }
     }
     system->next = NULL;

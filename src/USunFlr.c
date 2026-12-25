@@ -22,7 +22,7 @@
 #include "sce.h"
 
 #define SF_NUM_AMPLITUDES 11
-#define SF_SIDE_STEPS 10
+#define SF_SIDE_STEPS     10
 
 typedef struct {
     f32 alpha;
@@ -33,17 +33,17 @@ typedef struct {
     u8 unk_00[0x70];
 } __attribute__((aligned(16))) GsStoreImage;
 
-extern SF_SunList      SF_uipSunFlareListsForSun_g[3];
-extern SF_GlowList     SF_uipSunFlareListsForGlows_g[3];
-extern SF_FlareList    SF_uipSunFlareListsForFlares_g[3];
-extern SF_Amplitude    SF_fpSaturationAlphaAmplitudes_s[SF_NUM_AMPLITUDES];
-extern f32             SF_fpZBufferVerticesWeight_s[SF_ZONE_H][SF_ZONE_W];
-extern s32             gFrameIndex;
-extern u8              VA_gsVMemoryMgr[0x410];
+extern SF_SunList SF_uipSunFlareListsForSun_g[3];
+extern SF_GlowList SF_uipSunFlareListsForGlows_g[3];
+extern SF_FlareList SF_uipSunFlareListsForFlares_g[3];
+extern SF_Amplitude SF_fpSaturationAlphaAmplitudes_s[SF_NUM_AMPLITUDES];
+extern f32 SF_fpZBufferVerticesWeight_s[SF_ZONE_H][SF_ZONE_W];
+extern s32 gFrameIndex;
+extern u8 VA_gsVMemoryMgr[0x410];
 
 void sceGsSetDefStoreImage(GsStoreImage *image, s16 sbp, s16 sbw, s16 spsm, s16 x, s16 y, s16 w, s16 h);
 void sceGsExecStoreImage(GsStoreImage *image, void *dst);
-s32  VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
+s32 VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
 void VA_vMemoryMgrFree(void *mgr, s32 data);
 void PR_vSetCurrentViewportFromCamera(Camera *camera);
 void MO_vAddMoonAndAssociatedGlowToDisplaylist(Vec4 *position, Vec4 *color);

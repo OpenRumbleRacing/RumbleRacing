@@ -23,12 +23,12 @@
 #define TM_BUFFER_SIZE 4000
 #define TM_SHADOW      0.00006f
 
-extern AINetwork   *gNetworkList[32];
-extern s32        gNumNetworks;
-extern CameraTarget  gCameraTarget[];
-extern s32        gNumCarsInRace;
-extern CarActor    *gCarList[14];
-extern Vec4       gTeamColors[8];
+extern AINetwork *gNetworkList[32];
+extern s32 gNumNetworks;
+extern CameraTarget gCameraTarget[];
+extern s32 gNumCarsInRace;
+extern CarActor *gCarList[14];
+extern Vec4 gTeamColors[8];
 
 #ifdef __MWERKS__
 static inline void Vec_SubFrom3(const void *b, void *d)
@@ -79,34 +79,34 @@ static inline void VP_Reset(VP_VUPacketMgr *mgr)
     VP_SelectBuffer(mgr, 0);
 }
 
-#define PR_SET_RECT(vertices, texCoords, x0, y0, x1, y1)    \
-    {                                                       \
-        Vec4 *v_ = vertices;                                \
-        Vec4 *t_ = texCoords;                               \
-        f32 y0_;                                            \
-        f32 y1_;                                            \
-        y1_ = y1;                                           \
-        y0_ = y0;                                           \
-        if (v_) {                                           \
-            v_[0].x = x0;                                   \
-            v_[0].y = y0_;                                  \
-            v_[0].z = 1.0f;                                 \
-            v_[0].w = 1.0f;                                 \
-            v_[1].x = x1;                                   \
-            v_[1].y = y1_;                                  \
-            v_[1].z = 1.0f;                                 \
-            v_[1].w = 1.0f;                                 \
-        }                                                   \
-        if (t_) {                                           \
-            t_[0].x = 0.0f;                                 \
-            t_[0].y = 0.0f;                                 \
-            t_[0].z = 0.0f;                                 \
-            t_[0].w = 1.0f;                                 \
-            t_[1].x = 1.0f;                                 \
-            t_[1].y = 1.0f;                                 \
-            t_[1].z = 0.0f;                                 \
-            t_[1].w = 1.0f;                                 \
-        }                                                   \
+#define PR_SET_RECT(vertices, texCoords, x0, y0, x1, y1) \
+    { \
+        Vec4 *v_ = vertices; \
+        Vec4 *t_ = texCoords; \
+        f32 y0_; \
+        f32 y1_; \
+        y1_ = y1; \
+        y0_ = y0; \
+        if (v_) { \
+            v_[0].x = x0; \
+            v_[0].y = y0_; \
+            v_[0].z = 1.0f; \
+            v_[0].w = 1.0f; \
+            v_[1].x = x1; \
+            v_[1].y = y1_; \
+            v_[1].z = 1.0f; \
+            v_[1].w = 1.0f; \
+        } \
+        if (t_) { \
+            t_[0].x = 0.0f; \
+            t_[0].y = 0.0f; \
+            t_[0].z = 0.0f; \
+            t_[0].w = 1.0f; \
+            t_[1].x = 1.0f; \
+            t_[1].y = 1.0f; \
+            t_[1].z = 0.0f; \
+            t_[1].w = 1.0f; \
+        } \
     }
 
 static inline void TM_ToMap(Vec4 *d, const f32 *p)

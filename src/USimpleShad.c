@@ -21,10 +21,10 @@ typedef struct {
     s32 y;
 } SS_ShadowTexture;
 
-extern SS_ShadowTexture    SS_sShadowTextures[2];
+extern SS_ShadowTexture SS_sShadowTextures[2];
 
-extern s32                 gSequenceCounters[8];
-extern s32                 gPrimitiveCounters[8];
+extern s32 gSequenceCounters[8];
+extern s32 gPrimitiveCounters[8];
 
 #define SS_MAX_POLYGONS 128
 
@@ -97,7 +97,13 @@ static inline void SS_ScaleAxes(Vec4 *lengths, Vec4 *out, const Mat44 *m, const 
 }
 #endif
 
-#define SS_RotateTexCoord(t, cosU, sinU, cosV, sinV) { u = (t)->u - 0.5f; v = (t)->v - 0.5f; (t)->u = 0.5f + (sinU * u + -cosU * v); (t)->v = 0.5f + (cosV * u + sinV * v); }
+#define SS_RotateTexCoord(t, cosU, sinU, cosV, sinV) \
+    { \
+        u = (t)->u - 0.5f; \
+        v = (t)->v - 0.5f; \
+        (t)->u = 0.5f + (sinU * u + -cosU * v); \
+        (t)->v = 0.5f + (cosV * u + sinV * v); \
+    }
 
 STATIC void SS_vComputeUVRotationAndScaling(Mat44 *matrix, Vec4 *size, f32 *cosine, f32 *sine, f32 *scaleU, f32 *scaleV,
                                             f32 radius)

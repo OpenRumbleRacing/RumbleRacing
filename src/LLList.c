@@ -24,7 +24,7 @@ typedef struct {
 
 typedef struct {
     DL_Tag *tag;
-    s32     used;
+    s32 used;
 } DL_Place;
 
 #ifdef VERSION_RELEASE
@@ -34,34 +34,34 @@ typedef struct {
 #define DL_NO_LINK   (-1)
 
 typedef struct {
-    DL_Entry  entries[5000];
-    DL_Tag    links[DL_NUM_LINKS + 2];
-    DL_Tag    end;
-    s32       ordering;
-    DL_Tag  **currentTag;
-    s32      *currentUsed;
-    DL_Place  sorted;
-    DL_Place  first;
-    DL_Place  last;
-    f32       nearZ;
-    f32       farZ;
-    s32       minLink;
-    s32       maxLink;
+    DL_Entry entries[5000];
+    DL_Tag links[DL_NUM_LINKS + 2];
+    DL_Tag end;
+    s32 ordering;
+    DL_Tag **currentTag;
+    s32 *currentUsed;
+    DL_Place sorted;
+    DL_Place first;
+    DL_Place last;
+    f32 nearZ;
+    f32 farZ;
+    s32 minLink;
+    s32 maxLink;
     DL_Entry *write;
-    u8        unk_2B148[8];
+    u8 unk_2B148[8];
 } DL_List;
 ASSERT_SIZE(DL_List, 0x2B150);
 
-#define DL_ADDRESS(p)   ((u64)(u32)(p) << 32)
-#define DL_TAG_NEXT(p)  (DL_ADDRESS(p) | 0x20000000)
-#define DL_TAG_CALL(p)  (DL_ADDRESS(p) | 0x50000000)
-#define DL_TAG_RET      0x60000000
-#define DL_TAG_END      0x70000000
+#define DL_ADDRESS(p)  ((u64)(u32)(p) << 32)
+#define DL_TAG_NEXT(p) (DL_ADDRESS(p) | 0x20000000)
+#define DL_TAG_CALL(p) (DL_ADDRESS(p) | 0x50000000)
+#define DL_TAG_RET     0x60000000
+#define DL_TAG_END     0x70000000
 
 #define DL_LINK1_OFFSET (5000 * sizeof(DL_Entry) + sizeof(DL_Tag))
 
-#define DL_SET_TAG(t, value)            \
-    ZERO_QUAD(t);                       \
+#define DL_SET_TAG(t, value) \
+    ZERO_QUAD(t); \
     (t).tag = value
 
 static inline void EnableInterrupts(void)
@@ -78,7 +78,7 @@ static inline void EnableInterrupts(void)
 
 typedef struct {
     DL_List *lists;
-    DL_Tag  *calls;
+    DL_Tag *calls;
     DL_List *currentList;
     s32 current;
     s32 offset;
@@ -87,7 +87,7 @@ typedef struct {
     u32 copyBuffer;
     s32 copyCount;
     DL_Position position;
-    u8  unk_25[3];
+    u8 unk_25[3];
     f32 depth;
 } DL_DisplayListMgr;
 
@@ -133,19 +133,19 @@ static inline void DL_StoreNext(DL_Tag *tag, void *next)
 
 extern DL_DisplayListMgr *DL_sgspCurrentDisplayListMgr;
 
-void  DL_vUpdateDisplayListPosition(void);
+void DL_vUpdateDisplayListPosition(void);
 void *DL_vpAddDataToCurrentCopyBuffer(void *data, s32 count);
 
 extern s32 gDMAVIF1_HandlerID;
 
 void DL_vClearAllDisplayLists(void);
 void DL_vClearAndSetCurrentCopyBuffer(void);
-s32  DisableDmac(s32 channel);
-s32  AddDmacHandler(s32 channel, s32 (*handler)(s32 channel), s32 next);
-s32  EnableDmac(s32 channel);
+s32 DisableDmac(s32 channel);
+s32 AddDmacHandler(s32 channel, s32 (*handler)(s32 channel), s32 next);
+s32 EnableDmac(s32 channel);
 void *Mem_cpy(void *dst, void *src, u32 size);
 void DL_vClearDisplayList(DL_List *list);
-s32  RemoveDmacHandler(s32 channel, s32 id);
+s32 RemoveDmacHandler(s32 channel, s32 id);
 
 STATIC void DL_vManageDisplayListFirstAndLastEntry(DL_List *list)
 {
@@ -245,7 +245,7 @@ STATIC s32 DL_HandlerEndDma(s32 channel)
     if (gTimingOfDMAtoVIF1.running) {
         now = ReadCount();
         gTimingOfDMAtoVIF1.dmaTime = gTimingOfDMAtoVIF1.start < now ? now - gTimingOfDMAtoVIF1.start
-                                                                   : ~(gTimingOfDMAtoVIF1.start - now) + 1;
+                                                                    : ~(gTimingOfDMAtoVIF1.start - now) + 1;
         gTimingOfDMAtoVIF1.end = now;
         gTimingOfDMAtoVIF1.running = 0;
     }

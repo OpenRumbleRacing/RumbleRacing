@@ -13,7 +13,7 @@ typedef struct {
 } GsDrawEnv;
 
 typedef struct {
-    u8  r, g, b, a;
+    u8 r, g, b, a;
     f32 q;
 } GsRgbaq;
 
@@ -26,30 +26,30 @@ typedef struct {
 } GsClear;
 
 typedef struct {
-    u64       disp[2][5];
-    u64       tag0[2];
+    u64 disp[2][5];
+    u64 tag0[2];
     GsDrawEnv draw01;
     GsDrawEnv draw02;
-    GsClear   clear0;
-    u64       tag1[2];
+    GsClear clear0;
+    u64 tag1[2];
     GsDrawEnv draw11;
     GsDrawEnv draw12;
-    GsClear   clear1;
+    GsClear clear1;
 } Displ_DoubleBuffer;
 ASSERT_SIZE(Displ_DoubleBuffer, 0x330);
 
 extern Displ_DoubleBuffer gDB;
 extern s32 gFrameIndex;
 
-s32  sceGsSetDefDrawEnv(GsDrawEnv *env, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm);
-s32  sceGsSetDefClear(GsClear *clear, s16 ztest, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b, u8 a, u32 z);
+s32 sceGsSetDefDrawEnv(GsDrawEnv *env, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm);
+s32 sceGsSetDefClear(GsClear *clear, s16 ztest, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b, u8 a, u32 z);
 void sceGsResetPath(void);
 void sceGsResetGraph(s16 mode, s16 inter, s16 omode, s16 ffmode);
 void sceGsSetDefDBuffDc(Displ_DoubleBuffer *db, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear);
 void sceGsSetHalfOffset(GsDrawEnv *env, s16 x, s16 y, s16 field);
 void sceGsSetHalfOffset2(GsDrawEnv *env, s16 x, s16 y, s16 field);
 void sceGsSwapDBuffDc(Displ_DoubleBuffer *db, s32 id);
-s32  sceGsSyncPath(s32 mode, s32 timeout);
+s32 sceGsSyncPath(s32 mode, s32 timeout);
 void FlushCache(s32 mode);
 extern s16 gOdev;
 s32 sceGsSyncV(s32 mode);
@@ -57,9 +57,9 @@ s32 sceGsSyncV(s32 mode);
 STATIC void Displ_ClearFrameBuffer(void)
 {
     struct {
-        u64       tag[2];
+        u64 tag[2];
         GsDrawEnv env;
-        GsClear   clear;
+        GsClear clear;
     } packet;
     s32 n;
 

@@ -13,7 +13,7 @@
 #include "uobject3d.h"
 #include "vu0extra.h"
 
-extern u32    gCollisionListSize;
+extern u32 gCollisionListSize;
 extern void **gCollisionList;
 
 void **HashCol_CleanCollisionList(void);
@@ -22,7 +22,7 @@ typedef s32 (*CollisionCmdFunc)(s32 cmd, Actor *actor, void *other, s32 second);
 
 typedef struct {
     Object3D model;
-    Vec4     boxes[1];
+    Vec4 boxes[1];
 } BoxedModel;
 
 #define Model_ExtraBox(self) (&((BoxedModel *)(self))->boxes[(self)->boxIndex])
@@ -30,9 +30,9 @@ typedef struct {
 STATIC void HashCol_Process1CollisionList(Actor *list);
 STATIC void HashCol_Process2CollisionList(Actor *actor, Actor *list);
 STATIC void HashCol_Test2Objects(Actor *a, Actor *b, u32 flags);
-STATIC s32  HashCol_TestFineCollision(Object *a, Object *b);
-STATIC s32  HashCol_IsBoxCollideWithBBox(Mat44 *matrix, Object3D *model, Object3D *other);
-STATIC s32  HashCol_IsSphereCollideWithBBox(Object3D *model, Vec4 *point, f32 radius);
+STATIC s32 HashCol_TestFineCollision(Object *a, Object *b);
+STATIC s32 HashCol_IsBoxCollideWithBBox(Mat44 *matrix, Object3D *model, Object3D *other);
+STATIC s32 HashCol_IsSphereCollideWithBBox(Object3D *model, Vec4 *point, f32 radius);
 
 void HashCol_InitModule(void)
 {
@@ -112,10 +112,7 @@ STATIC void HashCol_Process1CollisionList(Actor *list)
             ask = flags & ACTOR_FLAG_ASK_COLLIDE;
             do {
                 both = flags | other->flags;
-                if (both & ACTOR_FLAG_COLLIDES
-                    && (!ask || actor->cmd(ACTOR_CMD_COLLIDES, actor, other, NULL))
-                    && (!(other->flags & ACTOR_FLAG_ASK_COLLIDE)
-                        || other->cmd(ACTOR_CMD_COLLIDES, other, actor, NULL))) {
+                if (both & ACTOR_FLAG_COLLIDES && (!ask || actor->cmd(ACTOR_CMD_COLLIDES, actor, other, NULL)) && (!(other->flags & ACTOR_FLAG_ASK_COLLIDE) || other->cmd(ACTOR_CMD_COLLIDES, other, actor, NULL))) {
                     HashCol_Test2Objects(actor, other, both);
                 }
                 other = other->nextCollider;
@@ -139,10 +136,7 @@ STATIC void HashCol_Process2CollisionList(Actor *first, Actor *list)
         ask = flags & ACTOR_FLAG_ASK_COLLIDE;
         do {
             both = flags | other->flags;
-            if (both & ACTOR_FLAG_COLLIDES
-                && (!ask || actor->cmd(ACTOR_CMD_COLLIDES, actor, other, NULL))
-                && (!(other->flags & ACTOR_FLAG_ASK_COLLIDE)
-                    || other->cmd(ACTOR_CMD_COLLIDES, other, actor, NULL))) {
+            if (both & ACTOR_FLAG_COLLIDES && (!ask || actor->cmd(ACTOR_CMD_COLLIDES, actor, other, NULL)) && (!(other->flags & ACTOR_FLAG_ASK_COLLIDE) || other->cmd(ACTOR_CMD_COLLIDES, other, actor, NULL))) {
                 HashCol_Test2Objects(actor, other, both);
             }
             other = other->nextCollider;

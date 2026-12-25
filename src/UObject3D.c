@@ -17,8 +17,8 @@
 #include "vu0extra.h"
 #include "ulightenv.h"
 
-#define CAR_ID_BASE 10000
-#define ARROW_ID 6001
+#define CAR_ID_BASE       10000
+#define ARROW_ID          6001
 #define CAR_TEXTURE_GROUP 2
 
 typedef struct
@@ -44,8 +44,7 @@ typedef struct
 } CarInfo;
 ASSERT_SIZE(CarInfo, 0x1C);
 
-typedef union
-{
+typedef union {
     u128 quad;
     u32 words[4];
 } VIFTag;
@@ -115,37 +114,26 @@ STATIC void Object3D_ParseO3D(Object3D *object, s32 resourceID, OL_Object **mode
     OL_Object *model;
     s32 i;
 
-    for (i = 0; i < OBJECT3D_LODS; i++)
-    {
+    for (i = 0; i < OBJECT3D_LODS; i++) {
         model = models[(s32)object->lods[i]];
-        if (model)
-        {
+        if (model) {
             object->lods[i] = model->elements;
-        }
-        else
-        {
+        } else {
             object->lods[i] = NULL;
         }
 
-        if ((s32)object->altLods[i] >= 0)
-        {
+        if ((s32)object->altLods[i] >= 0) {
             model = models[(s32)object->altLods[i]];
-        }
-        else
-        {
+        } else {
             model = NULL;
         }
-        if (model)
-        {
+        if (model) {
             object->altLods[i] = model->elements;
-        }
-        else
-        {
+        } else {
             object->altLods[i] = NULL;
         }
     }
-    if (object->parts)
-    {
+    if (object->parts) {
         object->parts = (Object3D_Parts *)((u8 *)object + (0x10 + (s32)object->parts));
     }
 }
@@ -162,8 +150,7 @@ void Object3D_vSetFragmentsDisplayStatesAndDisplayListPosition(Camera *camera, V
 {
     Vec4 view;
 
-    if (!env)
-    {
+    if (!env) {
         env = &gDefaultLightEnv;
     }
     Camera_SetupTransformation(camera, NULL);
@@ -196,8 +183,7 @@ void Object3D_AddFragmentsToDisplayList(Camera *camera, Vec4 *position, Lighting
 
     Object3D_vSetFragmentsDisplayStatesAndDisplayListPosition(camera, position, env);
     fragment = fragments->fragments;
-    for (i = fragments->count; i != 0; i--)
-    {
+    for (i = fragments->count; i != 0; i--) {
         DL_vAddDataToDisplayList(&xUploadFragmentVIFTag_s, 1);
         DL_vAddDataToDisplayList(fragment, 0x67);
         DL_vAddDataToDisplayList(matrices, 0x18);
@@ -218,24 +204,19 @@ STATIC void Object3D_InitFragmentVIFHeaders(Object3D_Fragments *fragments)
     s32 textureID;
     u32 alpha;
 
-    if (!fragments)
-    {
+    if (!fragments) {
         return;
     }
     remaining = fragments->count;
     frag = fragments->fragments;
     alphaMask = 0;
-    while (remaining)
-    {
+    while (remaining) {
         group = TG_spGetTextureGroup((s32)frag->miptbp1);
         textureID = (s32)frag->tex0;
         texture = &group->spTextures[TX_uiFindTextureIndexFromID(group, textureID)];
-        if (texture->hasAlpha)
-        {
+        if (texture->hasAlpha) {
             alpha = 1;
-        }
-        else
-        {
+        } else {
             alpha = 0;
         }
 
@@ -282,19 +263,15 @@ STATIC Object3D *Object3D_ParseData(void *data, u32 size, s32 resourceID)
     object = NULL;
     partID = -2;
 
-    for (i = 0; i < OBJECT3D_MAX_OBF; i++)
-    {
+    for (i = 0; i < OBJECT3D_MAX_OBF; i++) {
         models[i] = NULL;
     }
 
-    do
-    {
+    do {
         chunkSize = chunk->size;
-        switch (chunk->tag)
-        {
+        switch (chunk->tag) {
         case TAG_PART:
-            if (partID != -2 && object)
-            {
+            if (partID != -2 && object) {
                 Object3D_ParseO3D(object, resourceID, models);
                 object->next = last;
                 object->partID = partID;
@@ -312,8 +289,7 @@ STATIC Object3D *Object3D_ParseData(void *data, u32 size, s32 resourceID)
         case TAG_EXPF:
             fragments = (Object3D_Fragments *)chunk;
             break;
-        case TAG_OBF:
-        {
+        case TAG_OBF: {
             OL_Object *model;
 
             id = chunk->id;
@@ -327,8 +303,7 @@ STATIC Object3D *Object3D_ParseData(void *data, u32 size, s32 resourceID)
         chunk = (Object3D_Chunk *)((u8 *)chunk + chunkSize);
     } while ((u32)chunk - (u32)data < size);
 
-    if (object)
-    {
+    if (object) {
         Object3D_ParseO3D(object, resourceID, models);
         object->next = last;
         object->partID = partID;
@@ -344,11 +319,9 @@ STATIC void Object3D_DisposeMemUsedByObject3D(void *data, u32 size)
     Object3D_Chunk *chunk = (Object3D_Chunk *)data;
     u32 chunkSize;
 
-    do
-    {
+    do {
         chunkSize = chunk->size;
-        if (chunk->tag == TAG_OBF)
-        {
+        if (chunk->tag == TAG_OBF) {
             OL_vFreeObject((OL_Object *)chunk->object);
         }
         chunk = (Object3D_Chunk *)((u8 *)chunk + chunkSize);
@@ -357,22 +330,18 @@ STATIC void Object3D_DisposeMemUsedByObject3D(void *data, u32 size)
 
 STATIC void Object3D_DisposeStreamedData(Resource *res)
 {
-    if (res->key1 == TAG_O3DA)
-    {
+    if (res->key1 == TAG_O3DA) {
         Object3D_Array *array = (Object3D_Array *)res->data;
         u32 i;
         u8 *cur = (u8 *)array + array->dataOffset;
 
-        for (i = 0; i < array->count; i++)
-        {
+        for (i = 0; i < array->count; i++) {
             u32 size = array->entries[i].size;
 
             Object3D_DisposeMemUsedByObject3D(cur, size);
             cur += size;
         }
-    }
-    else
-    {
+    } else {
         Object3D_DisposeMemUsedByObject3D((void *)res->actorID, res->size);
     }
 }
@@ -384,19 +353,15 @@ void Object3D_DownloadData(Resource *res)
     s32 id;
     u32 size;
 
-    if ((u32)res->key2 >= CAR_ID_BASE)
-    {
+    if ((u32)res->key2 >= CAR_ID_BASE) {
         CarSelection *car;
         s32 slot;
 
-        if (gInFrontEnd)
-        {
-            if (gDiscardComingCarData)
-            {
-            refuse:
+        if (gInFrontEnd) {
+            if (gDiscardComingCarData) {
+refuse:
 #ifndef VERSION_RELEASE
-                if (TG_spGetTextureGroup(gFEndVRAMLoc + 2))
-                {
+                if (TG_spGetTextureGroup(gFEndVRAMLoc + 2)) {
                     TG_vFreeTextureGroupID(gFEndVRAMLoc + 2);
                 }
 #endif
@@ -429,8 +394,7 @@ void Object3D_DownloadData(Resource *res)
         TG_vSetTextureGroupIDOffset(CAR_TEXTURE_GROUP, gOrderedCarResourcesToLoad[gResourceContext.car]);
         car = &gCarSetup.cars[gOrderedCarResourcesToLoad[gResourceContext.car]];
         slot = car->player;
-        if (slot != -1)
-        {
+        if (slot != -1) {
             PN_vEnableTextureLookupCallback(1);
             PN_gspCurrentPlayerNameTextureMgr->current = slot;
             {
@@ -452,8 +416,7 @@ void Object3D_DownloadData(Resource *res)
     res->data = object;
     res->destroy = Object3D_DisposeStreamedData;
     Resources_Add(res);
-    if (res->key2 == ARROW_ID)
-    {
+    if (res->key2 == ARROW_ID) {
         AR_vSetArrowObject3D(object);
     }
     PN_vEnableTextureLookupCallback(0);
@@ -465,8 +428,7 @@ void Object3D_DownloadDataArray(Resource *res)
     u32 i;
     u8 *cur = (u8 *)array + array->dataOffset;
 
-    for (i = 0; i < array->count; i++)
-    {
+    for (i = 0; i < array->count; i++) {
         u32 size = array->entries[i].size;
 
         array->entries[i].object = Object3D_ParseData(cur, size, i + res->key2 * 100000);
@@ -483,21 +445,16 @@ void Object3D_GetBreakableParts(Object3D *object, s32 part, Object3D_Slot *out)
     s32 n;
     s32 i;
 
-    if (part == -1)
-    {
+    if (part == -1) {
         first = 0;
         part = object->parts->count - 1;
-    }
-    else
-    {
+    } else {
         first = part;
     }
-    for (n = first; n <= part; n++)
-    {
+    for (n = first; n <= part; n++) {
         CopyQuad(&out->object.boxMin, &object->parts->boxes[n].boxMin);
         CopyQuad(&out->object.boxMax, &object->parts->boxes[n].boxMax);
-        for (i = 0; i < OBJECT3D_LODS; i++)
-        {
+        for (i = 0; i < OBJECT3D_LODS; i++) {
             out->object.lods[i] = object->lods[i]->sons[n];
             out->object.altLods[i] = object->altLods[i] ? object->altLods[i]->sons[n] : NULL;
         }
@@ -519,15 +476,11 @@ void Object3D_vSetLightingEnvironmentDisplayStates(Camera *camera, Mat44 *matrix
     Vec4 v;
     Mat44 *m;
 
-    if (env->inWorldSpace == 1)
-    {
-        if (env->scaled)
-        {
+    if (env->inWorldSpace == 1) {
+        if (env->scaled) {
             Mat_ScaleRows(&scaled, matrix, &env->invScale);
             m = &scaled;
-        }
-        else
-        {
+        } else {
             m = matrix;
         }
         inverse.row[0].x = m->row[0].x;
@@ -539,8 +492,7 @@ void Object3D_vSetLightingEnvironmentDisplayStates(Camera *camera, Mat44 *matrix
         inverse.row[2].x = m->row[0].z;
         inverse.row[2].y = m->row[1].z;
         inverse.row[2].z = m->row[2].z;
-        if (env->scaled)
-        {
+        if (env->scaled) {
             Mat_ScaleRows(&inverse, &inverse, &env->invScale);
         }
         Vec_SetZero(&lights.row[0]);
@@ -553,22 +505,19 @@ void Object3D_vSetLightingEnvironmentDisplayStates(Camera *camera, Mat44 *matrix
         lights.row[0].x = v.x;
         lights.row[1].x = v.y;
         lights.row[2].x = v.z;
-        if (env->numLights > 1)
-        {
+        if (env->numLights > 1) {
             Vec_RotateLoaded(&v, &env->directions[1]);
             lights.row[0].y = v.x;
             lights.row[1].y = v.y;
             lights.row[2].y = v.z;
-            if (env->numLights > 2)
-            {
+            if (env->numLights > 2) {
                 Vec_RotateLoaded(&v, &env->directions[2]);
                 lights.row[0].z = v.x;
                 lights.row[1].z = v.y;
                 lights.row[2].z = v.z;
             }
         }
-        if (useEye)
-        {
+        if (useEye) {
             inverse.row[0].w = 0.0f;
             inverse.row[1].w = 0.0f;
             inverse.row[2].w = 0.0f;
@@ -584,9 +533,7 @@ void Object3D_vSetLightingEnvironmentDisplayStates(Camera *camera, Mat44 *matrix
         }
         DS_SetTransform(DS_LIGHT_DIRECTIONS, &lights);
         DS_EnableTransform(DS_LIGHT_DIRECTIONS, 1);
-    }
-    else
-    {
+    } else {
         DS_SetTransform(DS_LIGHT_DIRECTIONS, (Mat44 *)env->directions);
         DS_EnableTransform(DS_LIGHT_DIRECTIONS, 1);
     }
@@ -626,8 +573,7 @@ s32 Object3D_boAddObjectToDisplayList(Object3D *object, Camera *camera, Mat44 *m
     radius = object->radius;
     Mat_Load(&camera->toView);
     Vec_TransformLoaded(&center, &object->sphere);
-    switch ((u8)OL_eTestBoundingSphere(&center.x, radius, (OL_View *)camera, 0))
-    {
+    switch ((u8)OL_eTestBoundingSphere(&center.x, radius, (OL_View *)camera, 0)) {
     case OL_SPHERE_INSIDE:
         clip = 0;
         break;
@@ -635,27 +581,21 @@ s32 Object3D_boAddObjectToDisplayList(Object3D *object, Camera *camera, Mat44 *m
         clip = 1;
         break;
     case OL_SPHERE_CLIPPED:
-        if ((u8)OL_eTestBoundingSphere(&center.x, radius, (OL_View *)camera, 2) == OL_SPHERE_CLIPPED)
-        {
+        if ((u8)OL_eTestBoundingSphere(&center.x, radius, (OL_View *)camera, 2) == OL_SPHERE_CLIPPED) {
             clip = 1;
-        }
-        else
-        {
+        } else {
             clip = 0;
         }
         break;
     case OL_SPHERE_OUTSIDE:
         return 0;
     }
-    if (clip)
-    {
+    if (clip) {
         Camera_SetupTransformation_ToScreenToClip(camera);
         noClip = 0;
         DS_SetTransform(DS_TO_GS_CLIP, &camera->toGSClip);
         DS_EnableTransform(DS_TO_GS_CLIP, 1);
-    }
-    else
-    {
+    } else {
         Camera_SetupTransformation_ToScreen(camera);
         noClip = 1;
     }
@@ -673,43 +613,34 @@ s32 Object3D_boAddObjectToDisplayList(Object3D *object, Camera *camera, Mat44 *m
     Mat_Load2(&camera->toView);
     numGroups = element->header->numSons;
     group = Object3D_FirstSon(element);
-    if (!group->header->numSons)
-    {
+    if (!group->header->numSons) {
         numGroups = 1;
         group = element;
     }
-    for (i = 0; i < numGroups; i++)
-    {
+    for (i = 0; i < numGroups; i++) {
 #ifndef VERSION_RELEASE
-        if (clip)
-        {
+        if (clip) {
             CO_vIncrementCommandDataOBJCNT(2, 1);
-        }
-        else
-        {
+        } else {
             CO_vIncrementCommandDataOBJCNT(2, 0);
         }
 #endif
         numSons = group->header->numSons;
         son = group->sons[0];
-        for (j = 0; j < numSons; j++)
-        {
-            if (!(son->header->flags & OL_USE_CURRENT_LIST))
-            {
+        for (j = 0; j < numSons; j++) {
+            if (!(son->header->flags & OL_USE_CURRENT_LIST)) {
                 Vec_TransformLoaded2(&center, son->sphere);
                 DL_vSetCurrentDisplayList(son->header->displayList);
                 DL_vSetDisplayListPosition(DL_SORTED, center.z + son->header->radius);
             }
-            if (batch->poolMark)
-            {
+            if (batch->poolMark) {
                 DL_vCopyAndAddDataToDisplayList(batch, batch->poolMark);
             }
             DS_SetVuProgram(son->header->vuProgram);
             DS_gspCurrentDisplayState->changed |= DS_RESTART_PROGRAM;
             DS_vAddChangingStates();
             DS_FlushStates();
-            if (son->header->dataWords)
-            {
+            if (son->header->dataWords) {
                 DL_vAddDataToDisplayList(son->data, son->header->dataWords >> 2);
             }
 #ifndef VERSION_RELEASE

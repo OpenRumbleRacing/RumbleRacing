@@ -22,9 +22,9 @@ ASSERT_SIZE(VP_Quad, 0x80);
 
 typedef union {
     u128 quad;
-    u32  word[4];
-    u64  dword[2];
-    f32  f[4];
+    u32 word[4];
+    u64 dword[2];
+    f32 f[4];
 } VP_Quadword;
 
 s32 VP_iBuildAndAddVUData_TriQuads(void *buffer, u32 room, VP_Quad *quads, s32 count, u128 *color)

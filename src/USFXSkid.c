@@ -21,19 +21,19 @@ typedef struct {
     f32 fadeRate;
 } StripInfo;
 
-extern SkidMark   *gpTreadEffects;
-extern StripInfo   gStripInfo[11];
+extern SkidMark *gpTreadEffects;
+extern StripInfo gStripInfo[11];
 extern VP_TexCoord gstpTreadUVs[800];
 extern TerrainEffect gTerrainData[];
 extern TerrainEffect gWallData[];
 
-void  SkidMark_Simulate(SkidMark *mark, f32 dt);
+void SkidMark_Simulate(SkidMark *mark, f32 dt);
 
-void  SK_vRegisterCurrentSkidPacket(void *skid, s32 section);
-void  SK_vSetCurrentSkidPacketDataSequence(void *skid, s32 count, Vec4 *vertices, VP_TexCoord *texCoords,
-                                           VP_Color *colors);
-void  SK_vSetCurrentSkidPacketTexture(void *skid, TX_TextureGroup *group, TX_Texture *texture);
-void  SK_vReleaseSkid(void *skid);
+void SK_vRegisterCurrentSkidPacket(void *skid, s32 section);
+void SK_vSetCurrentSkidPacketDataSequence(void *skid, s32 count, Vec4 *vertices, VP_TexCoord *texCoords,
+                                          VP_Color *colors);
+void SK_vSetCurrentSkidPacketTexture(void *skid, TX_TextureGroup *group, TX_Texture *texture);
+void SK_vReleaseSkid(void *skid);
 void *SK_spCreateSkid(void);
 
 #define RING_NEXT(i, count) ((i) >= (count) - 1 ? 0 : (i) + 1)

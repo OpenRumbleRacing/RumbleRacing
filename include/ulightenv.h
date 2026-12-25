@@ -16,11 +16,11 @@ typedef struct LightingEnv {
     Vec4 unk_30;
     Mat44 colors;
     Vec4 invScale;
-    s8   numLights;
-    s8   inWorldSpace;
-    u8   unk_92;
-    s8   scaled;
-    u8   unk_94[0xC];
+    s8 numLights;
+    s8 inWorldSpace;
+    u8 unk_92;
+    s8 scaled;
+    u8 unk_94[0xC];
 } LightingEnv;
 ASSERT_SIZE(LightingEnv, 0xA0);
 

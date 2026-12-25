@@ -22,43 +22,43 @@
 #include "utrkinfo.h"
 
 typedef struct StaticActor {
-    LightingEnv         lighting;
-    Object              object;
-    f32                 minX;
-    f32                 minZ;
-    f32                 maxX;
-    f32                 maxZ;
-    f32                 angleX;
-    f32                 angleY;
-    f32                 angleZ;
-    f32                 scaleX;
-    f32                 scaleY;
-    f32                 scaleZ;
-    f32                 speed;
-    f32                 limit;
-    s8                  motion;
-    u8                  flags;
-    s16                 unk_162;
-    u16                 sound;
-    s16                 soundHandle;
-    f32                 frameRate;
-    f32                 frame;
-    Object3D_Array     *models;
+    LightingEnv lighting;
+    Object object;
+    f32 minX;
+    f32 minZ;
+    f32 maxX;
+    f32 maxZ;
+    f32 angleX;
+    f32 angleY;
+    f32 angleZ;
+    f32 scaleX;
+    f32 scaleY;
+    f32 scaleZ;
+    f32 speed;
+    f32 limit;
+    s8 motion;
+    u8 flags;
+    s16 unk_162;
+    u16 sound;
+    s16 soundHandle;
+    f32 frameRate;
+    f32 frame;
+    Object3D_Array *models;
     struct StaticActor *next;
     struct StaticActor *nextWithSound;
     struct StaticActor *nextMoving;
-    s16                 segment;
-    s16                 number;
+    s16 segment;
+    s16 number;
 } StaticActor;
 
-#define STATIC_MIRRORED  0x01
-#define STATIC_BACKLIT   0x04
-#define STATIC_PINGPONG  0x08
+#define STATIC_MIRRORED 0x01
+#define STATIC_BACKLIT  0x04
+#define STATIC_PINGPONG 0x08
 
 enum {
-    STATIC_SPIN_Z  = 1,
-    STATIC_SPIN_X  = 2,
-    STATIC_SPIN_Y  = 3,
+    STATIC_SPIN_Z = 1,
+    STATIC_SPIN_X = 2,
+    STATIC_SPIN_Y = 3,
     STATIC_SWING_Z = 4,
     STATIC_SWING_X = 5,
     STATIC_SWING_Y = 6
@@ -66,7 +66,7 @@ enum {
 
 typedef struct {
     s32 number;
-    u8  type;
+    u8 type;
     f32 position[3];
     s16 angleX;
     s16 angleY;
@@ -80,8 +80,8 @@ typedef struct {
     s16 zoneDepth;
     s16 offsetX;
     s16 offsetZ;
-    s8  flags;
-    s8  motion;
+    s8 flags;
+    s8 motion;
     s16 sound;
     s16 colorMin[3];
     s16 colorMax[3];
@@ -93,22 +93,22 @@ extern struct StaticActorLists {
     StaticActor *withSound;
     StaticActor *inZones;
     StaticActor *bySegment[256];
-    MemPool     *pool;
+    MemPool *pool;
 } gSAlist;
 
 extern s32 gSimuTick;
 extern s32 gGameTickLastFrameDuration;
 extern s32 gNbStaticActor;
 extern s32 gNb1PlayerOnlyStaticActor;
-extern u8  gSkipSecondViewPort;
-extern u8  gSplitScreen;
+extern u8 gSkipSecondViewPort;
+extern u8 gSplitScreen;
 
 void Mem_set(void *dst, s32 value, s32 size);
 void Mem_cpy(void *dst, const void *src, s32 size);
-f32  fmodf(f32 x, f32 y);
+f32 fmodf(f32 x, f32 y);
 void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
 void Object_Init(void *object, Object3D *model, s32 flags);
-s32  UAudio_AddTravelSound(u16 sound, Vec4 *position, f32 a, f32 b);
+s32 UAudio_AddTravelSound(u16 sound, Vec4 *position, f32 a, f32 b);
 void UAudio_ChangeTravelSound(Vec4 *position, s32 handle, f32 a, f32 b);
 void VM_vAddObjectToCurrentViewportObjectsList(void *object, s32 arg);
 

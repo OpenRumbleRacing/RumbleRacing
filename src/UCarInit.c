@@ -23,52 +23,52 @@ typedef struct {
     u8 unk_00[0x38];
 } PhysicsProfile;
 
-extern EngineProfile  gEngineProfile[2];
+extern EngineProfile gEngineProfile[2];
 extern PhysicsProfile gPhysicsSetup[13];
 
 enum {
-    CAR_PART_BODY    = 1,
-    CAR_PART_TIRE_0  = 2,
-    CAR_PART_TIRE_2  = 3,
-    CAR_PART_TIRE_1  = 4,
-    CAR_PART_TIRE_3  = 5,
-    CAR_PART_6       = 6,
-    CAR_PART_7       = 7,
-    CAR_PART_8       = 8,
-    CAR_PART_9       = 9,
-    CAR_PART_10      = 10,
-    CAR_PART_11      = 11,
-    CAR_PART_12      = 12,
-    CAR_PARTS        = 13
+    CAR_PART_BODY = 1,
+    CAR_PART_TIRE_0 = 2,
+    CAR_PART_TIRE_2 = 3,
+    CAR_PART_TIRE_1 = 4,
+    CAR_PART_TIRE_3 = 5,
+    CAR_PART_6 = 6,
+    CAR_PART_7 = 7,
+    CAR_PART_8 = 8,
+    CAR_PART_9 = 9,
+    CAR_PART_10 = 10,
+    CAR_PART_11 = 11,
+    CAR_PART_12 = 12,
+    CAR_PARTS = 13
 };
 
 typedef struct {
-    s32              flags;
-    VehicleObject   *body;
-    u8               unk_08[8];
-    Mat44            mounts;
-    Vec4             exhaustOffset;
-    Object3D        *unk_60;
-    Object3D        *exhaustModel;
-    Object3D        *unk_68;
-    Object3D        *tireModels[4];
-    LightingEnv     *lightEnv;
+    s32 flags;
+    VehicleObject *body;
+    u8 unk_08[8];
+    Mat44 mounts;
+    Vec4 exhaustOffset;
+    Object3D *unk_60;
+    Object3D *exhaustModel;
+    Object3D *unk_68;
+    Object3D *tireModels[4];
+    LightingEnv *lightEnv;
     VehicleAssembly *extra;
-    s32              kind;
+    s32 kind;
 } BasicAssemblyInit;
 ASSERT_SIZE(BasicAssemblyInit, 0x90);
 
 #define FIRST_CAR 10000
 
-extern DriverID     pDriverID[36];
+extern DriverID pDriverID[36];
 extern ExhaustSetup gExhaustSetup[12];
 
 void PhysicsInterface_GetHotSpot(void *body, s32 index, Vec4 *out);
 void Object_Init(void *object, Object3D *model, s32 flags);
 
-EngineProfile  *CarInit_GetEngineProfile(s32 index);
+EngineProfile *CarInit_GetEngineProfile(s32 index);
 PhysicsProfile *CarInit_GetPhysicsProfile(s32 index);
-Vehicle        *CarInit_CreateVehiclePhysics(CarActor *car, Object3D *models, Vec4 *direction, void *memory);
+Vehicle *CarInit_CreateVehiclePhysics(CarActor *car, Object3D *models, Vec4 *direction, void *memory);
 
 STATIC void CarInit_SetupBasicAssemblyInit(VehicleObject *body, Object3D **parts, s32 carType,
                                            BasicAssemblyInit *init)

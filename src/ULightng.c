@@ -25,12 +25,12 @@
 
 typedef struct {
     Mat44 *parent;
-    u8     unk_04[0xC];
-    Vec4   position;
-    s32    type;
-    u8     unk_24[4];
-    s32    glowShape;
-    f32    glowSize;
+    u8 unk_04[0xC];
+    Vec4 position;
+    s32 type;
+    u8 unk_24[4];
+    s32 glowShape;
+    f32 glowSize;
 } LightningEnd;
 ASSERT_SIZE(LightningEnd, 0x30);
 
@@ -42,16 +42,16 @@ ASSERT_SIZE(LightningEnd, 0x30);
 
 typedef struct {
     Mat44 matrix;
-    Vec4  from;
-    Vec4  to;
+    Vec4 from;
+    Vec4 to;
     Vec4 *points;
-    s32   maxPoints;
-    s32   numPoints;
-    f32   life;
-    f32   brightness;
-    f32   flickerTimer;
-    s32   flags;
-    u8    unk_7C[4];
+    s32 maxPoints;
+    s32 numPoints;
+    f32 life;
+    f32 brightness;
+    f32 flickerTimer;
+    s32 flags;
+    u8 unk_7C[4];
 } LightningBolt;
 ASSERT_SIZE(LightningBolt, 0x80);
 
@@ -59,28 +59,28 @@ ASSERT_SIZE(LightningBolt, 0x80);
 
 typedef struct Lightning {
     struct Lightning *next;
-    s32            flags;
-    u8             unk_08[8];
-    LightningEnd   from;
-    LightningEnd   to;
-    u8             unk_70[0x10];
+    s32 flags;
+    u8 unk_08[8];
+    LightningEnd from;
+    LightningEnd to;
+    u8 unk_70[0x10];
     LightningBolt *bolts;
-    s32            maxBolts;
-    s32            numBolts;
-    u8             unk_8C[4];
-    f32            flickerPeriod;
-    f32            life;
-    f32            dimSpeed;
-    f32            fadeSpeed;
-    f32            spread;
-    f32            thickness;
+    s32 maxBolts;
+    s32 numBolts;
+    u8 unk_8C[4];
+    f32 flickerPeriod;
+    f32 life;
+    f32 dimSpeed;
+    f32 fadeSpeed;
+    f32 spread;
+    f32 thickness;
 } Lightning;
 
 #define LIGHTNING_DESTROY 0x80000000
 
 typedef struct {
-    s32   count;
-    s32   unk_04;
+    s32 count;
+    s32 unk_04;
     Vec4 *points;
     Vec4 *color;
 } CylinderSequence;

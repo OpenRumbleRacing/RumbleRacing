@@ -16,16 +16,16 @@ typedef struct FillBlock {
     struct FillBlock *next;
 } FillBlock;
 
-extern u8    gCircularInitiated;
-extern s32   gAllocatedStandard;
-extern s32   gAllocatedCircular;
-extern s32   gBufferSize;
+extern u8 gCircularInitiated;
+extern s32 gAllocatedStandard;
+extern s32 gAllocatedCircular;
+extern s32 gBufferSize;
 extern void *gMemoCircularBuffer;
-extern s32   gMaxFragmentation75Percent;
-extern s32   gMaxFragmentation;
-extern s32   gCurrentBlock;
-extern s32   gNbBlocks;
-extern s32  *gInfoBlocks;
+extern s32 gMaxFragmentation75Percent;
+extern s32 gMaxFragmentation;
+extern s32 gCurrentBlock;
+extern s32 gNbBlocks;
+extern s32 *gInfoBlocks;
 
 void *Mem_set(void *p, s32 value, s32 size);
 void *Mem_cpy(void *dst, void *src, s32 size);

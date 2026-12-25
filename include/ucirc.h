@@ -13,9 +13,9 @@
 #define OBJECT_ALIGN 16
 #endif
 
-void  Circular_CloseModule(void);
+void Circular_CloseModule(void);
 void *Circular_MemAllocFunc(s32 size, s32 flags, s32 align);
-void  Circular_MemFreeFunc(void *ptr);
+void Circular_MemFreeFunc(void *ptr);
 void Circular_FinalCleanUp(void);
 void Circular_InitOnceAfterBoot(void);
 void Circular_InitModule(void);

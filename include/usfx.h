@@ -10,37 +10,37 @@
 #include "vu0.h"
 
 typedef struct {
-    Vec4   position;
-    s32    flags;
-    f32    radius;
-    f32    endRadius;
-    f32    innerOffset;
-    f32    red;
-    f32    green;
-    f32    blue;
-    f32    alpha;
-    f32    duration;
+    Vec4 position;
+    s32 flags;
+    f32 radius;
+    f32 endRadius;
+    f32 innerOffset;
+    f32 red;
+    f32 green;
+    f32 blue;
+    f32 alpha;
+    f32 duration;
     Mat44 *matrix;
 } SFXGlowInit;
 
 typedef struct {
-    s32  flags;
+    s32 flags;
     void *vehicle;
-    u16  number;
-    u8   team;
+    u16 number;
+    u8 team;
     Vec4 position;
-    f32  force;
-    s32  unk_24;
-    f32  width;
-    f32  radius;
-    f32  speed;
-    f32  height;
-    f32  heightSpeed;
-    f32  maxRadius;
-    f32  red;
-    f32  green;
-    f32  blue;
-    f32  alpha;
+    f32 force;
+    s32 unk_24;
+    f32 width;
+    f32 radius;
+    f32 speed;
+    f32 height;
+    f32 heightSpeed;
+    f32 maxRadius;
+    f32 red;
+    f32 green;
+    f32 blue;
+    f32 alpha;
 } ShockwaveInit;
 
 #define SHOCKWAVE_FLAG_0       0x00000001
@@ -53,23 +53,23 @@ typedef struct {
 
 typedef struct TrailPoint {
     struct TrailPoint *next;
-    u8   unk_04[0xC];
+    u8 unk_04[0xC];
     Vec4 position;
-    f32  size;
-    f32  framesLeft;
-    u8   phase;
-    u8   unk_29[3];
-    f32  r;
-    f32  g;
-    f32  b;
-    s32  flags;
-    u8   unk_3C[4];
+    f32 size;
+    f32 framesLeft;
+    u8 phase;
+    u8 unk_29[3];
+    f32 r;
+    f32 g;
+    f32 b;
+    s32 flags;
+    u8 unk_3C[4];
     Vec4 velocity;
 } TrailPoint;
 ASSERT_SIZE(TrailPoint, 0x50);
 
 typedef struct {
-    void       *buffer;
+    void *buffer;
     TrailPoint *active;
     TrailPoint *free;
 } ObjectPool;
@@ -77,83 +77,83 @@ typedef struct {
 typedef struct PyroTrail {
     struct PyroTrail *next;
     ObjectPool pool;
-    f32    startSize;
-    f32    endSize;
-    f32    sizeRate;
-    f32    r[3];
-    f32    g[3];
-    f32    b[3];
-    f32    rateR[3];
-    f32    rateG[3];
-    f32    rateB[3];
-    f32    alpha;
-    u32    flags;
-    f32    spacing;
-    f32    spread;
-    f32    gravity;
-    f32    drag;
-    u8     unk_7C[4];
-    Vec4   velocity;
-    Vec4   position;
+    f32 startSize;
+    f32 endSize;
+    f32 sizeRate;
+    f32 r[3];
+    f32 g[3];
+    f32 b[3];
+    f32 rateR[3];
+    f32 rateG[3];
+    f32 rateB[3];
+    f32 alpha;
+    u32 flags;
+    f32 spacing;
+    f32 spread;
+    f32 gravity;
+    f32 drag;
+    u8 unk_7C[4];
+    Vec4 velocity;
+    Vec4 position;
     Mat44 *matrix;
-    u8     unk_A4[0xC];
+    u8 unk_A4[0xC];
 } PyroTrail;
 ASSERT_SIZE(PyroTrail, 0xB0);
 
-#define TRAIL_ENDS_EMPTY  0x1
-#define TRAIL_LOCAL       0x10
-#define TRAIL_DRAW_LOCAL  0x20
-#define TRAIL_STOPPED     0x40
-#define TRAIL_ENDED       0x10000000
-#define TRAIL_ONE_POINT   0x20000000
-#define TRAIL_LONG        0x40000000
-#define TRAIL_MOVES       0x80000000
+#define TRAIL_ENDS_EMPTY 0x1
+#define TRAIL_LOCAL      0x10
+#define TRAIL_DRAW_LOCAL 0x20
+#define TRAIL_STOPPED    0x40
+#define TRAIL_ENDED      0x10000000
+#define TRAIL_ONE_POINT  0x20000000
+#define TRAIL_LONG       0x40000000
+#define TRAIL_MOVES      0x80000000
 
 typedef struct {
-    Vec4   position;
-    f32    startSize;
-    f32    endSize;
-    f32    colors[3][3];
-    f32    times[3];
-    f32    spacing;
-    f32    yaw;
-    f32    pitch;
-    f32    speed;
-    f32    spread;
-    f32    gravity;
-    f32    drag;
-    u32    flags;
+    Vec4 position;
+    f32 startSize;
+    f32 endSize;
+    f32 colors[3][3];
+    f32 times[3];
+    f32 spacing;
+    f32 yaw;
+    f32 pitch;
+    f32 speed;
+    f32 spread;
+    f32 gravity;
+    f32 drag;
+    u32 flags;
     Mat44 *matrix;
 } PyroTrailInit;
 
 typedef struct {
     PyroTrail *trail;
-    f32        yaw;
-    f32        pitch;
-    f32        yawSpeed;
-    f32        pitchSpeed;
-    f32        height;
-    f32        heightSpeed;
-    u32        color;
+    f32 yaw;
+    f32 pitch;
+    f32 yawSpeed;
+    f32 pitchSpeed;
+    f32 height;
+    f32 heightSpeed;
+    u32 color;
 } InvincibleOrb;
 
 #define INVINCIBLE_MAX_ORBS 3
 
 typedef struct InvincibleSFX {
     struct InvincibleSFX *next;
-    s32           flags;
-    Mat44        *matrix;
-    f32           radiusX;
-    f32           radiusY;
-    f32           radiusZ;
-    f32           minZ;
-    f32           maxZ;
+    s32 flags;
+    Mat44 *matrix;
+    f32 radiusX;
+    f32 radiusY;
+    f32 radiusZ;
+    f32 minZ;
+    f32 maxZ;
     InvincibleOrb orbs[INVINCIBLE_MAX_ORBS];
-    s32           count;
-    f32           width;
-    f32           endWidth;
-    f32           glowSize;
-    f32           starSize;
+    s32 count;
+    f32 width;
+    f32 endWidth;
+    f32 glowSize;
+    f32 starSize;
 } InvincibleSFX;
 ASSERT_SIZE(InvincibleSFX, 0x94);
 
@@ -161,24 +161,24 @@ ASSERT_SIZE(InvincibleSFX, 0x94);
 
 typedef struct {
     Vec4 middle;
-    f32  minX;
-    f32  maxX;
-    f32  minY;
-    f32  maxY;
-    f32  minZ;
-    f32  maxZ;
-    f32  halfSize[3];
+    f32 minX;
+    f32 maxX;
+    f32 minY;
+    f32 maxY;
+    f32 minZ;
+    f32 maxZ;
+    f32 halfSize[3];
 } InvincibleBox;
 
 typedef struct {
-    s32            flags;
-    Mat44         *matrix;
-    Vec4          *box;
-    s32            count;
-    f32            red;
-    f32            green;
-    f32            blue;
-    f32            width;
+    s32 flags;
+    Mat44 *matrix;
+    Vec4 *box;
+    s32 count;
+    f32 red;
+    f32 green;
+    f32 blue;
+    f32 width;
 } InvincibleSFXInit;
 
 struct SFXGlow *SFXGlow_Add(SFXGlowInit *init);
@@ -197,8 +197,8 @@ void InvincibleSFX_Destroy(InvincibleSFX *system);
 
 typedef struct {
     s32 particleKind;
-    u8  slipType;
-    u8  rollType;
+    u8 slipType;
+    u8 rollType;
     f32 softness;
     f32 dirt;
     f32 particlePeriod;

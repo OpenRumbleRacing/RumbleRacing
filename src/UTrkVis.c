@@ -14,8 +14,8 @@
 extern u32 gCpuLoadMonitoring[20];
 #endif
 
-s32  OL_eTestElementBoundingSphereWithViewingFrustumRatio(OL_Element *element, Camera *camera, f32 *depth,
-                                                          u8 frustum, f32 ratio);
+s32 OL_eTestElementBoundingSphereWithViewingFrustumRatio(OL_Element *element, Camera *camera, f32 *depth,
+                                                         u8 frustum, f32 ratio);
 
 #ifdef __MWERKS__
 static inline f32 Vec_SquaredDistance(const void *a, const void *b)

@@ -30,41 +30,41 @@
 typedef struct {
     f32 x, y, z;
     s16 byX;
-    u8  segment;
-    u8  unk_0F;
+    u8 segment;
+    u8 unk_0F;
 } TrkCurvePoint;
 
 typedef struct {
-    s32           type;
-    s32           size;
-    s32           numPoints;
-    s32           unk_0C;
+    s32 type;
+    s32 size;
+    s32 numPoints;
+    s32 unk_0C;
     TrkCurvePoint points[1];
 } TrkCurve;
 
 typedef struct {
     TrkCurve *curve;
     Resource *track;
-    u8        unk_08[4];
+    u8 unk_08[4];
     struct TrkGrid *grid;
-    u8        numSlices;
-    u8        numSkyObjects;
-    u8        unk_12[2];
+    u8 numSlices;
+    u8 numSkyObjects;
+    u8 unk_12[2];
     struct TrkSlice *slices;
-    struct TrkSkyObject  *skyObjects;
-    u8       *visTable;
+    struct TrkSkyObject *skyObjects;
+    u8 *visTable;
 } TrkInfo;
 
-extern f32      fSkyLayersAdditionalRotation_s;
-extern f32      fSkyLayersAdditionalRotationSpeed_s;
-extern f32      fLowerSkyLayerTranslucencyLevel_s;
-extern void    *gpTrackMesh;
+extern f32 fSkyLayersAdditionalRotation_s;
+extern f32 fSkyLayersAdditionalRotationSpeed_s;
+extern f32 fLowerSkyLayerTranslucencyLevel_s;
+extern void *gpTrackMesh;
 extern TrkInfo *gpTrack;
 
 struct TrkChunk;
-s32  TrkInfo_ParseTrack(struct TrkChunk *chunk, u32 size);
+s32 TrkInfo_ParseTrack(struct TrkChunk *chunk, u32 size);
 
-extern s32       gAnimationTickCounter;
+extern s32 gAnimationTickCounter;
 extern DS_Batch *spTrkInfo_RestoreEnvironmentStatesBatch_s;
 extern DS_Batch *sppClippedEnvironmentStatesBatchBuffer_s[2][2];
 extern DS_Batch *sppNonClippedEnvironmentStatesBatchBuffer_s[2][2];
@@ -82,67 +82,67 @@ typedef struct TrkChunk {
 
 typedef struct {
     Vec4 position;
-    u32  innerColor;
-    u32  outerColor;
-    u8   shape;
-    u8   unk_19[3];
-    s32  trail;
+    u32 innerColor;
+    u32 outerColor;
+    u8 shape;
+    u8 unk_19[3];
+    s32 trail;
 } TrkLight;
 ASSERT_SIZE(TrkLight, 0x20);
 
 typedef struct TrkGlow {
     Vec4 position;
-    f32  color[3];
+    f32 color[3];
     struct TrkGlow *next;
 } TrkGlow;
 
 typedef struct TrkSlice {
-    u8        unk_00[0xC];
+    u8 unk_00[0xC];
     TrkLight *lights;
-    u8        unk_10[0xC];
-    TrkGlow  *glows;
-    Vec4      position;
-    u8        unk_30[9];
-    u8        numLights;
-    u8        numGlows;
-    u8        unk_3B;
-    u32       skyMask;
+    u8 unk_10[0xC];
+    TrkGlow *glows;
+    Vec4 position;
+    u8 unk_30[9];
+    u8 numLights;
+    u8 numGlows;
+    u8 unk_3B;
+    u32 skyMask;
 } TrkSlice;
 
 typedef struct TrkSkyObject {
-    u8   unk_00[0x20];
+    u8 unk_00[0x20];
     Vec4 center;
-    f32  radius;
-    u8   group;
-    u8   lodMask;
-    u8  unk_36[2];
+    f32 radius;
+    u8 group;
+    u8 lodMask;
+    u8 unk_36[2];
     f32 lodScale;
-    u8  unk_3C[4];
+    u8 unk_3C[4];
 } TrkSkyObject;
 
 typedef struct TrkGrid {
-    s32   type;
-    s32   size;
-    u8    unk_08[8];
-    u16   width;
-    u16   height;
-    u8    unk_14[0xC];
-    Vec4  boxMin;
-    Vec4  boxMax;
+    s32 type;
+    s32 size;
+    u8 unk_08[8];
+    u16 width;
+    u16 height;
+    u8 unk_14[0xC];
+    Vec4 boxMin;
+    Vec4 boxMax;
     Vec4 *vertices;
-    s32   cellData;
+    s32 cellData;
     TrkPoly *polygons;
     TrkFence *fences;
-    s32   cells[1];
+    s32 cells[1];
 } TrkGrid;
 
 typedef struct {
-    s32      type;
-    s32      size;
-    s32      width;
-    s32      height;
-    f32      x;
-    f32      z;
+    s32 type;
+    s32 size;
+    s32 width;
+    s32 height;
+    f32 x;
+    f32 z;
     TrkGlow *cells[1];
 } TrkGlowGrid;
 
@@ -155,17 +155,17 @@ typedef struct {
 
 typedef struct {
     TrkGlowGrid *glowGrid;
-    u8           unk_04[4];
-    u8           kind;
-    u8           unk_09[7];
-    Vec4         direction;
-    Vec4         position;
-    Vec4         color;
+    u8 unk_04[4];
+    u8 kind;
+    u8 unk_09[7];
+    Vec4 direction;
+    Vec4 position;
+    Vec4 color;
 } TrkSun;
 
-extern TrkSun  gDefaultSun;
+extern TrkSun gDefaultSun;
 extern TrkSun *gpSun;
-extern s32     ipEnvironmentTextureDescriptors_s[4][2];
+extern s32 ipEnvironmentTextureDescriptors_s[4][2];
 extern TX_Texture *sppEnvironmentTextures_g[4];
 
 void HashCol_CreateCollisionList(u32 count);
@@ -173,10 +173,10 @@ STATIC void TrkInfo_InitDefaultLightingEnv(TrkSun *sun);
 STATIC void TrkInfo_GetLightTrails(void);
 
 typedef struct {
-    Vec4     direction;
+    Vec4 direction;
     TrkGlow *glow;
-    f32      invDistance;
-    u8       unk_18[8];
+    f32 invDistance;
+    u8 unk_18[8];
 } TrkNearLight;
 
 typedef struct {
@@ -189,29 +189,29 @@ typedef struct {
     Vec4 constants;
 } TrkFenceBox;
 
-#define NO_CEILING   65536.0f
-#define MAX_FENCES   64
-#define SKY_LAYERS   8
+#define NO_CEILING 65536.0f
+#define MAX_FENCES 64
+#define SKY_LAYERS 8
 
 #define SKY_SORTED  1
 #define SKY_BLENDED 2
 #define SKY_FADED   4
 
-extern f32               gfTrackSkyRadius;
-extern Vec4              gxTrackSkyCenter;
-extern const char       *gCallerFile;
-extern s32               gCallerLine;
-extern s32               gFrameIndex;
-extern char            (*gSpecialInfoBuffer)[80];
-extern s32               gSpecialInfoBufferLineNumber;
-extern s32               ipLayerTable_s[SKY_LAYERS];
-extern DS_Batch         *spClippedEnvironmentStatesBatch_s;
-extern DS_Batch         *spNonClippedEnvironmentStatesBatch_s;
-extern DS_Batch         *sppClippedRenderingStatesBatch_s[9];
-extern DS_Batch         *sppNonClippedRenderingStatesBatch_s[9];
+extern f32 gfTrackSkyRadius;
+extern Vec4 gxTrackSkyCenter;
+extern const char *gCallerFile;
+extern s32 gCallerLine;
+extern s32 gFrameIndex;
+extern char (*gSpecialInfoBuffer)[80];
+extern s32 gSpecialInfoBufferLineNumber;
+extern s32 ipLayerTable_s[SKY_LAYERS];
+extern DS_Batch *spClippedEnvironmentStatesBatch_s;
+extern DS_Batch *spNonClippedEnvironmentStatesBatch_s;
+extern DS_Batch *sppClippedRenderingStatesBatch_s[9];
+extern DS_Batch *sppNonClippedRenderingStatesBatch_s[9];
 
 void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
-int  sprintf(char *out, const char *fmt, ...);
+int sprintf(char *out, const char *fmt, ...);
 void ExceptionAlert(void);
 
 #ifdef __MWERKS__
@@ -253,7 +253,8 @@ static inline f32 VU0_PlaneAt(const void *a, const void *b, const void *c, const
         vnop
         .set reorder
     }
-    if (normal) {
+    if (normal)
+    {
         asm {
             .set noreorder
             sqc2 vf14, 0(normal)
@@ -360,14 +361,14 @@ static inline f32 Vec_Direction(void *d, const void *a, const void *b)
     return inv;
 }
 
-f32  VU0_PlaneAt(const void *a, const void *b, const void *c, const void *p, void *normal);
+f32 VU0_PlaneAt(const void *a, const void *b, const void *c, const void *p, void *normal);
 void VU0_BoxBounds(Vec4 *bounds, const Mat44 *m, const void *offset, const void *size);
 void VU0_StartBoxTests(const void *size, const TrkFenceBox *box);
 void VU0_TestBox(const TrkFenceBox *box);
 void VU0_Nop(void);
-s32  VU0_BoxTestResult(void);
+s32 VU0_BoxTestResult(void);
 void VU0_GetContact(TrkFenceHit *contact, const void *center);
-s32  VU0_IsPointOverPoly(const TrkPoly *poly, const Vec4 *vertices, const Vec4 *p);
+s32 VU0_IsPointOverPoly(const TrkPoly *poly, const Vec4 *vertices, const Vec4 *p);
 #endif
 
 STATIC f32 TrkInfo_GetElevNormal(Vec4 *a, Vec4 *b, Vec4 *c, Vec4 *position, Vec4 *normal);
@@ -392,13 +393,13 @@ static inline f32 TrkInfo_GetPolyElevation(TrkPoly *poly, s32 triangle, Vec4 *ve
                                  &vertices[poly->vertices[3]], position, normal);
 }
 
-#define CLAMP_TO_TRACK(value, axis, bit)    \
-    if (value < grid->boxMin.axis) {        \
-        value = grid->boxMin.axis;          \
-        bad |= bit;                         \
+#define CLAMP_TO_TRACK(value, axis, bit) \
+    if (value < grid->boxMin.axis) { \
+        value = grid->boxMin.axis; \
+        bad |= bit; \
     } else if (value > grid->boxMax.axis) { \
-        value = grid->boxMax.axis;          \
-        bad |= bit;                         \
+        value = grid->boxMax.axis; \
+        bad |= bit; \
     }
 
 static inline s32 TrkInfo_GetSkyLod(VM_Viewport *viewport, f32 d, f32 *ratio)
@@ -1332,7 +1333,8 @@ STATIC f32 TrkInfo_GetElevNormal(Vec4 *a, Vec4 *b, Vec4 *c, Vec4 *position, Vec4
     return VU0_PlaneAt(a, b, c, position, normal);
 }
 
-#define CLAMP_CELL(x, n) (FloatToInt(x) < 0 ? 0 : FloatToInt(x) > (n) - 1 ? (n) - 1 : FloatToInt(x))
+#define CLAMP_CELL(x, n) (FloatToInt(x) < 0 ? 0 : FloatToInt(x) > (n) - 1 ? (n) - 1 \
+                                                                          : FloatToInt(x))
 s32 TrkInfo_GetGridInfo(TrkCell **out, s32 unused, Vec4 *position, f32 radius)
 {
     TrkGrid *grid;
@@ -1374,7 +1376,7 @@ s32 TrkInfo_GetGridInfo(TrkCell **out, s32 unused, Vec4 *position, f32 radius)
 }
 
 #ifdef VERSION_RELEASE
-f32 (TrkInfo_GetTerrainInfoFunc)(TrkPoly **lastPoly, Vec4 *position, Vec4 *normal)
+f32(TrkInfo_GetTerrainInfoFunc)(TrkPoly **lastPoly, Vec4 *position, Vec4 *normal)
 #else
 f32 TrkInfo_GetTerrainInfoFunc(TrkPoly **lastPoly, Vec4 *position, Vec4 *normal, const char *file, s32 line)
 #endif
@@ -1494,7 +1496,7 @@ found:
 }
 
 #ifdef VERSION_RELEASE
-f32 (TrkInfo_GetFloorElevationFunc)(TrkPoly **poly, Vec4 *position, s32 mode)
+f32(TrkInfo_GetFloorElevationFunc)(TrkPoly **poly, Vec4 *position, s32 mode)
 #else
 f32 TrkInfo_GetFloorElevationFunc(TrkPoly **poly, Vec4 *position, s32 mode, s32 id, const char *file, s32 line)
 #endif
@@ -1632,7 +1634,7 @@ static inline f32 FractionAt(const f32 *p)
 #endif
 
 #ifdef VERSION_RELEASE
-TrkFence *(TrkInfo_CollideWithFenceFunc)(Vec4 *from, Vec4 *to, Vec4 *normal)
+TrkFence *(TrkInfo_CollideWithFenceFunc)(Vec4 * from, Vec4 *to, Vec4 *normal)
 #else
 TrkFence *TrkInfo_CollideWithFenceFunc(Vec4 *from, Vec4 *to, Vec4 *normal, const char *file, s32 line)
 #endif
@@ -1914,7 +1916,7 @@ s32 TrkInfo_CollideWithMultipleFencesFunc(Vec4 *from, Vec4 *to, TrkFence **hits,
 #endif
 
 #ifdef VERSION_RELEASE
-s32 (TrkInfo_CollideBBoxWithFencesFunc)(Mat44 *matrix, Vec4 *offset, Vec4 *size, TrkFenceHit *contact)
+s32(TrkInfo_CollideBBoxWithFencesFunc)(Mat44 *matrix, Vec4 *offset, Vec4 *size, TrkFenceHit *contact)
 #else
 s32 TrkInfo_CollideBBoxWithFencesFunc(Mat44 *matrix, Vec4 *offset, Vec4 *size, TrkFenceHit *contact,
                                       const char *file, s32 line)

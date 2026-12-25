@@ -31,17 +31,17 @@ extern s16 gOdev;
 void sceGsSetDefDispEnv(GsDispEnv *env, s16 psm, s16 w, s16 h, s16 dx, s16 dy);
 void sceGsPutDispEnv(GsDispEnv *env);
 
-#define VIDEO_WORK_SIZE    0xFC800
-#define SECONDS_PER_COUNT  (1.0f / 294912000.0f)
+#define VIDEO_WORK_SIZE   0xFC800
+#define SECONDS_PER_COUNT (1.0f / 294912000.0f)
 
 typedef struct {
-    u8  unk_00[0xC];
+    u8 unk_00[0xC];
     s32 slot;
-    u8  unk_10[4];
+    u8 unk_10[4];
     s32 size;
-    u8  isLast;
-    u8  unk_19[0x27];
-    u8  data[1];
+    u8 isLast;
+    u8 unk_19[0x27];
+    u8 data[1];
 } VI_Chunk;
 
 #ifdef VERSION_RELEASE
@@ -69,22 +69,22 @@ typedef struct {
     s32 width;
     s32 height;
     s32 frameCount;
-    u8  unk_0C[0x3C];
+    u8 unk_0C[0x3C];
 } Mpeg;
 
 typedef struct {
-    s32   numTags;
+    s32 numTags;
     void *tags;
-    s32   numData;
+    s32 numData;
     void *data;
 } PI_ImageLoader;
 
 typedef struct {
-    u8  image[0xE0000];
-    u8  work[VIDEO_WORK_SIZE];
+    u8 image[0xE0000];
+    u8 work[VIDEO_WORK_SIZE];
 #ifdef VERSION_RELEASE
     VI_StreamRingBuffer ring;
-    u8  unk_1DD80C[4];
+    u8 unk_1DD80C[4];
     Mpeg mpeg;
     VI_Chunk *chunk;
     PI_ImageLoader loader;
@@ -95,13 +95,13 @@ typedef struct {
     VI_StreamRingBuffer ring;
 #endif
     s32 slot;
-    u8  playing;
-    u8  ended;
+    u8 playing;
+    u8 ended;
 #ifdef VERSION_RELEASE
-    u8  noData;
-    u8  unk_1DD873;
+    u8 noData;
+    u8 unk_1DD873;
 #else
-    u8  unk_1DCA6E[2];
+    u8 unk_1DCA6E[2];
 #endif
     s32 vram;
     s32 format;
@@ -113,13 +113,13 @@ typedef struct {
     f32 maxU;
     f32 maxV;
 #ifndef VERSION_RELEASE
-    u8  unk_1DCA94[4];
+    u8 unk_1DCA94[4];
 #endif
     s64 lastTime;
     f32 frameTime;
     s32 frame;
-    u8  hasSize;
-    u8  unk_1DCAA9[7];
+    u8 hasSize;
+    u8 unk_1DCAA9[7];
 } VI_Video;
 #ifdef VERSION_RELEASE
 ASSERT_SIZE(VI_Video, 0x1DD8B0);
@@ -128,18 +128,18 @@ ASSERT_SIZE(VI_Video, 0x1DCAB0);
 #endif
 
 typedef struct {
-    VI_Video  *videos[8];
+    VI_Video *videos[8];
     FO_AddMode savedAddMode;
 } VI_VideoMgr;
 ASSERT_SIZE(VI_VideoMgr, 0x24);
 
 extern VI_VideoMgr *VI_spCurrentVideoMgr_g;
-extern u8           VA_gsVMemoryMgr[0x410];
-extern char       (*gSpecialInfoBuffer)[80];
-extern s32          gSpecialInfoBufferLineNumber;
+extern u8 VA_gsVMemoryMgr[0x410];
+extern char (*gSpecialInfoBuffer)[80];
+extern s32 gSpecialInfoBufferLineNumber;
 
 void ExceptionAlert(void);
-s32  VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
+s32 VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
 void VA_vMemoryMgrFree(void *mgr, s32 address);
 
 void PI_vInitImageLoader(PI_ImageLoader *loader);
@@ -155,8 +155,8 @@ void sceMpegDelete(Mpeg *mpeg);
 void sceMpegReset(Mpeg *mpeg);
 void sceMpegAddCallback(Mpeg *mpeg, s32 type, s32 (*callback)(Mpeg *mpeg, void *data, void *arg), void *arg);
 void sceMpegAddBs(Mpeg *mpeg, void *data, s32 size);
-s32  sceMpegIsEnd(Mpeg *mpeg);
-s32  sceMpegGetPicture(Mpeg *mpeg, void *image, s32 size);
+s32 sceMpegIsEnd(Mpeg *mpeg);
+s32 sceMpegGetPicture(Mpeg *mpeg, void *image, s32 size);
 
 VI_Video *VI_spBindVideoSequence(s32 slot, VI_Video *video);
 void VI_vSetVideoSequenceFrameRate(VI_Video *video, s32 rate);
@@ -362,7 +362,8 @@ void VI_vClearCurrentFrameBuffer(u8 flags)
     Rect_Set(v, 0.0f, 0.0f, 1.0f, 1.0f);
     PR_vSetCurrentViewport(0, 0, 512, 448);
     DL_vWaitForEndOfDrawing();
-    n = (flags & CLEAR_SLOW) ? 30 : (flags & CLEAR_SWAP) ? 2 : 1;
+    n = (flags & CLEAR_SLOW) ? 30 : (flags & CLEAR_SWAP) ? 2
+                                                         : 1;
     for (i = 0; i < n; i++) {
         DL_vClearCurrentBuffer();
         DS_vClearCurrentBuffer();
@@ -415,7 +416,8 @@ void VI_vClearCurrentFrameBuffer(s32 swap, s32 slow)
     Rect_Set(v, 0.0f, 0.0f, 1.0f, 1.0f);
     PR_vSetCurrentViewport(0, 0, 512, 448);
     DL_vWaitForEndOfDrawing();
-    n = slow ? 30 : swap ? 2 : 1;
+    n = slow ? 30 : swap ? 2
+                         : 1;
     for (i = 0; i < n; i++) {
         DL_vClearCurrentBuffer();
         DS_vClearCurrentBuffer();
@@ -715,8 +717,7 @@ void VI_vPlayFullScreenVideoSequence(VI_Video *video, s32 (*callback)(VI_Video *
             h = video->height / 448.0f;
             x = (k = 0.5f) * ((o = 1.0f) - w);
             y = k * (o - h);
-            DS_SetTex0Both((s64)video->vram | (s64)video->bufferWidth << 14 | (s64)video->format << 20
-                       | (s64)video->log2Width << 26 | (s64)video->log2Height << 30 | 0x8000000400000000);
+            DS_SetTex0Both((s64)video->vram | (s64)video->bufferWidth << 14 | (s64)video->format << 20 | (s64)video->log2Width << 26 | (s64)video->log2Height << 30 | 0x8000000400000000);
             Rect_Set(v, x, y, x + w, y + h);
             uv[0].x = 0.0f;
             uv[0].y = 0.0f;

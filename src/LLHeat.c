@@ -11,13 +11,13 @@
 
 typedef struct {
     VP_DataSequence sequence;
-    s32         unk_002C;
-    Vec4        vertices[12 * 24];
-    VP_Color    colors[12 * 24];
+    s32 unk_002C;
+    Vec4 vertices[12 * 24];
+    VP_Color colors[12 * 24];
     VP_TexCoord texCoords[12 * 24];
     VP_TexCoord offsets[12][24];
-    u8          unk_28B0[0x900];
-    f32         sines[60];
+    u8 unk_28B0[0x900];
+    f32 sines[60];
     s32 unk_32A0;
     s32 unk_32A4;
 } HE_HeatMgr;

@@ -24,13 +24,13 @@ void Physics_AddDampenedStabalizingTorque(f32 scale, Physics *self, Vec4 *axis, 
 typedef struct {
     Vec4 point;
     Vec4 normal;
-    s16  hits;
-    u8   unk_22;
-    s8   kind;
-    f32  depth;
-    f32  speed;
-    s32  flags;
-    u8   unk_30[0x10];
+    s16 hits;
+    u8 unk_22;
+    s8 kind;
+    f32 depth;
+    f32 speed;
+    s32 flags;
+    u8 unk_30[0x10];
     Vec4 slide;
 } ColliderContact;
 ASSERT_SIZE(ColliderContact, 0x50);
@@ -50,49 +50,49 @@ typedef void (*ColliderPreProcessFunc)(struct Collider *self, Mat44 *matrix);
 #define COLLIDER_NEW_FIELD_2 f32 slipperyTime;
 #else
 #define COLLIDER_NEW_FIELD_1
-#define COLLIDER_PADDING     u8 unk_078[8];
+#define COLLIDER_PADDING u8 unk_078[8];
 #define COLLIDER_NEW_FIELD_2
 #endif
 
 #define COLLIDER_FIELDS \
-    ColliderSimulateFunc   simulate;      \
-    ColliderTerrainFunc    terrain;       \
-    ColliderPreProcessFunc preProcess;    \
-    TrkPoly   **poly;                 \
-    ColliderBox     box;                  \
-    COLLIDER_NEW_FIELD_1                  \
-    f32             airTime;              \
-    f32             ground;               \
-    COLLIDER_PADDING                      \
-    ColliderContact fence;                \
-    ColliderContact floor;                \
-    Vec4            groundNormal;         \
-    Vec4            position;             \
-    u8              unk_140[0x10]; \
-    Vec4            localPoint;           \
-    Vec4            hitPoint;             \
-    Vec4            hitDirection;         \
-    Vec4            hitForce;             \
-    Vec4            hitNormal;            \
-    s32             flags;                \
-    f32             hitSpeed;             \
-    f32             radius;               \
-    f32             radiusSquared;        \
-    f32             objectBounce;         \
-    f32             objectFriction;       \
-    f32             fenceBounce;          \
-    f32             fenceLimit;           \
-    f32             fenceFriction;        \
-    f32             fenceTorque;          \
-    f32             groundBounce;         \
-    f32             groundLimit;          \
-    f32             groundFriction;       \
-    f32             groundTorque;         \
-    f32             relativeSpeed;        \
-    f32             hitForward;           \
-    COLLIDER_NEW_FIELD_2                  \
-    u8              shape;                \
-    u8              surface;
+    ColliderSimulateFunc simulate; \
+    ColliderTerrainFunc terrain; \
+    ColliderPreProcessFunc preProcess; \
+    TrkPoly **poly; \
+    ColliderBox box; \
+    COLLIDER_NEW_FIELD_1 \
+    f32 airTime; \
+    f32 ground; \
+    COLLIDER_PADDING \
+    ColliderContact fence; \
+    ColliderContact floor; \
+    Vec4 groundNormal; \
+    Vec4 position; \
+    u8 unk_140[0x10]; \
+    Vec4 localPoint; \
+    Vec4 hitPoint; \
+    Vec4 hitDirection; \
+    Vec4 hitForce; \
+    Vec4 hitNormal; \
+    s32 flags; \
+    f32 hitSpeed; \
+    f32 radius; \
+    f32 radiusSquared; \
+    f32 objectBounce; \
+    f32 objectFriction; \
+    f32 fenceBounce; \
+    f32 fenceLimit; \
+    f32 fenceFriction; \
+    f32 fenceTorque; \
+    f32 groundBounce; \
+    f32 groundLimit; \
+    f32 groundFriction; \
+    f32 groundTorque; \
+    f32 relativeSpeed; \
+    f32 hitForward; \
+    COLLIDER_NEW_FIELD_2 \
+    u8 shape; \
+    u8 surface;
 
 typedef struct {
     COLLIDER_FIELDS
@@ -113,20 +113,20 @@ ASSERT_SIZE(Collider, 0x1F0);
 
 typedef struct {
     COLLIDER_FIELDS
-    s32          unk_1E4;
+    s32 unk_1E4;
 #ifdef VERSION_RELEASE
-    u8           unk_1EC[4];
+    u8 unk_1EC[4];
 #else
-    u8           unk_1E8[8];
+    u8 unk_1E8[8];
 #endif
-    f32          grounds[2][4];
-    Mat44        localCorners[2];
-    Mat44        corners[2];
-    Vec4         normals[2][4];
-    f32          heights[2][4];
+    f32 grounds[2][4];
+    Mat44 localCorners[2];
+    Mat44 corners[2];
+    Vec4 normals[2][4];
+    f32 heights[2][4];
     TrkPoly *polys[2][4];
-    u64          unk_3D0;
-    u8           unk_3D8[8];
+    u64 unk_3D0;
+    u8 unk_3D8[8];
 } VectorClusterCollider;
 ASSERT_SIZE(VectorClusterCollider, 0x3E0);
 
@@ -148,39 +148,39 @@ typedef struct {
 #define CORNERS_BELOW 2
 
 #ifdef VERSION_RELEASE
-#define MAX_COLLISION_PAIRS   256
-#define MAX_SMALL_COLLISIONS  20
-#define CONTACT_TIME          contactTime
+#define MAX_COLLISION_PAIRS           256
+#define MAX_SMALL_COLLISIONS          20
+#define CONTACT_TIME                  contactTime
 #define COLLIDER_GRIP(self, friction) ((self)->slipperyTime == 0.0f ? (friction) : 0.0f)
-#define FENCE_FRICTION(self) friction
-#define GROUND_FRICTION(self) friction
+#define FENCE_FRICTION(self)          friction
+#define GROUND_FRICTION(self)         friction
 #else
-#define MAX_COLLISION_PAIRS   20
-#define CONTACT_TIME          airTime
+#define MAX_COLLISION_PAIRS           20
+#define CONTACT_TIME                  airTime
 #define COLLIDER_GRIP(self, friction) (friction)
-#define FENCE_FRICTION(self) ((self)->fenceFriction)
-#define GROUND_FRICTION(self) ((self)->groundFriction)
+#define FENCE_FRICTION(self)          ((self)->fenceFriction)
+#define GROUND_FRICTION(self)         ((self)->groundFriction)
 #endif
 
 #define NEARLY_ZERO 0.000244f
 
-extern s32           gsNumCollisionPairs;
+extern s32 gsNumCollisionPairs;
 extern CollisionPair gsCollisionPair[MAX_COLLISION_PAIRS];
-extern Vec4          gvec4flt_zero;
+extern Vec4 gvec4flt_zero;
 
 #define OBJECT_COLLIDER(object) ((Collider *)(object)->collision)
 
 void *memcpy(void *dst, const void *src, u32 size);
-void  Interface_GetNearestValidTerrainInfo(TrkPoly **poly, Vec4 *position, f32 *height, Vec4 *normal);
+void Interface_GetNearestValidTerrainInfo(TrkPoly **poly, Vec4 *position, f32 *height, Vec4 *normal);
 #ifdef VERSION_RELEASE
-void  PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *normal, Vec4 *a, Vec4 *b, s32 *kind);
+void PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *normal, Vec4 *a, Vec4 *b, s32 *kind);
 #define PhysicsInterface_FenceTestFunc(from, to, normal, a, b, kind, file, line) \
     (PhysicsInterface_FenceTestFunc)(from, to, normal, a, b, kind)
 #else
-void  PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *normal, Vec4 *a, Vec4 *b, s32 *kind,
-                                     const char *file, s32 line);
+void PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *normal, Vec4 *a, Vec4 *b, s32 *kind,
+                                    const char *file, s32 line);
 #endif
-void  Collider_ComputeTerrainInfo(Collider *self, Vec4 *position);
+void Collider_ComputeTerrainInfo(Collider *self, Vec4 *position);
 
 STATIC void SphericalCollider_TestForGroundCollisions(Collider *self, Vec4 *center);
 STATIC void SphericalCollider_TestForWallCollisions(Collider *self, Vec4 *center);
@@ -204,11 +204,11 @@ STATIC void Collider_CollideSpheres(PhysicalObject *a, Vec4 *pointA, Vec4 *norma
                                     Vec4 *pointB, Vec4 *normalB, f32 dt);
 STATIC u8 Collider_GetIntersectionWithBox2(ColliderBox *box, Vec4 *direction, Vec4 *from, Vec4 *point, Vec4 *normal);
 STATIC u8 Collider_GetCollisionPointsAndDisplacement_BoxToBox(PhysicalObject *a, Vec4 *pointA, Vec4 *normalA, Vec4 *moveA,
-    PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB);
+                                                              PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB);
 STATIC u8 Collider_GetCollisionPointsAndDisplacement_BoxToSphere(PhysicalObject *a, Vec4 *pointA, Vec4 *normalA, Vec4 *moveA,
-    PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB);
+                                                                 PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB);
 STATIC u8 Collider_GetCollisionPointsAndDisplacement_SphereToSphere(PhysicalObject *a, Vec4 *pointA, Vec4 *normalA, Vec4 *moveA,
-    PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB);
+                                                                    PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB);
 STATIC void Collider_FineObjectToObjectCollision(PhysicalObject *a, PhysicalObject *b, f32 dt);
 
 static inline void Contact_Clear(ColliderContact *contact)
@@ -1949,7 +1949,7 @@ STATIC u8 Collider_GetIntersectionWithBox2(ColliderBox *box, Vec4 *direction, Ve
     size.y = AbsFloat(direction->y);
     size.z = AbsFloat(direction->z);
     if (size.y < NEARLY_ZERO && size.z < NEARLY_ZERO) {
-    side_x:
+side_x:
         if (size.x < NEARLY_ZERO) {
             return 0;
         }
@@ -1962,7 +1962,7 @@ STATIC u8 Collider_GetIntersectionWithBox2(ColliderBox *box, Vec4 *direction, Ve
         normal->z = 0.0f;
         normal->y = 0.0f;
     } else if (size.x < NEARLY_ZERO && size.z < NEARLY_ZERO) {
-    side_y:
+side_y:
         if (size.y < NEARLY_ZERO) {
             return 0;
         }
@@ -1975,7 +1975,7 @@ STATIC u8 Collider_GetIntersectionWithBox2(ColliderBox *box, Vec4 *direction, Ve
         normal->z = 0.0f;
         normal->x = 0.0f;
     } else if (size.x < NEARLY_ZERO && size.y < NEARLY_ZERO) {
-    side_z:
+side_z:
         if (size.z < NEARLY_ZERO) {
             return 0;
         }
@@ -2023,25 +2023,25 @@ STATIC u8 Collider_GetIntersectionWithBox2(ColliderBox *box, Vec4 *direction, Ve
     return 1;
 }
 
-#define Collider_AvoidLastMove(object, move, moveA, moveB, direction, back)             \
-    {                                                                                   \
-        f32 amount = Vec_Length(move);                                                  \
-                                                                                        \
-        if (amount > 0.000001f) {                                                       \
-            Vec_Scale(direction, move, 1.0f / amount);                                  \
-        }                                                                               \
-        if (amount > 0.001f) {                                                          \
-            amount = Vec_Dot(&(object)->body->lastDisplacement, direction);            \
-            if (amount < 0.0f) {                                                        \
-                Vec_Scale(back, direction, amount);                                     \
-                Vec_AddTo(moveA, back, moveA);                                          \
-                Vec_AddTo(moveB, back, moveB);                                          \
-            }                                                                           \
-        }                                                                               \
+#define Collider_AvoidLastMove(object, move, moveA, moveB, direction, back) \
+    { \
+        f32 amount = Vec_Length(move); \
+\
+        if (amount > 0.000001f) { \
+            Vec_Scale(direction, move, 1.0f / amount); \
+        } \
+        if (amount > 0.001f) { \
+            amount = Vec_Dot(&(object)->body->lastDisplacement, direction); \
+            if (amount < 0.0f) { \
+                Vec_Scale(back, direction, amount); \
+                Vec_AddTo(moveA, back, moveA); \
+                Vec_AddTo(moveB, back, moveB); \
+            } \
+        } \
     }
 
 STATIC u8 Collider_GetCollisionPointsAndDisplacement_BoxToBox(PhysicalObject *a, Vec4 *pointA, Vec4 *normalA, Vec4 *moveA,
-    PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB)
+                                                              PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB)
 {
     Vec4 local;
     Vec4 endsA[3];
@@ -2107,7 +2107,7 @@ STATIC u8 Collider_GetCollisionPointsAndDisplacement_BoxToBox(PhysicalObject *a,
     Mat_Load(matrixA);
     Vec_InverseRotateLoadedTo(&local, &between[bestA][bestB]);
     hit = Collider_GetIntersectionWithBox2(boxA, &local, &endsA[bestA], &OBJECT_COLLIDER(a)->localPoint,
-                                          &localNormalA);
+                                           &localNormalA);
     if (!hit) {
         return 0;
     }
@@ -2115,7 +2115,7 @@ STATIC u8 Collider_GetCollisionPointsAndDisplacement_BoxToBox(PhysicalObject *a,
     Mat_Load(matrixB);
     Vec_InverseRotateLoadedTo(&local, &between[bestA][bestB]);
     hit = Collider_GetIntersectionWithBox2(boxB, &local, &endsB[bestB], &OBJECT_COLLIDER(b)->localPoint,
-                                          &localNormalB);
+                                           &localNormalB);
     if (!hit) {
         return 0;
     }
@@ -2166,7 +2166,7 @@ static inline void Box_PlaceEnd(Vec4 *world, Vec4 *center, Mat44 *matrix, Collid
 }
 
 STATIC u8 Collider_GetCollisionPointsAndDisplacement_BoxToSphere(PhysicalObject *a, Vec4 *pointA, Vec4 *normalA, Vec4 *moveA,
-    PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB)
+                                                                 PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB)
 {
     Vec4 ends[2];
     Vec4 local;
@@ -2210,7 +2210,7 @@ STATIC u8 Collider_GetCollisionPointsAndDisplacement_BoxToSphere(PhysicalObject 
         Mat_Load(matrix);
         Vec_InverseRotateLoaded(&between[which], &local);
         hit = Collider_GetIntersectionWithBox2(box, &local, &gvec4flt_zero, &OBJECT_COLLIDER(a)->localPoint,
-                                              &localNormal);
+                                               &localNormal);
         if (!hit) {
             return 0;
         }
@@ -2218,7 +2218,7 @@ STATIC u8 Collider_GetCollisionPointsAndDisplacement_BoxToSphere(PhysicalObject 
         Mat_Load(matrix);
         Vec_InverseRotateLoadedTo(&local, &between[which]);
         hit = Collider_GetIntersectionWithBox2(box, &local, &ends[nearest], &OBJECT_COLLIDER(a)->localPoint,
-                                              &localNormal);
+                                               &localNormal);
         if (!hit) {
             return 0;
         }
@@ -2263,7 +2263,7 @@ STATIC u8 Collider_GetCollisionPointsAndDisplacement_BoxToSphere(PhysicalObject 
 }
 
 STATIC u8 Collider_GetCollisionPointsAndDisplacement_SphereToSphere(PhysicalObject *a, Vec4 *pointA, Vec4 *normalA, Vec4 *moveA,
-    PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB)
+                                                                    PhysicalObject *b, Vec4 *pointB, Vec4 *normalB, Vec4 *moveB)
 {
     Vec4 between;
     Vec4 centerA;

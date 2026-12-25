@@ -21,12 +21,12 @@
 #define OBJECT_SCRATCH_BATCH     ((DS_Batch *)0x70000000)
 #define OBJECT_SCRATCH_ENV_BATCH ((DS_Batch *)0x70000800)
 
-extern u8          gDrawingMirror[2];
-extern f32         fUserDefinedProgressiveTranslucency_g;
-extern u8          boUseUserDefinedProgressiveTranslucency_g;
-extern u8          gInFrontEnd;
+extern u8 gDrawingMirror[2];
+extern f32 fUserDefinedProgressiveTranslucency_g;
+extern u8 boUseUserDefinedProgressiveTranslucency_g;
+extern u8 gInFrontEnd;
 extern TX_Texture *sppEnvironmentTextures_g[4];
-extern DS_Batch   *spO3D_RestoreEnvironmentStatesBatch_s;
+extern DS_Batch *spO3D_RestoreEnvironmentStatesBatch_s;
 
 void CO_vIncrementCommandDataOBJCNT(u8 row, u8 column);
 void OL_vUpdateCounters(OL_Element *element);
@@ -235,7 +235,7 @@ void Object_vAddObjectAloneToDisplayList(Object *self, Camera *camera)
             alpha = 0x80;
         } else
 #endif
-        if ((eye = 0.5f * reflect) > 0.0f) {
+            if ((eye = 0.5f * reflect) > 0.0f) {
             useEye = 1;
         } else {
             useEye = 0;

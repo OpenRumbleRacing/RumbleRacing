@@ -11,11 +11,11 @@
 #include "ucirc.h"
 
 extern char (*gSpecialInfoBuffer)[80];
-extern s32  gSpecialInfoBufferLineNumber;
+extern s32 gSpecialInfoBufferLineNumber;
 
 void ExceptionAlert(void);
 
-#define SECTOR_SIZE 0x800
+#define SECTOR_SIZE   0x800
 #define CB_STACK_SIZE 0x2000
 
 static s32 gNumFileOpenRetries = 5;

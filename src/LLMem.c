@@ -11,46 +11,60 @@ extern u32 gCurrentMem;
 extern u32 gHighWaterMarkMem;
 
 void *malloc(u32 size);
-void  free(void *p);
+void free(void *p);
 
-#define COPY_UP(T, count)            \
-    {                                \
-        T *d = (T *)dst;             \
+#define COPY_UP(T, count) \
+    { \
+        T *d = (T *)dst; \
         const T *s = (const T *)src; \
-        size = count;                \
-        if (size > 7) do {          \
-            T t1 = s[1], t2 = s[2], t3 = s[3], t4 = s[4], t5 = s[5], t6 = s[6], t7 = s[7]; \
-            d[0] = s[0]; d[1] = t1; d[2] = t2; d[3] = t3; \
-            d[4] = t4; d[5] = t5; d[6] = t6; d[7] = t7; \
-            d += 8;                  \
-            s += 8;                  \
-            size -= 8;               \
-        } while (size > 7);         \
-        for (; size; size--) {       \
-            *d = *s;                 \
-            d++;                     \
-            s++;                     \
-        }                            \
+        size = count; \
+        if (size > 7) \
+            do { \
+                T t1 = s[1], t2 = s[2], t3 = s[3], t4 = s[4], t5 = s[5], t6 = s[6], t7 = s[7]; \
+                d[0] = s[0]; \
+                d[1] = t1; \
+                d[2] = t2; \
+                d[3] = t3; \
+                d[4] = t4; \
+                d[5] = t5; \
+                d[6] = t6; \
+                d[7] = t7; \
+                d += 8; \
+                s += 8; \
+                size -= 8; \
+            } while (size > 7); \
+        for (; size; size--) { \
+            *d = *s; \
+            d++; \
+            s++; \
+        } \
     }
 
-#define COPY_DOWN(T, count)          \
-    {                                \
-        T *d = (T *)to;              \
+#define COPY_DOWN(T, count) \
+    { \
+        T *d = (T *)to; \
         const T *s = (const T *)src; \
-        size = count;                \
-        if (size > 7) do {          \
-            T t1 = s[-7], t2 = s[-6], t3 = s[-5], t4 = s[-4], t5 = s[-3], t6 = s[-2], t7 = s[-1]; \
-            d[-8] = s[-8]; d[-7] = t1; d[-6] = t2; d[-5] = t3; \
-            d[-4] = t4; d[-3] = t5; d[-2] = t6; d[-1] = t7; \
-            d -= 8;                  \
-            s -= 8;                  \
-            size -= 8;               \
-        } while (size > 7);         \
-        for (; size; size--) {       \
-            d[-1] = s[-1];           \
-            d--;                     \
-            s--;                     \
-        }                            \
+        size = count; \
+        if (size > 7) \
+            do { \
+                T t1 = s[-7], t2 = s[-6], t3 = s[-5], t4 = s[-4], t5 = s[-3], t6 = s[-2], t7 = s[-1]; \
+                d[-8] = s[-8]; \
+                d[-7] = t1; \
+                d[-6] = t2; \
+                d[-5] = t3; \
+                d[-4] = t4; \
+                d[-3] = t5; \
+                d[-2] = t6; \
+                d[-1] = t7; \
+                d -= 8; \
+                s -= 8; \
+                size -= 8; \
+            } while (size > 7); \
+        for (; size; size--) { \
+            d[-1] = s[-1]; \
+            d--; \
+            s--; \
+        } \
     }
 
 void *Mem_AllocFunc(s32 size, u8 align)
@@ -114,24 +128,25 @@ void *Mem_cpy(void *dst, const void *src, u32 size)
         const u128 *s = (const u128 *)src;
 
         size >>= 4;
-        if (size > 7) do {
-            u128 t1 = s[1], t2 = s[2], t3 = s[3];
+        if (size > 7)
+            do {
+                u128 t1 = s[1], t2 = s[2], t3 = s[3];
 
-            d[0] = s[0];
-            d[1] = t1;
-            d[2] = t2;
-            d[3] = t3;
-            t1 = s[5];
-            t2 = s[6];
-            t3 = s[7];
-            d[4] = s[4];
-            d[5] = t1;
-            d[6] = t2;
-            d[7] = t3;
-            d += 8;
-            s += 8;
-            size -= 8;
-        } while (size > 7);
+                d[0] = s[0];
+                d[1] = t1;
+                d[2] = t2;
+                d[3] = t3;
+                t1 = s[5];
+                t2 = s[6];
+                t3 = s[7];
+                d[4] = s[4];
+                d[5] = t1;
+                d[6] = t2;
+                d[7] = t3;
+                d += 8;
+                s += 8;
+                size -= 8;
+            } while (size > 7);
         for (; size; size--) {
             *d = *s;
             d++;

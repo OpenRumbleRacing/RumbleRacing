@@ -39,7 +39,7 @@ u8 UAudio_GetMusicVolume(void);
 #ifdef VERSION_RELEASE
 u8 UAudio_SetMusicVolume(s32 volume);
 #endif
-int   sprintf(char *out, const char *fmt, ...);
+int sprintf(char *out, const char *fmt, ...);
 void *Mem_set(void *dst, s32 value, s32 size);
 
 typedef struct {
@@ -66,14 +66,14 @@ typedef struct {
 
 typedef struct {
     s32 x, y, group, slot, w, h, drawW, drawH;
-    u8  unk_20[0xC];
+    u8 unk_20[0xC];
 } FE_FontImage;
 ASSERT_SIZE(FE_FontImage, 0x2C);
 
 typedef struct {
-    u8  unk_000[0x4FC];
+    u8 unk_000[0x4FC];
     f32 unk_4FC;
-    u8  unk_500[0xC];
+    u8 unk_500[0xC];
     s32 unk_50C;
     s32 displayList;
 } SH_ShadowMgr;
@@ -93,15 +93,48 @@ static inline void Vec_SetXYZ(Vec4 *v, f32 x, f32 y, f32 z)
 
 char *pCtrlActions[23] = {
 #ifdef VERSION_RELEASE
-    "Pause", "Cameras", "Gauge Toggle", "Horn", "Power{Up 1", "Power{Up 2", "Rear{view", "Reset Vehicle", "Steering",
+    "Pause",
+    "Cameras",
+    "Gauge Toggle",
+    "Horn",
+    "Power{Up 1",
+    "Power{Up 2",
+    "Rear{view",
+    "Reset Vehicle",
+    "Steering",
 #else
-    "Pause", "Cameras", "Gauge Toggle", "Horn", "Power-Up 1", "Power-Up 2", "Rearview", "Reset Vehicle", "Steering",
+    "Pause",
+    "Cameras",
+    "Gauge Toggle",
+    "Horn",
+    "Power-Up 1",
+    "Power-Up 2",
+    "Rearview",
+    "Reset Vehicle",
+    "Steering",
 #endif
-    "Brake", "Accelerate", "Brake/Reverse", "Shift Up", "Shift Down", "Horn/Gauges", "Mirror/Horn", "Hand Brake/Horn",
+    "Brake",
+    "Accelerate",
+    "Brake/Reverse",
+    "Shift Up",
+    "Shift Down",
+    "Horn/Gauges",
+    "Mirror/Horn",
+    "Hand Brake/Horn",
 #ifdef VERSION_RELEASE
-    "Accelerate/", "Reverse", "Stunt|", "|Use left analog stick or directional buttons to control stunts", "", "",
+    "Accelerate/",
+    "Reverse",
+    "Stunt|",
+    "|Use left analog stick or directional buttons to control stunts",
+    "",
+    "",
 #else
-    "Accelerate/", "Reverse", "Stunt|", "|Use left analog stick or directional buttons to control stunts", "Not Used", "",
+    "Accelerate/",
+    "Reverse",
+    "Stunt|",
+    "|Use left analog stick or directional buttons to control stunts",
+    "Not Used",
+    "",
 #endif
 };
 #ifdef VERSION_RELEASE
@@ -173,7 +206,19 @@ f32 pCupKnob[3][13] = {
 };
 #else
 f32 pCupKnob[13] = {
-    0.0f, 0.3f, 0.5f, 0.35f, 0.45f, 0.55f, 0.65f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.0f,
+    0.0f,
+    0.3f,
+    0.5f,
+    0.35f,
+    0.45f,
+    0.55f,
+    0.65f,
+    0.6f,
+    0.7f,
+    0.8f,
+    0.9f,
+    1.0f,
+    1.0f,
 };
 #endif
 u8 pChampPoints[8] = { 10, 8, 6, 4, 3, 2, 1, 0 };
@@ -282,33 +327,33 @@ FE_StuntRecord pDefaultStuntRecords[8][2][3] = {
     },
 };
 #endif
-FE_Manager  *pFEndData;
-s32          feCounter;
+FE_Manager *pFEndData;
+s32 feCounter;
 #ifdef VERSION_RELEASE
-u8           gCupCarUsed;
-s32          gCarCounter;
+u8 gCupCarUsed;
+s32 gCarCounter;
 #endif
-u16          hackRnd;
+u16 hackRnd;
 FE_SmoothBar gSmoothLoadBarParam;
-char        *pTrackName[8][2];
-char         gDirPath[0x20];
-char         gFullPath[0x20];
-u8           gFEndMyTeamID[2];
-char         gMissionName[0x40];
-s32          gFETransitionLevel;
-s16          gFETransitionActive;
-s16          gFECurrentLocale;
-FE_Data      gFEData;
+char *pTrackName[8][2];
+char gDirPath[0x20];
+char gFullPath[0x20];
+u8 gFEndMyTeamID[2];
+char gMissionName[0x40];
+s32 gFETransitionLevel;
+s16 gFETransitionActive;
+s16 gFECurrentLocale;
+FE_Data gFEData;
 
-extern FE_MenuDef   pMenuData_MainOptions[7];
-extern FE_MenuDef   pMenuData_RaceSelect1[5];
-extern FE_MenuDef   pMenuData_RaceSelect2[5];
-extern FE_MenuDef   pMenuData_RaceOptions1[3];
-extern FE_MenuDef   pMenuData_RaceOptions2[4];
-extern FE_MenuDef   pMenuData_GameOptions[6];
-extern FE_MenuDef   pMenuData_AudioOptions[6];
-extern FE_MenuDef   pMenuData_MemoryCard[3];
-extern FE_MenuDef   pMenuData_AboutEA[3];
+extern FE_MenuDef pMenuData_MainOptions[7];
+extern FE_MenuDef pMenuData_RaceSelect1[5];
+extern FE_MenuDef pMenuData_RaceSelect2[5];
+extern FE_MenuDef pMenuData_RaceOptions1[3];
+extern FE_MenuDef pMenuData_RaceOptions2[4];
+extern FE_MenuDef pMenuData_GameOptions[6];
+extern FE_MenuDef pMenuData_AudioOptions[6];
+extern FE_MenuDef pMenuData_MemoryCard[3];
+extern FE_MenuDef pMenuData_AboutEA[3];
 extern char *pButtonHelp[31];
 extern char *pLevelOfDifficulty[5];
 extern char *pPowerUps[2];
@@ -324,96 +369,96 @@ extern char *pVoiceFrequency[4];
 extern char *pSoundMode[3];
 extern char *pAwardType[3];
 
-extern Variables   *gGlobalsBuffer;
-extern u8           gGameStatus;
-extern s32          gPrevEndStatus;
-extern u8           gInFrontEnd;
-extern u8           gSplitScreen;
-extern s32          gSimuTick;
-extern s32          gSimuTickLastFrameDuration;
-extern void        *gCurBackgroundPic;
-extern u8           gLoadAlternateMusic;
-extern u8           gFEndVRAMLoc;
-extern RaceStats    gRaceStats[2];
-extern DriverID   pDriverID[36];
+extern Variables *gGlobalsBuffer;
+extern u8 gGameStatus;
+extern s32 gPrevEndStatus;
+extern u8 gInFrontEnd;
+extern u8 gSplitScreen;
+extern s32 gSimuTick;
+extern s32 gSimuTickLastFrameDuration;
+extern void *gCurBackgroundPic;
+extern u8 gLoadAlternateMusic;
+extern u8 gFEndVRAMLoc;
+extern RaceStats gRaceStats[2];
+extern DriverID pDriverID[36];
 extern FE_FontImage gFontImg[10];
 extern SH_ShadowMgr *SH_gspCurrentShadowMgr;
-extern f32          fUserDefinedProgressiveTranslucency_g;
-extern u8           boUseUserDefinedProgressiveTranslucency_g;
-extern GlowDefList  gGlowDefsThisFrame;
+extern f32 fUserDefinedProgressiveTranslucency_g;
+extern u8 boUseUserDefinedProgressiveTranslucency_g;
+extern GlowDefList gGlowDefsThisFrame;
 
 char *FE_FindTrackDirectory(void);
 char *FE_FindLoadingScreen(void);
-void  FE_DrawProgressBar(s32 quotient);
-void  FE_PrepareRace(u8 demo);
-s32   FE_CheckEventStatus(void);
-u8    FE_CheckLockingStatus(void);
+void FE_DrawProgressBar(s32 quotient);
+void FE_PrepareRace(u8 demo);
+s32 FE_CheckEventStatus(void);
+u8 FE_CheckLockingStatus(void);
 #ifdef VERSION_RELEASE
-void  FE_ClearRecords(s32 table, s32 defaults);
+void FE_ClearRecords(s32 table, s32 defaults);
 #else
-void  FE_ClearRecords(s32 table);
+void FE_ClearRecords(s32 table);
 #endif
-void  FE_GrabInputs(void);
-void  FE_ReleaseInputs(void);
-void  FE_InitImageSlots(void);
-void  FE_CloseImageSlots(s32 all);
-void  FE_ClearScreen(f32 r, f32 g, f32 b);
-void  FE_SwapAllBuffers(void);
-u8    FE_SetupBackground(s32 id);
-void  FE_RenderBackground(s32 arg);
-void  FE_FillRect(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 alpha);
-void  FE_SelectFont(s32 font);
-s32   FE_DrawStringBox(s32 r, s32 g, s32 b, const char *str, s32 x0, s32 y0, s32 x1, s32 y1, s32 justify);
-void  FE_DecorateString(s32 font, const char *str, s32 x, s32 y);
-s32   FE_RenderQuestion(s32 a, s32 y, const char *str, s8 *answer, s32 player);
-s32   FE_SetupTXFImage(s32 x, s32 y, s32 group, s32 slot, s32 w, s32 h, s32 drawW, s32 drawH);
-void  FE_SetChampName(char *dst, CarSelection *racer);
-s32   FE_FindPlayer(s32 player);
-u8    FE_GetCarLock(s32 car, s32 skin);
-void  FE_ConfigController(s32 player, s32 a, s32 b);
+void FE_GrabInputs(void);
+void FE_ReleaseInputs(void);
+void FE_InitImageSlots(void);
+void FE_CloseImageSlots(s32 all);
+void FE_ClearScreen(f32 r, f32 g, f32 b);
+void FE_SwapAllBuffers(void);
+u8 FE_SetupBackground(s32 id);
+void FE_RenderBackground(s32 arg);
+void FE_FillRect(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 alpha);
+void FE_SelectFont(s32 font);
+s32 FE_DrawStringBox(s32 r, s32 g, s32 b, const char *str, s32 x0, s32 y0, s32 x1, s32 y1, s32 justify);
+void FE_DecorateString(s32 font, const char *str, s32 x, s32 y);
+s32 FE_RenderQuestion(s32 a, s32 y, const char *str, s8 *answer, s32 player);
+s32 FE_SetupTXFImage(s32 x, s32 y, s32 group, s32 slot, s32 w, s32 h, s32 drawW, s32 drawH);
+void FE_SetChampName(char *dst, CarSelection *racer);
+s32 FE_FindPlayer(s32 player);
+u8 FE_GetCarLock(s32 car, s32 skin);
+void FE_ConfigController(s32 player, s32 a, s32 b);
 char *FE_FindTextRes(s32 id);
-void  FE_HandleET_MainOptions(void);
-void  FE_HandleET_RaceSelect(void);
-void  FE_HandleET_RaceOptions(void);
-void  FE_HandleET_GameOptions(void);
-void  FE_HandleET_AudioOptions(void);
-void  FE_HandleET_Password(void);
-void  FE_HandleET_MemoryCard(void);
-void  FE_HandleET_HallOfChamps(void);
-void  FE_HandleET_HallScores(void);
-void  FE_HandleET_Controller(void);
-void  FE_HandleET_SetName(void);
-void  FE_HandleET_CarSelect(void);
-void  FE_HandleET_TrackSelect(void);
-void  FE_HandleET_PlayerStats(void);
-void  FE_HandleET_TrackScores(void);
-void  FE_HandleET_ChampScores(void);
-void  FE_HandleET_ChampAwards(void);
-void  FE_HandleET_FeaturesUnlocked(void);
-void  FE_HandleET_AboutEA(void);
-void  FE_HandleET_TrackLoading(void);
+void FE_HandleET_MainOptions(void);
+void FE_HandleET_RaceSelect(void);
+void FE_HandleET_RaceOptions(void);
+void FE_HandleET_GameOptions(void);
+void FE_HandleET_AudioOptions(void);
+void FE_HandleET_Password(void);
+void FE_HandleET_MemoryCard(void);
+void FE_HandleET_HallOfChamps(void);
+void FE_HandleET_HallScores(void);
+void FE_HandleET_Controller(void);
+void FE_HandleET_SetName(void);
+void FE_HandleET_CarSelect(void);
+void FE_HandleET_TrackSelect(void);
+void FE_HandleET_PlayerStats(void);
+void FE_HandleET_TrackScores(void);
+void FE_HandleET_ChampScores(void);
+void FE_HandleET_ChampAwards(void);
+void FE_HandleET_FeaturesUnlocked(void);
+void FE_HandleET_AboutEA(void);
+void FE_HandleET_TrackLoading(void);
 
 STATIC void FE_Cycle(void);
 STATIC void FE_ConfigMenuItem(FE_MenuItem *item, FE_MenuDef *def, s32 x, s32 y);
 STATIC void FE_ConfigMenuDescription(FE_MenuItem *item, s32 index, char *text);
-STATIC s32  FE_GetCar(s32 class, s32 exclude);
+STATIC s32 FE_GetCar(s32 class, s32 exclude);
 
 void *Camera_Create(s32 player);
-void  Camera_Free(void *camera);
-s32   MemCrd_GetNewDirClusterSize(MemCrd_DirSize *used);
-void  MemCrd_InitModule(void);
-s32   LLVU1_ReadAndResetCollectDataCounter(void);
-void  RB_vGameLoopReadHiResCounters(void);
-void  RE_vClearCurrentFrameBuffer(s32 a, s32 b);
-void  RE_vSetFieldMode(void);
-void  RE_vInitDisplayStatesForFieldMode(void);
+void Camera_Free(void *camera);
+s32 MemCrd_GetNewDirClusterSize(MemCrd_DirSize *used);
+void MemCrd_InitModule(void);
+s32 LLVU1_ReadAndResetCollectDataCounter(void);
+void RB_vGameLoopReadHiResCounters(void);
+void RE_vClearCurrentFrameBuffer(s32 a, s32 b);
+void RE_vSetFieldMode(void);
+void RE_vInitDisplayStatesForFieldMode(void);
 void *PI_spDecodePictureAndLoadIntoVRAM(void *file, s32 size);
 #ifdef VERSION_RELEASE
-void  VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, void (*callback)(void), void *arg, u8 flags);
+void VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, void (*callback)(void), void *arg, u8 flags);
 #else
-void  VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, void (*callback)(void), void *arg, s32 n);
+void VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, void (*callback)(void), void *arg, s32 n);
 #endif
-void  PV_boVideoSequenceCallback(void);
+void PV_boVideoSequenceCallback(void);
 
 #ifdef VERSION_RELEASE
 #define FE_DEFAULT_CAR 1
@@ -421,9 +466,10 @@ void  PV_boVideoSequenceCallback(void);
 #define FE_DEFAULT_CAR 0
 #endif
 
-#define STRENGTH(i) pDriverID[gCarSetup.cars[i].carType].strength
-#define FLAGS(i)    gCarSetup.cars[i].flags
-#define CLAMP(v, min, max) ((v) < (min) ? (min) : (v) > (max) ? (max) : (v))
+#define STRENGTH(i)        pDriverID[gCarSetup.cars[i].carType].strength
+#define FLAGS(i)           gCarSetup.cars[i].flags
+#define CLAMP(v, min, max) ((v) < (min) ? (min) : (v) > (max) ? (max) \
+                                                              : (v))
 
 #define NUM_SKINS() ((gFEData.locks.s.cars[0][0] == 1 ? 1 : 0) + (gFEData.locks.s.cars[0][1] == 1 ? 1 : 0) + \
                      (gFEData.locks.s.cars[0][2] == 1 ? 1 : 0))
@@ -825,7 +871,8 @@ STATIC void FE_Cycle(void)
         s32 turn = gFEData.demoTurn;
         s32 next = turn + 1;
 
-        gFEData.demoTurn = next < 0 ? next + 4 : next >= 4 ? turn - 3 : next;
+        gFEData.demoTurn = next < 0 ? next + 4 : next >= 4 ? turn - 3
+                                                           : next;
         pFEndData->demoTimer = 0;
         if (gFEData.demoTurn < 4) {
             FE_PrepareRace(1);
@@ -1942,7 +1989,8 @@ void FE_PrepareRace(u8 demo)
             if (numPlayers == 2 && k < gCarSetup.cars[1].level) {
                 k = gCarSetup.cars[1].level;
             }
-            maxSkin = gFEData.cup < 3 ? 0 : gFEData.cup < 7 ? 1 : 2;
+            maxSkin = gFEData.cup < 3 ? 0 : gFEData.cup < 7 ? 1
+                                                            : 2;
             if (maxSkin < k) {
                 maxSkin = k;
             }
@@ -1967,7 +2015,7 @@ again1:
                     } else if (class > 6) {
                         gCarSetup.cars[i].carType = FE_GetCar((Misc_Rand2() & 1) + 3, -1);
                     } else {
-                        gCarSetup.cars[i].carType = FE_GetCar((u32)class, -1);
+                        gCarSetup.cars[i].carType = FE_GetCar((u32) class, -1);
                     }
                     k = FE_CountUnlockedCars(pDriverID[gCarSetup.cars[i].carType].class, maxSkin);
                     for (j = 0; j < i; j++) {
@@ -2356,7 +2404,8 @@ void FE_PrepareRace(u8 demo)
             s32 next;
 
             difficulty = gFEData.difficulty;
-            skin = gFEData.cup < 3 ? 0 : gFEData.cup < 7 ? 1 : 2;
+            skin = gFEData.cup < 3 ? 0 : gFEData.cup < 7 ? 1
+                                                         : 2;
             next = first;
             for (i = 0; i < 3; i++) {
                 if (pCupCars[gFEData.cup][i] != -1) {

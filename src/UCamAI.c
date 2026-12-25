@@ -26,32 +26,32 @@
 
 typedef struct {
     CameraAI *cameras[10];
-    s32   count;
-    s32   current;
+    s32 count;
+    s32 current;
 } AICameraList;
 
 typedef struct CameraZone {
     struct CameraZone *next;
-    u16  id;
-    u8   unk_06[0xA];
+    u16 id;
+    u8 unk_06[0xA];
     Vec4 position;
-    f32  halfWidth;
-    f32  halfLength;
-    u8   unk_28[8];
+    f32 halfWidth;
+    f32 halfLength;
+    u8 unk_28[8];
     Vec4 offset;
-    f32  pitch;
-    f32  yaw;
-    f32  fov;
-    f32  blur;
-    s16  linkID;
-    u8   unk_52[2];
+    f32 pitch;
+    f32 yaw;
+    f32 fov;
+    f32 blur;
+    s16 linkID;
+    u8 unk_52[2];
     struct CameraZone *link;
-    f32  time;
-    u32  cameras;
-    s16  priority;
-    u8   unk_62[2];
-    s32  flags;
-    u8   unk_68[8];
+    f32 time;
+    u32 cameras;
+    s16 priority;
+    u8 unk_62[2];
+    s32 flags;
+    u8 unk_68[8];
 } CameraZone;
 ASSERT_SIZE(CameraZone, 0x70);
 
@@ -65,27 +65,27 @@ typedef struct {
     CameraZone *zone;
     CameraZone *link;
 #ifdef VERSION_RELEASE
-    u8          unk_08C[4];
+    u8 unk_08C[4];
 #else
-    u8          unk_088[8];
+    u8 unk_088[8];
 #endif
-    Vec4        center;
-    f32         pitch;
-    f32         yaw;
-    f32         pitchSpeed;
-    f32         yawSpeed;
-    f32         fovSpeed;
-    u8          unk_0B4[0xC];
-    Vec4        way;
-    f32         speed;
-    f32         length;
-    f32         moved;
-    u8          unk_0DC[4];
-    Vec4        position;
-    Vec4        start;
-    f32         targetDistance;
-    s32         zoneFlags;
-    u8          unk_108[8];
+    Vec4 center;
+    f32 pitch;
+    f32 yaw;
+    f32 pitchSpeed;
+    f32 yawSpeed;
+    f32 fovSpeed;
+    u8 unk_0B4[0xC];
+    Vec4 way;
+    f32 speed;
+    f32 length;
+    f32 moved;
+    u8 unk_0DC[4];
+    Vec4 position;
+    Vec4 start;
+    f32 targetDistance;
+    s32 zoneFlags;
+    u8 unk_108[8];
 } ZoneCameraAI;
 ASSERT_SIZE(ZoneCameraAI, 0x110);
 
@@ -93,40 +93,40 @@ ASSERT_SIZE(ZoneCameraAI, 0x110);
 
 typedef struct {
     CAMERA_AI_FIELDS
-    Physics          *body;
+    Physics *body;
     VehicleCollision *collision;
-    f32               height;
-    f32               baseHeight;
-    u8                unk_90[4];
-    f32               unk_94;
-    f32               minDistance;
-    f32               maxDistance;
-    s32               inFront;
-    f32               endTimer;
-    f32               heightTimer;
-    f32               yaw;
-    f32               pitch;
-    f32               yawSpeed;
-    f32               pitchSpeed;
-    f32               push;
-    f32               pushTimer;
-    s32               pushing;
-    f32               distance;
-    f32               distanceSpeed;
-    f32               distanceTimer;
-    s32               flyerFlags;
-    f32               farForce;
-    f32               farDamping;
-    f32               nearForce;
-    f32               nearDamping;
-    f32               turnForce;
-    f32               stillForce;
-    f32               heightDamping;
-    f32               lift;
+    f32 height;
+    f32 baseHeight;
+    u8 unk_90[4];
+    f32 unk_94;
+    f32 minDistance;
+    f32 maxDistance;
+    s32 inFront;
+    f32 endTimer;
+    f32 heightTimer;
+    f32 yaw;
+    f32 pitch;
+    f32 yawSpeed;
+    f32 pitchSpeed;
+    f32 push;
+    f32 pushTimer;
+    s32 pushing;
+    f32 distance;
+    f32 distanceSpeed;
+    f32 distanceTimer;
+    s32 flyerFlags;
+    f32 farForce;
+    f32 farDamping;
+    f32 nearForce;
+    f32 nearDamping;
+    f32 turnForce;
+    f32 stillForce;
+    f32 heightDamping;
+    f32 lift;
 #ifdef VERSION_RELEASE
-    u8                unk_FC[4];
+    u8 unk_FC[4];
 #else
-    u8                unk_F8[8];
+    u8 unk_F8[8];
 #endif
 } FlyerCameraAI;
 ASSERT_SIZE(FlyerCameraAI, 0x100);
@@ -139,13 +139,13 @@ ASSERT_SIZE(FlyerCameraAI, 0x100);
 
 typedef struct {
     CAMERA_AI_FIELDS
-    Vec4  offsets[2];
+    Vec4 offsets[2];
     Mat44 matrices[2];
-    s32   wheels[2];
-    s32   numWatchPoints;
-    s32   watchPoint;
-    s32   onWheel;
-    u8    unk_134[0xC];
+    s32 wheels[2];
+    s32 numWatchPoints;
+    s32 watchPoint;
+    s32 onWheel;
+    u8 unk_134[0xC];
 } WatchCameraAI;
 #ifdef VERSION_RELEASE
 ASSERT_SIZE(WatchCameraAI, 0x150);
@@ -156,19 +156,19 @@ ASSERT_SIZE(WatchCameraAI, 0x140);
 typedef struct {
     CAMERA_AI_FIELDS
     Vec4 speed;
-    f32  distance;
-    f32  back;
-    f32  up;
-    f32  lookUp;
-    f32  carBack;
-    f32  carUp;
-    f32  carLookUp;
-    f32  stiffness;
-    f32  damping;
-    u16  axis;
-    u16  followFlags;
-    f32  strength;
-    u8   unk_BC[4];
+    f32 distance;
+    f32 back;
+    f32 up;
+    f32 lookUp;
+    f32 carBack;
+    f32 carUp;
+    f32 carLookUp;
+    f32 stiffness;
+    f32 damping;
+    u16 axis;
+    u16 followFlags;
+    f32 strength;
+    u8 unk_BC[4];
 } FollowerCameraAI;
 #ifdef VERSION_RELEASE
 ASSERT_SIZE(FollowerCameraAI, 0xD0);
@@ -201,118 +201,118 @@ typedef struct {
 
 typedef struct {
     CameraAIInit base;
-    s32          zoneFlags;
+    s32 zoneFlags;
 } ZoneCameraInit;
 
 typedef struct {
     CameraAIInit base;
-    f32          minDistance;
-    f32          maxDistance;
-    s32          flyerFlags;
-    f32          height;
-    f32          unk_2C;
-    f32          farForce;
-    f32          farDamping;
-    f32          nearForce;
-    f32          nearDamping;
-    f32          turnForce;
-    f32          stillForce;
-    f32          heightDamping;
-    f32          lift;
+    f32 minDistance;
+    f32 maxDistance;
+    s32 flyerFlags;
+    f32 height;
+    f32 unk_2C;
+    f32 farForce;
+    f32 farDamping;
+    f32 nearForce;
+    f32 nearDamping;
+    f32 turnForce;
+    f32 stillForce;
+    f32 heightDamping;
+    f32 lift;
 } FlyerCameraInit;
 
 typedef struct {
     CameraAIInit base;
-    Vec4         offsets[2];
-    f32          a[2];
-    f32          b[2];
-    f32          c[2];
-    s32          wheels[2];
-    s32          numWatchPoints;
-    s32          onWheel;
+    Vec4 offsets[2];
+    f32 a[2];
+    f32 b[2];
+    f32 c[2];
+    s32 wheels[2];
+    s32 numWatchPoints;
+    s32 onWheel;
 } WatchCameraInit;
 
 typedef struct {
     CameraAIInit base;
-    f32          back;
-    f32          up;
-    f32          lookUp;
-    f32          stiffness;
-    f32          damping;
-    u16          axis;
-    u16          followFlags;
+    f32 back;
+    f32 up;
+    f32 lookUp;
+    f32 stiffness;
+    f32 damping;
+    u16 axis;
+    u16 followFlags;
 } FollowerCameraInit;
 
 typedef struct {
     CameraAIInit base;
-    f32          radius;
-    f32          angle;
-    f32          unk_24;
-    f32          speed;
+    f32 radius;
+    f32 angle;
+    f32 unk_24;
+    f32 speed;
 } HelicopterCameraInit;
 
 typedef struct {
     Vec4 force;
     Vec4 normal;
-    s16  hit;
-    u8   unk_22;
-    u8   kind;
-    f32  depth;
-    f32  speed;
-    s32  flags;
-    u8   unk_30[0x20];
+    s16 hit;
+    u8 unk_22;
+    u8 kind;
+    f32 depth;
+    f32 speed;
+    s32 flags;
+    u8 unk_30[0x20];
 } FenceContact;
 
 typedef struct {
-    Actor          *actor;
+    Actor *actor;
     PhysicalObject *object;
-    Actor          *saved;
-    f32             time;
+    Actor *saved;
+    f32 time;
 #ifdef VERSION_RELEASE
-    f32             resetTime;
+    f32 resetTime;
 #endif
 } CameraDummyTarget;
 
-extern s32          gbFinishLineCameraSelected[2];
-extern s32          gReplayMode[2];
-extern CameraZone  *gpCurrentZone[2];
-extern s32          giSavedCamera[2];
+extern s32 gbFinishLineCameraSelected[2];
+extern s32 gReplayMode[2];
+extern CameraZone *gpCurrentZone[2];
+extern s32 giSavedCamera[2];
 #ifdef VERSION_RELEASE
-extern s32          giSavedReplayCamera[2];
-extern CarActor    *gCarList[8];
-extern s32          gNumCarsInRace;
-extern u8           gGameStatus;
-extern s32          gNumPlayers;
-#define REPLAY_SAVED_CAMERA giSavedReplayCamera
+extern s32 giSavedReplayCamera[2];
+extern CarActor *gCarList[8];
+extern s32 gNumCarsInRace;
+extern u8 gGameStatus;
+extern s32 gNumPlayers;
+#define REPLAY_SAVED_CAMERA           giSavedReplayCamera
 #define COCKPIT_SOUND_CHANNEL(player) -1
-#define IS_REPLAY_OVER() (gGameStatus == 13)
+#define IS_REPLAY_OVER()              (gGameStatus == 13)
 #else
-#define REPLAY_SAVED_CAMERA giSavedCamera
+#define REPLAY_SAVED_CAMERA           giSavedCamera
 #define COCKPIT_SOUND_CHANNEL(player) (player)
-#define IS_REPLAY_OVER() 0
+#define IS_REPLAY_OVER()              0
 #endif
 extern AICameraList gReplayCameraAIList[2];
 extern AICameraList gPlayerCameraAIList[2];
-extern CameraZone  *gpCameraZoneList;
-extern CameraZone  *gpFinishLineZone;
+extern CameraZone *gpCameraZoneList;
+extern CameraZone *gpFinishLineZone;
 extern CameraDummyTarget gDummyCameraTarget[2];
 extern CameraTarget gCameraTarget[2];
-extern Camera      *gpPlayerCamera[2];
-extern u8           gSpyCameraOn;
-extern f32          gCeilingMax[16];
-extern s32          gNumPlayerView;
-extern s32          gSimuTick;
-extern s32          gFrameIndex;
-extern CarActor    *gLocalPlayers[2];
-extern UserKeys     gUserKeysArray[2];
-extern Variables   *gGlobalsBuffer;
-extern AINetwork   *gAICarNetwork;
-extern u8          *LT_spCurrentLightTrailMgr_g;
+extern Camera *gpPlayerCamera[2];
+extern u8 gSpyCameraOn;
+extern f32 gCeilingMax[16];
+extern s32 gNumPlayerView;
+extern s32 gSimuTick;
+extern s32 gFrameIndex;
+extern CarActor *gLocalPlayers[2];
+extern UserKeys gUserKeysArray[2];
+extern Variables *gGlobalsBuffer;
+extern AINetwork *gAICarNetwork;
+extern u8 *LT_spCurrentLightTrailMgr_g;
 
 #ifdef VERSION_RELEASE
 void Collide_CollideBBoxWithFences(FenceContact *contact, TrkFenceHit *fences, s32 count, Vec4 *position, Vec4 *last,
                                    Vec4 *velocity, Vec4 *middle, f32 ground);
-s32  TrkInfo_CollideWithMultipleFencesFunc(Vec4 *from, Vec4 *to, TrkFence **fence, Vec4 *normal);
+s32 TrkInfo_CollideWithMultipleFencesFunc(Vec4 *from, Vec4 *to, TrkFence **fence, Vec4 *normal);
 #else
 void Collide_CollideBBoxWithFences(FenceContact *contact, TrkFenceHit *fences, s32 count, Vec4 *position, Vec4 *velocity,
                                    Vec4 *middle, f32 ground);
@@ -328,7 +328,7 @@ void PhysicsInterface_FenceTestFunc(Vec4 *from, Vec4 *to, Vec4 *normal, Vec4 *po
 #endif
 void Collider_RegainWorldPosition(s32 unknown, VehicleCollision *collision, Physics *body);
 #ifdef VERSION_RELEASE
-s32  PhysicsInterface_GetTrackDirection(Vec4 *position, Vec4 *direction);
+s32 PhysicsInterface_GetTrackDirection(Vec4 *position, Vec4 *direction);
 #endif
 VehicleCollision *VectorClusterCollider_Create(VectorClusterColliderInit *init);
 void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
@@ -343,7 +343,7 @@ STATIC s32 CameraAI_GetIdealMatrix(FollowerCameraAI *ai, s32 player, Mat44 *matr
 void ReplayAICameraList_Set(s32 player, s32 camera);
 STATIC void CameraZone_LinkCameras(void);
 CameraAI *AICamera_GetAICamera(s32 player);
-s32  CameraAI_CheckForZoneChange(s32 player, Vehicle *vehicle);
+s32 CameraAI_CheckForZoneChange(s32 player, Vehicle *vehicle);
 void CameraAI_Update(CameraAI *ai, s32 player, f32 dt);
 void ReplayCamera_SelectRandomCamera(s32 player, u32 cameras);
 
@@ -535,7 +535,7 @@ static inline s32 SpyCamera_Sign(s32 x)
 
 typedef struct {
     s16 id;
-    u8  unk_02[6];
+    u8 unk_02[6];
     f32 x, y, z;
     s16 pitch;
     s16 yaw;
@@ -543,7 +543,7 @@ typedef struct {
     s32 zoneFlags;
     f32 fov;
     f32 blur;
-    u8  unk_28[4];
+    u8 unk_28[4];
     f32 width;
     f32 length;
     f32 offsetX;
@@ -2862,8 +2862,10 @@ void AICamera_AddBlur(s32 player)
             x += 0.3f * 0.5625f * vehicle->turboTimer;
             z += 0.3f * 0.03f * vehicle->turboTimer;
         }
-        x = x < 0.0f ? 0.0f : x > 0.4f ? 0.4f : x;
-        z = z < 0.0f ? 0.0f : z > 0.035f ? 0.035f : z;
+        x = x < 0.0f ? 0.0f : x > 0.4f ? 0.4f
+                                       : x;
+        z = z < 0.0f ? 0.0f : z > 0.035f ? 0.035f
+                                         : z;
     }
     if (x != 0.0f || z != 0.0f) {
         BL_vAddBluringSpriteToViewport(gFrameIndex & 1, 1, x, z);
@@ -3143,7 +3145,8 @@ void CameraZone_DownloadInstance(Resource *res)
     zone->fov = 6.2831855f * def->fov / 360.0f;
     type = def->flags & 0x1FF;
     zone->flags = def->zoneFlags;
-    zone->blur = def->blur < 0.0f ? 0.0f : def->blur > 0.4f ? 0.4f : def->blur;
+    zone->blur = def->blur < 0.0f ? 0.0f : def->blur > 0.4f ? 0.4f
+                                                            : def->blur;
     zone->time = def->time;
     zone->linkID = def->linkID;
     zone->link = NULL;

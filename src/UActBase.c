@@ -19,9 +19,9 @@
 #include "vu0cross.h"
 
 extern AINetwork *gNetworkList[32];
-extern Actor   *gLocalPlayers[2];
+extern Actor *gLocalPlayers[2];
 
-s32  Network_FindNearestPoint(AINetwork *network, Vec4 *position);
+s32 Network_FindNearestPoint(AINetwork *network, Vec4 *position);
 void Object_Init(void *object, Object3D *model, s32 flags);
 void Collider_AddCollisionPair(ActorBody *a, ActorBody *b);
 void VM_vAddObjectToCurrentViewportObjectsList(void *object, s32 arg);

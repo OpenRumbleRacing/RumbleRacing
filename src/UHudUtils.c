@@ -26,51 +26,51 @@
 #define HU_NUM_DOTS 12
 
 typedef struct {
-    Vec4        positions[HU_NUM_DOTS];
-    Vec4        vertices[2 * HU_NUM_DOTS];
-    Vec4        texCoords[2 * HU_NUM_DOTS];
-    HU_Color    colors[2 * HU_NUM_DOTS];
+    Vec4 positions[HU_NUM_DOTS];
+    Vec4 vertices[2 * HU_NUM_DOTS];
+    Vec4 texCoords[2 * HU_NUM_DOTS];
+    HU_Color colors[2 * HU_NUM_DOTS];
     HU_PuffInit puff;
-    HU_Color    colorA;
-    HU_Color    colorB;
-    f32         radius;
-    f32         x;
-    f32         y;
-    f32         halfW;
-    f32         halfH;
+    HU_Color colorA;
+    HU_Color colorB;
+    f32 radius;
+    f32 x;
+    f32 y;
+    f32 halfW;
+    f32 halfH;
     TX_Texture *texture;
-    u8         *mustRender;
-    u8          unk_60C[4];
+    u8 *mustRender;
+    u8 unk_60C[4];
 } HU_TimerDots;
 ASSERT_SIZE(HU_TimerDots, 0x610);
 
 struct HU_Timer {
-    HU_TimerDots  dots;
+    HU_TimerDots dots;
     HU_TimerState state;
-    HU_TimerMode  mode;
-    u8            unk_612[2];
-    f32           period;
-    f32           fraction;
-    f32           start;
-    f32           time;
-    s32           numDots;
-    s32           wrapCounter;
-    f32           radius;
-    f32           x;
-    f32           y;
-    u8           *mustRender;
-    f32           scale;
+    HU_TimerMode mode;
+    u8 unk_612[2];
+    f32 period;
+    f32 fraction;
+    f32 start;
+    f32 time;
+    s32 numDots;
+    s32 wrapCounter;
+    f32 radius;
+    f32 x;
+    f32 y;
+    u8 *mustRender;
+    f32 scale;
 };
 
 typedef struct {
     HU_MoveInit init;
-    HU_Color    colorSpeed;
-    f32         xSpeed;
-    f32         ySpeed;
-    f32         scaleSpeed;
-    f32         time;
-    s32         done;
-    u8          unk_D4[0xC];
+    HU_Color colorSpeed;
+    f32 xSpeed;
+    f32 ySpeed;
+    f32 scaleSpeed;
+    f32 time;
+    s32 done;
+    u8 unk_D4[0xC];
 } HU_Move;
 ASSERT_SIZE(HU_Move, 0xE0);
 
@@ -85,25 +85,25 @@ typedef struct {
 } HU_MoverMoves;
 
 struct HU_Mover {
-    HU_Node       node;
-    HU_MoverInit  init;
-    u8            unk_58[8];
+    HU_Node node;
+    HU_MoverInit init;
+    u8 unk_58[8];
     HU_MoverMoves moves;
-    HU_Timer      timer;
-    f32           x;
-    f32           y;
-    u8            unk_1838[8];
+    HU_Timer timer;
+    f32 x;
+    f32 y;
+    u8 unk_1838[8];
 };
 ASSERT_SIZE(HU_Mover, 0x1840);
 
 typedef struct {
-    HU_Node     node;
-    u8          unk_08[8];
+    HU_Node node;
+    u8 unk_08[8];
     HU_PuffInit init;
-    HU_Color    colorSpeed;
-    f32         scaleSpeed;
-    f32         time;
-    u8          unk_B8[8];
+    HU_Color colorSpeed;
+    f32 scaleSpeed;
+    f32 time;
+    u8 unk_B8[8];
 } HU_Puff;
 ASSERT_SIZE(HU_Puff, 0xC0);
 
@@ -115,7 +115,11 @@ ASSERT_SIZE(HU_Puff, 0xC0);
 #endif
 
 #pragma enumsalwaysint off
-typedef enum { HU_MOVE_OVER_REMOVE, HU_MOVE_OVER, HU_MOVE_RUNNING } BYTE_ENUM HU_MoveState;
+typedef enum {
+    HU_MOVE_OVER_REMOVE,
+    HU_MOVE_OVER,
+    HU_MOVE_RUNNING
+} BYTE_ENUM HU_MoveState;
 #pragma enumsalwaysint reset
 
 extern HU_Color HU_xpFontColors_s[6];
@@ -126,31 +130,31 @@ STATIC void HU_vInitPuffMgr(HU_NodeMgr *mgr);
 STATIC void HU_vInitMoverMgr(HU_NodeMgr *mgr);
 
 void *Mem_cpy(void *dst, const void *src, s32 size);
-void  FO_vAddStringToDisplayList(f32 x, f32 y, const char *string);
-void  FO_vSetCurrentViewportFromCamera(Camera *camera);
+void FO_vAddStringToDisplayList(f32 x, f32 y, const char *string);
+void FO_vSetCurrentViewportFromCamera(Camera *camera);
 
-#define HU_LIST_REMOVE(list, node_)             \
-    if ((node_) == (node_)->next) {             \
-        list = NULL;                            \
-    } else {                                    \
-        if ((node_) == list) {                  \
-            list = (node_)->next;               \
-        }                                       \
-        (node_)->prev->next = (node_)->next;    \
-        (node_)->next->prev = (node_)->prev;    \
-        (node_)->prev = (node_);                \
-        (node_)->next = (node_);                \
+#define HU_LIST_REMOVE(list, node_) \
+    if ((node_) == (node_)->next) { \
+        list = NULL; \
+    } else { \
+        if ((node_) == list) { \
+            list = (node_)->next; \
+        } \
+        (node_)->prev->next = (node_)->next; \
+        (node_)->next->prev = (node_)->prev; \
+        (node_)->prev = (node_); \
+        (node_)->next = (node_); \
     }
 
-#define HU_LIST_ADD(list, node_)                \
-    if (list) {                                 \
-        (node_)->next = list;                   \
-        (node_)->prev = list->prev;             \
-        if (list->prev) {                       \
-            list->prev->next = (node_);         \
-        }                                       \
-        list->prev = (node_);                   \
-    }                                           \
+#define HU_LIST_ADD(list, node_) \
+    if (list) { \
+        (node_)->next = list; \
+        (node_)->prev = list->prev; \
+        if (list->prev) { \
+            list->prev->next = (node_); \
+        } \
+        list->prev = (node_); \
+    } \
     list = (node_);
 
 #ifdef __MWERKS__
@@ -184,17 +188,17 @@ static inline HU_Move *HU_GetCurrentMove(HU_MoverMoves *moves)
     return &moves->moves[moves->last];
 }
 
-#define HU_SET_FONT_COLOR(r, g, b, a)                                   \
-    {                                                                   \
-        FO_Packet *packet_;                                             \
-        u8 *rgba_;                                                      \
-        FO_sgspCurrentFontMgr->current.colorIndex = FO_COLOR_CUSTOM;    \
-        packet_ = &FO_sgspCurrentFontMgr->current;                      \
-        rgba_ = (u8 *)&packet_->color;                                  \
-        rgba_[0] = 255.0f * (r);                                        \
-        rgba_[1] = 255.0f * (g);                                        \
-        rgba_[2] = 255.0f * (b);                                        \
-        rgba_[3] = 255.0f * (a);                                        \
+#define HU_SET_FONT_COLOR(r, g, b, a) \
+    { \
+        FO_Packet *packet_; \
+        u8 *rgba_; \
+        FO_sgspCurrentFontMgr->current.colorIndex = FO_COLOR_CUSTOM; \
+        packet_ = &FO_sgspCurrentFontMgr->current; \
+        rgba_ = (u8 *)&packet_->color; \
+        rgba_[0] = 255.0f * (r); \
+        rgba_[1] = 255.0f * (g); \
+        rgba_[2] = 255.0f * (b); \
+        rgba_[3] = 255.0f * (a); \
     }
 
 static inline void HU_SetFontColor(const HU_Color *color)
@@ -797,7 +801,7 @@ STATIC void HU_vInitMoverMoves(HU_MoverMoves *moves)
 }
 
 STATIC HU_MoveState HU_eManageMoverMove(HU_NodeMgr *mgr, HU_Mover *mover, HU_Move *move, HU_NodeMgr *puffs, u8 render,
-                              f32 *outX, f32 *outY, f32 dt)
+                                        f32 *outX, f32 *outY, f32 dt)
 {
     HU_PuffInit puff;
     HU_Color color;

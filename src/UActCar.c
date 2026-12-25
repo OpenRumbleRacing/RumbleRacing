@@ -30,36 +30,36 @@
 #include "vu0cross.h"
 #endif
 
-#define INFINITY_F (1.0e39f)
+#define INFINITY_F   (1.0e39f)
 #define VEHICLE_HORN 0x20000000
 
 #ifdef VERSION_RELEASE
-#define TIME_UP_DELAY 1
-#define RACE_END_DELAY 120
-#define LAP_BONUS_SECONDS 30
-#define START_TIME (150 * 1200)
-#define RESET_NODE_TIME 10800
-#define STUNT_DELAY 120
-#define AI_TOP_SPEED_0 128.0f
-#define AI_TOP_SPEED_1 150.0f
-#define AI_VICTORY_TIME 12000
+#define TIME_UP_DELAY           1
+#define RACE_END_DELAY          120
+#define LAP_BONUS_SECONDS       30
+#define START_TIME              (150 * 1200)
+#define RESET_NODE_TIME         10800
+#define STUNT_DELAY             120
+#define AI_TOP_SPEED_0          128.0f
+#define AI_TOP_SPEED_1          150.0f
+#define AI_VICTORY_TIME         12000
 #define AI_GIVES_WAY(ai, other) ((ai)->rank > (other)->rank)
-#define HANG_TIME_STUNT 1.04f
-#define HANG_TIME_ROLL 1.5f
-#define HANG_TIME_FLIP 1.96f
+#define HANG_TIME_STUNT         1.04f
+#define HANG_TIME_ROLL          1.5f
+#define HANG_TIME_FLIP          1.96f
 #else
-#define TIME_UP_DELAY 1200
-#define RACE_END_DELAY 1200
-#define START_TIME ((u16)gFEData.timeLimit * 1200)
-#define RESET_NODE_TIME 9600
-#define STUNT_DELAY 600
-#define AI_TOP_SPEED_0 132.0f
-#define AI_TOP_SPEED_1 152.0f
-#define AI_VICTORY_TIME 24000
+#define TIME_UP_DELAY           1200
+#define RACE_END_DELAY          1200
+#define START_TIME              ((u16)gFEData.timeLimit * 1200)
+#define RESET_NODE_TIME         9600
+#define STUNT_DELAY             600
+#define AI_TOP_SPEED_0          132.0f
+#define AI_TOP_SPEED_1          152.0f
+#define AI_VICTORY_TIME         24000
 #define AI_GIVES_WAY(ai, other) ((ai)->skill < (other)->skill)
-#define HANG_TIME_STUNT 1.14f
-#define HANG_TIME_ROLL 1.6f
-#define HANG_TIME_FLIP 2.06f
+#define HANG_TIME_STUNT         1.14f
+#define HANG_TIME_ROLL          1.6f
+#define HANG_TIME_FLIP          2.06f
 #endif
 
 #define STICK_AXIS(value) \
@@ -71,34 +71,34 @@
         value = 0xFF; \
     }
 
-extern u8           gSplitScreen;
-extern s32          gNumCarsInRace;
-extern Variables   *gGlobalsBuffer;
-extern s32          gPowerUpList[0x24];
-extern Vec4         gStartLineDirection;
-extern RaceStats    gRaceStats[2];
-extern s32          gSimuTick;
-extern s8           gGamePauser;
-extern u8           gGameStatus;
-extern s32          gTimeBeforeEnd;
-extern u8           gSpyCameraOn;
-extern u8           gDrawingBackView[2];
-extern u8           gDrawingMirror[2];
-extern CarActor    *gCarList[8];
+extern u8 gSplitScreen;
+extern s32 gNumCarsInRace;
+extern Variables *gGlobalsBuffer;
+extern s32 gPowerUpList[0x24];
+extern Vec4 gStartLineDirection;
+extern RaceStats gRaceStats[2];
+extern s32 gSimuTick;
+extern s8 gGamePauser;
+extern u8 gGameStatus;
+extern s32 gTimeBeforeEnd;
+extern u8 gSpyCameraOn;
+extern u8 gDrawingBackView[2];
+extern u8 gDrawingMirror[2];
+extern CarActor *gCarList[8];
 extern CameraTarget gCameraTarget[];
-extern DriverID     pDriverID[36];
-extern const f32    gNodeSpeedTweaks[13];
+extern DriverID pDriverID[36];
+extern const f32 gNodeSpeedTweaks[13];
 #ifdef VERSION_RELEASE
-extern const f32    gTrackSpeedTweaks[][2];
+extern const f32 gTrackSpeedTweaks[][2];
 #endif
-extern s32          gInterestingEventCounter[2];
-extern UserKeys     gUserKeysArray[2];
-extern AINetwork   *gNetworkList[32];
-extern s32          gNumNetworks;
+extern s32 gInterestingEventCounter[2];
+extern UserKeys gUserKeysArray[2];
+extern AINetwork *gNetworkList[32];
+extern s32 gNumNetworks;
 
-extern s32  gStartingLine;
+extern s32 gStartingLine;
 extern Vec4 gStartingLinePos;
-extern s32  gNumPlayers;
+extern s32 gNumPlayers;
 extern CarActor *gLocalPlayers[2];
 extern AINetwork *gAICarNetwork;
 extern CarActor *gAICarList;
@@ -110,13 +110,13 @@ void UAudio_SetStuntLevel(s32 player, s32 score);
 void PowerUp_AssignPowerUp(CarActor *car, s32 kind, s32 amount);
 #endif
 void HU_vPickUpPowerUp(s32 player, s32 kind, f32 amount);
-s32  ActBase_BasicExeCmd(s32 cmd, void *actor, void *arg1, void *arg2);
+s32 ActBase_BasicExeCmd(s32 cmd, void *actor, void *arg1, void *arg2);
 void CameraAI_SetVehicleTarget(s32 player, CarActor *car);
 struct Vehicle *CarInit_CreateVehiclePhysics(CarActor *car, void *model, Vec4 *direction, void *memory);
-f32  ActCar_GetRelativeYaw(f32 yaw, f32 from);
+f32 ActCar_GetRelativeYaw(f32 yaw, f32 from);
 
-f32  Network_GetConnectionInfo(AINetwork *network, s32 from, s32 to);
-s32  Network_FindValidConnectingPoint(AINetwork *network, s32 node);
+f32 Network_GetConnectionInfo(AINetwork *network, s32 from, s32 to);
+s32 Network_FindValidConnectingPoint(AINetwork *network, s32 node);
 void *Mem_move(void *dst, void *src, s32 size);
 void PowerUp_MaintainPowerUps(CarActor *car, s32 dt, s32 use);
 Actor *HashCol_ReturnListOfCollider(s32 index, s32 offset);
@@ -191,7 +191,7 @@ static inline f32 Actor_GetWidth(Actor *actor)
 {
     if (actor->model) {
         return actor->model->boxMax.v[0] <= actor->model->boxMax.v[2] ? actor->model->boxMax.v[2]
-                                                                    : actor->model->boxMax.v[0];
+                                                                      : actor->model->boxMax.v[0];
     }
     return actor->radius;
 }
@@ -214,8 +214,8 @@ static inline s32 ActCar_IsBackingIntoFence(CarActor *car, CarAI *ai)
     return ai->reverseTime < 600 && car->car->collision->fenceHit ? 1 : 0;
 }
 
-s32  Stream_GetRandomStreamIndex(s32 group, s32 interval);
-s32  Stream_GetFirstStreamIndexForCategory(s32 category);
+s32 Stream_GetRandomStreamIndex(s32 group, s32 interval);
+s32 Stream_GetFirstStreamIndexForCategory(s32 category);
 void Stream_RequestPlayBack(s32 stream, CarActor *car, s32 arg);
 STATIC void ActCar_RaceCompleted(CarActor *car);
 STATIC void ActCar_PlayerProcessInput(CarActor *car, VehicleControl *control, s32 dt);
@@ -1264,9 +1264,9 @@ STATIC void ActCar_MoveAll(s32 dt)
                                 AI_GIVES_WAY(ai, ((CarActor *)ai->hitCar)->ai))) {
 #endif
             apart = sqrtf((car->position.x - ((CarActor *)ai->hitCar)->position.x) *
-                                  (car->position.x - ((CarActor *)ai->hitCar)->position.x) +
-                              (car->position.z - ((CarActor *)ai->hitCar)->position.z) *
-                                  (car->position.z - ((CarActor *)ai->hitCar)->position.z));
+                              (car->position.x - ((CarActor *)ai->hitCar)->position.x) +
+                          (car->position.z - ((CarActor *)ai->hitCar)->position.z) *
+                              (car->position.z - ((CarActor *)ai->hitCar)->position.z));
             if (apart < 0.75f) {
                 speed = 0.7f * speed;
             } else if (apart < 1.25f) {
@@ -1562,7 +1562,8 @@ void ActCar_CheckPosition(CarActor *car)
         car->segment = CAR_SEGMENT(car);
     } else {
         near = points / 6;
-        near = near < 10 ? 10 : near > 140 ? 140 : near;
+        near = near < 10 ? 10 : near > 140 ? 140
+                                           : near;
         if (CAR_SEGMENT(car) != car->segment) {
             moved = CAR_SEGMENT(car) - car->segment;
             if (moved < 0) {
@@ -3024,9 +3025,11 @@ void ActCar_GetDistanceInfo(CarActor *car, CarActor *lead, f32 *distance, f32 *t
     }
     if (time) {
         a = car->speed / MPH(1.0f);
-        a = a < 45.0f ? 45.0f : a > 200.0f ? 200.0f : a;
+        a = a < 45.0f ? 45.0f : a > 200.0f ? 200.0f
+                                           : a;
         b = lead->speed / MPH(1.0f);
-        b = b < 45.0f ? 45.0f : b > 200.0f ? 200.0f : b;
+        b = b < 45.0f ? 45.0f : b > 200.0f ? 200.0f
+                                           : b;
         speed = 1.4666667f * (0.5f * (a + b));
         if (feet > 0.0f) {
             *time = feet / speed;

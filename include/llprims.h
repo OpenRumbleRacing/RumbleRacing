@@ -16,25 +16,25 @@ typedef struct {
 } PR_Buffer;
 
 typedef struct {
-    Mat44      toScreen;
-    Mat44      toGSClip;
+    Mat44 toScreen;
+    Mat44 toGSClip;
     PR_Buffer *spBuffers;
     PR_Buffer *spCurrentBuffer;
-    s32        numWords;
-    s32        bufferIndex;
-    Mat44     *matrix;
-    s32        viewX;
-    s32        viewY;
-    s32        viewW;
-    s32        viewH;
-    s32        frameW;
-    s32        frameH;
-    f32        frameRatioX;
-    f32        frameRatioY;
-    f32        scaleX;
-    f32        scaleY;
-    u8         unk_BC[4];
-    Vec4       color;
+    s32 numWords;
+    s32 bufferIndex;
+    Mat44 *matrix;
+    s32 viewX;
+    s32 viewY;
+    s32 viewW;
+    s32 viewH;
+    s32 frameW;
+    s32 frameH;
+    f32 frameRatioX;
+    f32 frameRatioY;
+    f32 scaleX;
+    f32 scaleY;
+    u8 unk_BC[4];
+    Vec4 color;
 } PR_PrimitiveMgr;
 ASSERT_SIZE(PR_PrimitiveMgr, 0xD0);
 

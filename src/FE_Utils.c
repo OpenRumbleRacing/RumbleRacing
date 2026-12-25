@@ -45,19 +45,19 @@ void DS_vSetCurrentBuffer(s32 index);
 void VM_vSetCurrentBuffer(s32 index);
 
 typedef struct {
-    u16  count;
-    u8   shift;
-    u8   unk_03;
-    u8  *unk_04;
-    u8  *unk_08;
-    u16  data[1];
+    u16 count;
+    u8 shift;
+    u8 unk_03;
+    u8 *unk_04;
+    u8 *unk_08;
+    u16 data[1];
 } FE_RLEData;
 
-extern u8  gFEndVRAMLoc;
+extern u8 gFEndVRAMLoc;
 #ifdef VERSION_RELEASE
-extern u8  gFEPollingCars;
-extern u8  gFEDownloadingCar;
-extern u8  gFECarLoading;
+extern u8 gFEPollingCars;
+extern u8 gFEDownloadingCar;
+extern u8 gFECarLoading;
 #endif
 extern u32 feCounter;
 
@@ -65,49 +65,49 @@ void FE_PrepareCar(s32 slot, s32 arg);
 void FE_CarInit(s32 player);
 void FE_LoadCarResource(s32 player, s32 car, s32 skin);
 
-int   sprintf(char *out, const char *fmt, ...);
+int sprintf(char *out, const char *fmt, ...);
 char *FE_FindTextRes(s32 id);
-u8    FE_CheckInput(s32 buttons, s32 player, s32 repeat);
-void  FE_UnlockFeatures(void);
-void  FE_UnlockFeaturesForTopCup(s32 cup);
-s32   RB_LoadResource(s32 stream, s32 car);
+u8 FE_CheckInput(s32 buttons, s32 player, s32 repeat);
+void FE_UnlockFeatures(void);
+void FE_UnlockFeaturesForTopCup(s32 cup);
+s32 RB_LoadResource(s32 stream, s32 car);
 TX_TextureGroup *TX_spParseTextureGroupFromStream(u8 *p, s32 keep);
-void  TX_vFreeTextureGroup(TX_TextureGroup *group);
-void  TG_vFreeTextureGroupID(s32 id);
+void TX_vFreeTextureGroup(TX_TextureGroup *group);
+void TG_vFreeTextureGroupID(s32 id);
 #ifdef VERSION_RELEASE
-void  TG_vSetTextureGroupIDOffset(s32 id, s32 offset);
-void  UAudio_SetMusicVolume(s32 volume);
-s32   Stream_IsMusicActive(void);
-void  Stream_StartMusic(s32 flag);
+void TG_vSetTextureGroupIDOffset(s32 id, s32 offset);
+void UAudio_SetMusicVolume(s32 volume);
+s32 Stream_IsMusicActive(void);
+void Stream_StartMusic(s32 flag);
 #endif
-void  FO_vAddStringToDisplayList(f32 x, f32 y, const char *string);
-s32   FO_iFindFontCharPosInString(FO_Font *font, FO_Packet *packet, const char *string, s32 start, s8 code,
-                                  f32 *x, f32 *width, f32 *offsetX, f32 *offsetY);
+void FO_vAddStringToDisplayList(f32 x, f32 y, const char *string);
+s32 FO_iFindFontCharPosInString(FO_Font *font, FO_Packet *packet, const char *string, s32 start, s8 code,
+                                f32 *x, f32 *width, f32 *offsetX, f32 *offsetY);
 
 typedef struct PI_PictureFile PI_PictureFile;
 
 PI_Picture *PI_spDecodePictureAndLoadIntoVRAM(PI_PictureFile *file, s32 size);
 
 typedef struct {
-    u8          type;
-    s32         w;
-    s32         h;
-    s32         drawW;
-    s32         drawH;
-    f32         u;
-    f32         v;
-    s32         id;
-    void       *data;
+    u8 type;
+    s32 w;
+    s32 h;
+    s32 drawW;
+    s32 drawH;
+    f32 u;
+    f32 v;
+    s32 id;
+    void *data;
 } FE_ImageSlot;
 ASSERT_SIZE(FE_ImageSlot, 0x24);
 
 typedef struct {
-    s32  x, y;
-    s32  group;
-    s32  slot;
-    s32  w, h;
-    s32  drawW, drawH;
-    f32  dx, dy;
+    s32 x, y;
+    s32 group;
+    s32 slot;
+    s32 w, h;
+    s32 drawW, drawH;
+    f32 dx, dy;
     char code;
 } FE_FontImage;
 ASSERT_SIZE(FE_FontImage, 0x2C);
@@ -117,54 +117,55 @@ typedef struct {
     f32 light;
 } FE_GridPoint;
 
-#define CAR_TEXTURE_GROUP 2
-#define FE_CAR_LOCK(car, skin)    gFEData.locks.b[(car) * 3 + (skin)]
-#define FE_TRACK_LOCK(group, n)   (gFEData.locks.b + 0x6C + (group) * 2)[n]
-#define FE_CUP_LOCK(cup)          gFEData.locks.b[0x7C + (cup) * 14]
+#define CAR_TEXTURE_GROUP       2
+#define FE_CAR_LOCK(car, skin)  gFEData.locks.b[(car) * 3 + (skin)]
+#define FE_TRACK_LOCK(group, n) (gFEData.locks.b + 0x6C + (group) * 2)[n]
+#define FE_CUP_LOCK(cup)        gFEData.locks.b[0x7C + (cup) * 14]
 
-static FE_ImageSlot   gImgSlot[40];
-extern PI_Picture    *gCurBackgroundPic;
-extern FE_FontImage   gFontImg[10];
-extern f32            gFntShadowDist;
-extern f32            gFntShadowOpacity;
-extern u8             gDrawSpecialChars;
-extern u8             gDiscardComingCarData;
-extern Vec4           gGrid_xpUVs[16][16][6];
-extern Vec4           gGrid_xpColors[16][16][6];
-extern Vec4           gGrid_xpVertices[16][16][6];
-extern FE_GridPoint   gBackGrid[17][17];
-extern FE_TrackId     pCupLayout[14][4];
-extern s32            pCtrlLayoutMap_Dual[3][13];
-extern s32            gUserKeysArray[2][13];
-extern char          *pButtonHelp[31];
-extern u8             gInFrontEnd;
-extern Variables     *gGlobalsBuffer;
-extern f32            gScrnX_ModScale;
-extern f32            gScrnY_ModScale;
-extern s32            gSimuTick;
-extern s32            gSimuTickLastFrameDuration;
+static FE_ImageSlot gImgSlot[40];
+extern PI_Picture *gCurBackgroundPic;
+extern FE_FontImage gFontImg[10];
+extern f32 gFntShadowDist;
+extern f32 gFntShadowOpacity;
+extern u8 gDrawSpecialChars;
+extern u8 gDiscardComingCarData;
+extern Vec4 gGrid_xpUVs[16][16][6];
+extern Vec4 gGrid_xpColors[16][16][6];
+extern Vec4 gGrid_xpVertices[16][16][6];
+extern FE_GridPoint gBackGrid[17][17];
+extern FE_TrackId pCupLayout[14][4];
+extern s32 pCtrlLayoutMap_Dual[3][13];
+extern s32 gUserKeysArray[2][13];
+extern char *pButtonHelp[31];
+extern u8 gInFrontEnd;
+extern Variables *gGlobalsBuffer;
+extern f32 gScrnX_ModScale;
+extern f32 gScrnY_ModScale;
+extern s32 gSimuTick;
+extern s32 gSimuTickLastFrameDuration;
 
 void FE_SelectFont(s32 font);
 void FE_SetFontDropShadow(f32 distance, f32 opacity);
-s32  FE_GetStringWidth(const char *string);
-u8   FE_GetCarLock(s32 car, s32 player);
+s32 FE_GetStringWidth(const char *string);
+u8 FE_GetCarLock(s32 car, s32 player);
 void FE_FillRect(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 alpha);
 void FE_DrawLine(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 width, s32 alpha);
 void FE_DecorateFrame(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 style);
-s32  FE_DrawStringBox(s32 r, s32 g, s32 b, const char *str, s32 x0, s32 y0, s32 x1, s32 y1, s32 justify);
+s32 FE_DrawStringBox(s32 r, s32 g, s32 b, const char *str, s32 x0, s32 y0, s32 x1, s32 y1, s32 justify);
 void FE_RenderImage(s32 slot, f32 x0, f32 y0, f32 x1, f32 y1, f32 z);
 void FE_RenderHelp(s32 pad, const char *str, s32 x, s32 y, s32 left, s32 right, s32 arg6);
 void FE_FindPulse(s32 *r, s32 *g, s32 *b, s8 on);
 void FE_ClearImageSlot(s32 slot);
-s32  FE_SetupCarImage(s32 picture, s32 slot);
+s32 FE_SetupCarImage(s32 picture, s32 slot);
 void FE_RenderCarImage(s8 image, s8 car, s32 x, s32 y, s32 arg4, s32 clip);
-s32  FE_ClipDrawString(s32 r, s32 g, s32 b, const char *str, s32 x, s32 y, s32 left, s32 right);
-s32  FE_DrawString(s32 r, s32 g, s32 b, const char *str, s32 x, s32 y, s32 justify);
+s32 FE_ClipDrawString(s32 r, s32 g, s32 b, const char *str, s32 x, s32 y, s32 left, s32 right);
+s32 FE_DrawString(s32 r, s32 g, s32 b, const char *str, s32 x, s32 y, s32 justify);
 
-#define SCREEN_X(v) (gScrnX_ModScale * (1.0f / 512.0f * (v)))
-#define SCREEN_Y(v) (gScrnY_ModScale * (1.0f / 448.5f * (v)))
-#define COLOR(c)    (1.0f / 511.0f * (f32)(c))
-#define CLAMP(v, min, max) ((v) < (min) ? (min) : (v) > (max) ? (max) : (v))
+#define SCREEN_X(v)        (gScrnX_ModScale * (1.0f / 512.0f * (v)))
+#define SCREEN_Y(v)        (gScrnY_ModScale * (1.0f / 448.5f * (v)))
+#define COLOR(c)           (1.0f / 511.0f * (f32)(c))
+#define CLAMP(v, min, max) ((v) < (min) ? (min) : (v) > (max) ? (max) \
+                                                              : (v))
 
 static inline void DS_SetTexA(u8 ta0, u8 ta1, u8 aem)
 {
@@ -1332,14 +1333,16 @@ void FE_RoamGrid(s32 half, s32 player)
     }
     if (dy) {
         row += dy;
-        row = row < 0 ? row + 5 : row >= 5 ? row - 5 : row;
+        row = row < 0 ? row + 5 : row >= 5 ? row - 5
+                                           : row;
     }
     if (dx) {
         if (row == 4) {
             dx *= 3;
         }
         column += dx;
-        column = column < 0 ? column + 9 : column >= 9 ? column - 9 : column;
+        column = column < 0 ? column + 9 : column >= 9 ? column - 9
+                                                       : column;
     }
     if (row == 4) {
         column = column / 3 * 3;
@@ -1378,7 +1381,8 @@ void FE_SelectFont(s32 font)
 
 void FE_SetFontOpacity(f32 opacity)
 {
-    gFntOpacity = opacity < 0.0f ? 0.0f : opacity > 1.0f ? 1.0f : opacity;
+    gFntOpacity = opacity < 0.0f ? 0.0f : opacity > 1.0f ? 1.0f
+                                                         : opacity;
 }
 
 void FE_SetFontDropShadow(f32 distance, f32 opacity)
@@ -1389,7 +1393,8 @@ void FE_SetFontDropShadow(f32 distance, f32 opacity)
 
 void FE_SetFontGlow(f32 glow)
 {
-    gFntGlowOpacity = glow < 0.0f ? 0.0f : glow > 3.0f ? 3.0f : glow;
+    gFntGlowOpacity = glow < 0.0f ? 0.0f : glow > 3.0f ? 3.0f
+                                                       : glow;
 }
 
 s32 FE_GetStringWidth(const char *string)
@@ -1632,7 +1637,8 @@ void FE_GotoCar(s32 player, s32 car, s32 skin)
                 pFEndData->carSlots[player][i].image = player * 4 + i;
             }
             FE_SetupCarImage(pFEndData->carPictures[(u8)pFEndData->carSlots[player][i].car]
-                                                   [(u8)pFEndData->carSlots[player][i].skin].id,
+                                                   [(u8)pFEndData->carSlots[player][i].skin]
+                                                       .id,
                              (u8)pFEndData->carSlots[player][i].image);
         }
         FE_LoadCarResource(player, pFEndData->car[player], pFEndData->carSkin[player]);
@@ -1642,7 +1648,7 @@ void FE_GotoCar(s32 player, s32 car, s32 skin)
 void FE_PollCarLoading(s32 reset)
 {
 #ifndef VERSION_RELEASE
-    u8  previous;
+    u8 previous;
 #endif
     s32 j, i, k;
 
@@ -1758,31 +1764,31 @@ void FE_LoadCarResource(s32 player, s32 car, s32 skin)
 #ifdef VERSION_RELEASE
     if (!gFECarLoading)
 #endif
-    for (i = 0; i < 3; i++) {
-        if (!pFEndData->slots[i].state && pFEndData->slots[i].res) {
-            id = pFEndData->slots[i].res->key2 - 10000;
-            idCar = (u32)id / 3;
-            key = id - idCar * 3;
-            if (key + idCar * 3 == skin + pDriverID[car].id * 3) {
-                for (j = 0; j < 3; j++) {
-                    if (j != i) {
-                        if (pFEndData->slots[j].used[player] &&
-                            (pFEndData->slots[j].loaded || pFEndData->slots[j].state)) {
-                            pFEndData->slots[j].used[player] = 0;
-                            if (!pFEndData->slots[j].used[0] && !pFEndData->slots[j].used[1]) {
-                                pFEndData->slots[j].loaded = 0;
-                                pFEndData->slots[j].state = 0;
+        for (i = 0; i < 3; i++) {
+            if (!pFEndData->slots[i].state && pFEndData->slots[i].res) {
+                id = pFEndData->slots[i].res->key2 - 10000;
+                idCar = (u32)id / 3;
+                key = id - idCar * 3;
+                if (key + idCar * 3 == skin + pDriverID[car].id * 3) {
+                    for (j = 0; j < 3; j++) {
+                        if (j != i) {
+                            if (pFEndData->slots[j].used[player] &&
+                                (pFEndData->slots[j].loaded || pFEndData->slots[j].state)) {
+                                pFEndData->slots[j].used[player] = 0;
+                                if (!pFEndData->slots[j].used[0] && !pFEndData->slots[j].used[1]) {
+                                    pFEndData->slots[j].loaded = 0;
+                                    pFEndData->slots[j].state = 0;
+                                }
                             }
                         }
                     }
-                }
 #ifdef VERSION_RELEASE
-                pFEndData->slots[i].used[player] = 1;
-                pFEndData->slots[i].loaded = 1;
-                pFEndData->slots[i].state = 0;
-                pFEndData->slots[i].time = feCounter;
-                pFEndData->vehicles[player] = (s32)pFEndData->slots[i].vehicle;
-                FE_CarInit(player);
+                    pFEndData->slots[i].used[player] = 1;
+                    pFEndData->slots[i].loaded = 1;
+                    pFEndData->slots[i].state = 0;
+                    pFEndData->slots[i].time = feCounter;
+                    pFEndData->vehicles[player] = (s32)pFEndData->slots[i].vehicle;
+                    FE_CarInit(player);
 #else
                 pFEndData->vehicles[player] = (s32)pFEndData->slots[i].vehicle;
                 FE_CarInit(player);
@@ -1790,17 +1796,17 @@ void FE_LoadCarResource(s32 player, s32 car, s32 skin)
                 pFEndData->slots[i].loaded = 1;
                 pFEndData->slots[i].time = feCounter;
 #endif
-                if (FE_GetCarLock(pFEndData->car[player], pFEndData->carSkin[player]) == 1) {
-                    if (pFEndData->slideDir[player] == -1) {
-                        pFEndData->slideDir[player] = -2;
-                    } else {
-                        pFEndData->slideDir[player] = 1;
+                    if (FE_GetCarLock(pFEndData->car[player], pFEndData->carSkin[player]) == 1) {
+                        if (pFEndData->slideDir[player] == -1) {
+                            pFEndData->slideDir[player] = -2;
+                        } else {
+                            pFEndData->slideDir[player] = 1;
+                        }
                     }
+                    return;
                 }
-                return;
             }
         }
-    }
     for (i = 0; i < 3; i++) {
         if (pFEndData->slots[i].state && !pFEndData->slots[i].loaded && pFEndData->slots[i].used[player]) {
             if (pFEndData->slots[i].car != car || pFEndData->slots[i].skin != skin) {
@@ -1841,7 +1847,8 @@ void FE_LoadCarResource(s32 player, s32 car, s32 skin)
 
 void FE_SetImageOpacity(f32 opacity)
 {
-    gImgOpacity = opacity < 0.0f ? 0.0f : opacity > 1.0f ? 1.0f : opacity;
+    gImgOpacity = opacity < 0.0f ? 0.0f : opacity > 1.0f ? 1.0f
+                                                         : opacity;
 }
 
 s32 FE_SetupCarImage(s32 picture, s32 slot)

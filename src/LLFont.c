@@ -14,32 +14,32 @@
 #include "umath.h"
 
 typedef struct {
-    u8  unk_00[0xA];
+    u8 unk_00[0xA];
     u16 numGlyphs;
     s32 flags;
-    u8  unk_10[3];
-    s8  lineHeight;
+    u8 unk_10[3];
+    s8 lineHeight;
     s32 glyphOffset;
-    u8  unk_18[4];
+    u8 unk_18[4];
     s32 imageOffset;
 } FO_FontFile;
 
-s32  VA_iTextureAllocZ(s16 width, s16 height);
+s32 VA_iTextureAllocZ(s16 width, s16 height);
 void *Mem_cpy(void *dst, void *src, u32 size);
 
 extern u8 VA_gsVMemoryMgr[0x410];
 
 void VA_vMemoryMgrFree(void *mgr, void *data);
 
-s32  VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
+s32 VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
 void FO_vReleaseFontTextureMemory(FO_Font *font);
 void FO_vAddPacketToFontDMASequence(FO_Font *font, FO_Packet *packet, const char *string);
-f32  FO_fComputeStringSize(FO_Font *font, FO_Packet *packet, const char *string);
-s32  FO_iManageZoneDisplay(FO_Font *font, FO_Packet *packet, s32 draw, const char *string);
-u32  FO_uiComputeEnvColor(FO_Packet *packet, f32 invW, f32 invH, f32 x, f32 y);
+f32 FO_fComputeStringSize(FO_Font *font, FO_Packet *packet, const char *string);
+s32 FO_iManageZoneDisplay(FO_Font *font, FO_Packet *packet, s32 draw, const char *string);
+u32 FO_uiComputeEnvColor(FO_Packet *packet, f32 invW, f32 invH, f32 x, f32 y);
 
-extern u8  VA_gspZMemoryMgr[2][0x414];
-extern u8  FO_gtCLUTs[3][0x40];
+extern u8 VA_gspZMemoryMgr[2][0x414];
+extern u8 FO_gtCLUTs[3][0x40];
 extern u32 FO_gtFontColors[19];
 
 #ifdef VERSION_RELEASE
@@ -56,28 +56,32 @@ extern u32 FO_gtFontColors[19];
 #define FO_XYZ(x, y) ((u64)0xFFFFFF << 32 | (u32)((x) | (y) << 16))
 
 typedef union {
-    u8  c[4];
+    u8 c[4];
     u32 rgba;
 } FO_ColorBytes;
 
 typedef struct {
     u16 nloop : 15;
-    u16 eop   : 1;
+    u16 eop : 1;
 } FO_GifTag;
 
 #define FO_MIX(color, a, b, t, i) \
     color[i] = FloatToInt((f32)(u32)(a)->color[i] + (t) * (f32)((b)->color[i] - (a)->color[i]))
-#define FO_COPY_COLOR(d, s) d[0] = (s)->color[0]; d[1] = (s)->color[1]; d[2] = (s)->color[2]; d[3] = (s)->color[3]
-#define FO_MIX_COLORS(d, a, b, t)       \
-    if (1.0f == (t)) {                  \
-        FO_COPY_COLOR(d, b);            \
-    } else if (0.0f == (t)) {           \
-        FO_COPY_COLOR(d, a);            \
-    } else {                            \
-        FO_MIX(d, a, b, t, 0);          \
-        FO_MIX(d, a, b, t, 1);          \
-        FO_MIX(d, a, b, t, 2);          \
-        FO_MIX(d, a, b, t, 3);          \
+#define FO_COPY_COLOR(d, s) \
+    d[0] = (s)->color[0]; \
+    d[1] = (s)->color[1]; \
+    d[2] = (s)->color[2]; \
+    d[3] = (s)->color[3]
+#define FO_MIX_COLORS(d, a, b, t) \
+    if (1.0f == (t)) { \
+        FO_COPY_COLOR(d, b); \
+    } else if (0.0f == (t)) { \
+        FO_COPY_COLOR(d, a); \
+    } else { \
+        FO_MIX(d, a, b, t, 0); \
+        FO_MIX(d, a, b, t, 1); \
+        FO_MIX(d, a, b, t, 2); \
+        FO_MIX(d, a, b, t, 3); \
     }
 
 #ifdef __MWERKS__
@@ -118,7 +122,8 @@ FO_Font *FO_spLoadFontFromStream(u8 *p, s32 *cluts, s32 keep)
     base = p;
     file = (FO_FontFile *)p;
     q = Circular_MemAllocFunc(file->numGlyphs * sizeof(FO_Glyph) + sizeof(FO_Font) +
-                                 file->numGlyphs * sizeof(FO_GlyphInfo), 2, 16);
+                                  file->numGlyphs * sizeof(FO_GlyphInfo),
+                              2, 16);
     font = (FO_Font *)q;
     q += sizeof(FO_Font);
     font->glyphs = (FO_Glyph *)q;
@@ -192,7 +197,7 @@ FO_Font *FO_spLoadFontFromStream(u8 *p, s32 *cluts, s32 keep)
     font->lineHeight = file->lineHeight / 448.0f;
     font->antialias = file->flags & 1 ? PRMODE_AA1 : 0;
     sceGsSetDefLoadImage(&image, font->vram & ~0x30000, font->bufferWidth, font->psm, 0, 0, font->image.width,
-                  font->image.height);
+                         font->image.height);
     FlushCache(0);
     sceGsExecLoadImage(&image, p);
     sceGsSyncPath(0, 0);

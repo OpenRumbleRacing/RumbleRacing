@@ -11,14 +11,14 @@
 #include "types.h"
 #include "ures.h"
 
-#define STREAM_BLOCK_SIZE    0x6000
-#define MAX_STREAM_FILES     2
+#define STREAM_BLOCK_SIZE 0x6000
+#define MAX_STREAM_FILES  2
 #ifdef VERSION_RELEASE
-#define MAX_READY_CHUNKS     64
+#define MAX_READY_CHUNKS 64
 #else
-#define MAX_READY_CHUNKS     8
+#define MAX_READY_CHUNKS 8
 #endif
-#define PLAYBACK_QUEUE_SIZE  8
+#define PLAYBACK_QUEUE_SIZE   8
 #define NUM_VOICE_OVER_GROUPS 77
 
 typedef struct StreamBlock {
@@ -26,14 +26,14 @@ typedef struct StreamBlock {
     s32 position;
     s32 parsed;
     s32 usage;
-    u8  unk_10[0x30];
+    u8 unk_10[0x30];
     u32 data[STREAM_BLOCK_SIZE / 4];
 } StreamBlock;
 ASSERT_SIZE(StreamBlock, 0x6040);
 
 typedef struct {
     union {
-        u32          tag;
+        u32 tag;
         StreamBlock *block;
     } u;
     s32 size;
@@ -41,7 +41,7 @@ typedef struct {
 
 typedef struct {
     StreamChunk head;
-    u8  unk_08[0xC];
+    u8 unk_08[0xC];
     u16 count;
     u16 index;
 } StreamAudioChunk;
@@ -92,7 +92,7 @@ typedef struct {
 
 typedef struct {
     s16 stream;
-    s8  ambient;
+    s8 ambient;
     void *ambientStream;
     s32 player;
 } StreamRequest;
@@ -103,8 +103,8 @@ typedef struct {
     s32 length;
     s32 position;
     s32 stream;
-    u8  eof;
-    u8  started;
+    u8 eof;
+    u8 started;
     s16 blocksLeft;
     u16 blocksParsed;
     u16 numBlocks;
@@ -119,7 +119,7 @@ typedef struct {
     s16 firstRequest;
     StreamRequest requests[PLAYBACK_QUEUE_SIZE];
     char name[0x40];
-    u8  state;
+    u8 state;
 } StreamFile;
 ASSERT_SIZE(StreamFile, 0xD8);
 
@@ -132,7 +132,7 @@ typedef struct {
 
 typedef struct {
     Resource *res;
-    s32       loaded;
+    s32 loaded;
 } StreamParseInfo;
 
 typedef struct Drive3DElem {
@@ -149,46 +149,46 @@ typedef struct {
     u8 unk_13;
 } StreamInfo;
 
-u8    Stream_ReturnEOFstate(void);
-s32   Stream_GetLoadingQuotient(void);
-void  Stream_Progress(void);
-void  SM_IncreaseChunkUsage(StreamChunk *chunk);
-void  SM_FreeChunk(StreamChunk *chunk);
-void  Stream_AudioStreamDone(void);
-s32   Stream_GetAVClip(s32 *clip);
-s32   Stream_RequestPlayBack(s32 stream, s32 player, s32 onlyIfIdle);
-void  Stream_RequestUrgentPlayBack(s32 stream, s32 player);
-s32   Stream_RequestAmbientPlayBack(s32 stream, void *ambientStream, s32 force);
-void  Stream_ClearPlaybackQueue(void);
-void  Stream_StartPossiblePlayBack(void);
-s32   Stream_StartLoadingResource(s32 stream, s32 last);
-void  Stream_FlushChannel(void);
-void  Stream_DownLoadData(Resource *res);
-s32   Stream_GetRandomStreamIndex(u8 group, s32 interval);
-s32   Stream_GetFirstStreamIndexForCategory(u8 category);
+u8 Stream_ReturnEOFstate(void);
+s32 Stream_GetLoadingQuotient(void);
+void Stream_Progress(void);
+void SM_IncreaseChunkUsage(StreamChunk *chunk);
+void SM_FreeChunk(StreamChunk *chunk);
+void Stream_AudioStreamDone(void);
+s32 Stream_GetAVClip(s32 *clip);
+s32 Stream_RequestPlayBack(s32 stream, s32 player, s32 onlyIfIdle);
+void Stream_RequestUrgentPlayBack(s32 stream, s32 player);
+s32 Stream_RequestAmbientPlayBack(s32 stream, void *ambientStream, s32 force);
+void Stream_ClearPlaybackQueue(void);
+void Stream_StartPossiblePlayBack(void);
+s32 Stream_StartLoadingResource(s32 stream, s32 last);
+void Stream_FlushChannel(void);
+void Stream_DownLoadData(Resource *res);
+s32 Stream_GetRandomStreamIndex(u8 group, s32 interval);
+s32 Stream_GetFirstStreamIndexForCategory(u8 category);
 #ifdef VERSION_RELEASE
-void  Stream_FinishReading(void);
+void Stream_FinishReading(void);
 #endif
-void  Stream_CloseModule(void);
-s32   Stream_CloseStreamFile(s32 index);
-s32   Stream_OpenStreamFile(const char *name, u8 global);
+void Stream_CloseModule(void);
+s32 Stream_CloseStreamFile(s32 index);
+s32 Stream_OpenStreamFile(const char *name, u8 global);
 #ifdef VERSION_RELEASE
-void  Stream_InitModule(const char *name, s32 numBlocks);
+void Stream_InitModule(const char *name, s32 numBlocks);
 #else
-void  Stream_InitModule(const char *name);
+void Stream_InitModule(const char *name);
 #endif
-void  Stream_StartMusic(s32 checkVolume);
-void  Stream_UpdateMusic(void);
+void Stream_StartMusic(s32 checkVolume);
+void Stream_UpdateMusic(void);
 #ifdef VERSION_RELEASE
-void  Stream_RestartMusic(void);
+void Stream_RestartMusic(void);
 #endif
 StreamAudioChunk *Stream_GetNextMusicChunk(void);
-void  Stream_StopMusicStreaming(void);
-u8    Stream_IsMusicActive(void);
-void  Stream_StartMovieAudio(void);
-void  Stream_UpdateMovieAudio(void);
-void  Stream_StopMovieAudioStreaming(void);
+void Stream_StopMusicStreaming(void);
+u8 Stream_IsMusicActive(void);
+void Stream_StartMovieAudio(void);
+void Stream_UpdateMovieAudio(void);
+void Stream_StopMovieAudioStreaming(void);
 StreamAudioChunk *Stream_GetNextMovieAudioChunk(void);
-void  Stream_FreeFinishedChunk(StreamChunk *chunk);
+void Stream_FreeFinishedChunk(StreamChunk *chunk);
 
 #endif

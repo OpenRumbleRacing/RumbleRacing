@@ -45,60 +45,60 @@ enum {
 };
 
 #ifdef VERSION_RELEASE
-extern s8           gStreamReadingStopped;
-extern s32          gStreamNumBlocks;
-extern s32          gMusicRestarted;
-extern s32          gStreamReadErrors;
+extern s8 gStreamReadingStopped;
+extern s32 gStreamNumBlocks;
+extern s32 gMusicRestarted;
+extern s32 gStreamReadErrors;
 #endif
-extern u8           gReadyMusicChunksBeingFreed;
-extern u8           gReadyMovieAudioChunksBeingFreed;
-extern u8           gLoadAlternateMusic;
+extern u8 gReadyMusicChunksBeingFreed;
+extern u8 gReadyMovieAudioChunksBeingFreed;
+extern u8 gLoadAlternateMusic;
 extern StreamAudioChunk *pReadyMovieAudioChunks[MAX_READY_CHUNKS];
 extern volatile s32 gReadyMovieAudioTail;
-extern s32          gReadyMovieAudioHead;
-extern u8           gMovieAudioStreamState;
-extern s32          gNextMusicIndexToStream;
-extern u32          gMusicPrimeCnt;
-extern u8           gMusicStreamState;
+extern s32 gReadyMovieAudioHead;
+extern u8 gMovieAudioStreamState;
+extern s32 gNextMusicIndexToStream;
+extern u32 gMusicPrimeCnt;
+extern u8 gMusicStreamState;
 extern StreamAudioChunk *pReadyMusicChunks[MAX_READY_CHUNKS];
 extern volatile s32 gReadyMusicTail;
-extern s32          gReadyMusicHead;
+extern s32 gReadyMusicHead;
 extern StreamChunk *pFinishedChunks[MAX_READY_CHUNKS];
 extern volatile s32 gFinishedChunkTail;
-extern s32          gFinishedChunkHead;
-extern StreamInfo   gStreamInfo;
-extern s32          gStreamStartupTimer;
-extern u8           gUrgentStreamWaiting;
-extern s32          gLastAVClipLoaded;
-extern u8           gVideoAudioClipMask;
+extern s32 gFinishedChunkHead;
+extern StreamInfo gStreamInfo;
+extern s32 gStreamStartupTimer;
+extern u8 gUrgentStreamWaiting;
+extern s32 gLastAVClipLoaded;
+extern u8 gVideoAudioClipMask;
 #ifdef VERSION_RELEASE
-extern s32          gAVClipDeadline;
+extern s32 gAVClipDeadline;
 #endif
-extern Resource    *gLastUnexecData;
-extern Resource    *gFirstUnexecData;
-extern s8           gChannelHaveBeenReset;
-extern volatile s8  gCDBusy;
-extern s32          gNumOpenStreamFiles;
-extern s32          gCurStreamFileIndex;
-extern StreamFile   gStrmCB[MAX_STREAM_FILES];
+extern Resource *gLastUnexecData;
+extern Resource *gFirstUnexecData;
+extern s8 gChannelHaveBeenReset;
+extern volatile s8 gCDBusy;
+extern s32 gNumOpenStreamFiles;
+extern s32 gCurStreamFileIndex;
+extern StreamFile gStrmCB[MAX_STREAM_FILES];
 extern StreamBlock *gStreamBuffer;
 extern Drive3DElem *gDrive3DElemHead;
-extern MemPool     *gDrive3DElemPool;
+extern MemPool *gDrive3DElemPool;
 extern StreamParseInfo gParseInfo;
 extern StreamBlock *gReservedHead;
 extern StreamBlock *gFilledBufHead;
 extern StreamBlock *gFreeBufHead;
-extern s8           gFreeListProducerHead;
-extern s8           gFilledListConsumerHead;
-extern volatile s8  gFreeListConsumerHead;
-extern volatile s8  gFilledListProducerHead;
+extern s8 gFreeListProducerHead;
+extern s8 gFilledListConsumerHead;
+extern volatile s8 gFreeListConsumerHead;
+extern volatile s8 gFilledListProducerHead;
 extern StreamBlock *volatile gCurrentReadBuf;
 extern StreamBlock *gFreeList[MAX_READY_CHUNKS];
 extern StreamBlock *gFilledList[MAX_READY_CHUNKS];
-extern s32  gNumPlayers;
-extern u8   gFEndVRAMLoc;
+extern s32 gNumPlayers;
+extern u8 gFEndVRAMLoc;
 extern char (*gSpecialInfoBuffer)[80];
-extern s32  gSpecialInfoBufferLineNumber;
+extern s32 gSpecialInfoBufferLineNumber;
 
 void ExceptionAlert(void);
 
@@ -110,69 +110,120 @@ void ExceptionAlert(void);
 
 extern VoiceOverGroup gVoiceOverGroups[NUM_VOICE_OVER_GROUPS];
 
-extern u8    TX_sboPatch_Texture_Discarding;
-extern s8    gGamePauser;
-extern u8    gOrderedCarResourcesToLoad[16];
-extern u8    gInFrontEnd;
+extern u8 TX_sboPatch_Texture_Discarding;
+extern s8 gGamePauser;
+extern u8 gOrderedCarResourcesToLoad[16];
+extern u8 gInFrontEnd;
 extern Variables *gGlobalsBuffer;
-extern u8   *gRPNstrings;
-extern u8    gGameStatus;
-extern s32   gNumCarsInRace;
-extern s32   gSimuTick;
-extern s32   gGameTick;
+extern u8 *gRPNstrings;
+extern u8 gGameStatus;
+extern s32 gNumCarsInRace;
+extern s32 gSimuTick;
+extern s32 gGameTick;
 
 static const u8 gStreamProbabilities[NUM_VOICE_OVER_GROUPS][4] = {
-    { 100, 100, 100,   0 }, { 100, 100, 100,   0 }, {  40,  70, 100,   0 },
-    {  20,  50,  80,   0 }, { 100, 100, 100,   0 }, { 100, 100, 100,   0 },
-    { 100, 100, 100,   0 }, { 100, 100, 100,   0 }, {  25,  50,  75,   0 },
-    { 100, 100, 100,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, { 100, 100, 100,   0 },
-    { 100, 100, 100,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  25,  50,  75,   0 }, { 100, 100, 100,   0 }, { 100, 100, 100,   0 },
-    {  25,  50,  75,   0 }, {  15,  40,  65,   0 }, {  15,  40,  65,   0 },
-    {  30,  60,  80,   0 }, { 100, 100, 100,   0 }, {  20,  50,  80,   0 },
-    {  20,  50,  80,   0 }, {  20,  50,  80,   0 }, {  20,  50,  80,   0 },
-    {  20,  50,  80,   0 }, {  20,  50,  80,   0 }, {  20,  50,  80,   0 },
-    {  30,  60,  80,   0 }, {  30,  60,  80,   0 }, {  30,  60,  80,   0 },
-    {  30,  60,  80,   0 }, { 100, 100, 100,   0 }, {  25,  50,  75,   0 },
-    { 100, 100, 100,   0 }, {  25,  50,  75,   0 }, {  25,  50,  75,   0 },
-    {  20,  50,  80,   0 }, { 100, 100, 100,   0 },
+    { 100, 100, 100, 0 },
+    { 100, 100, 100, 0 },
+    { 40, 70, 100, 0 },
+    { 20, 50, 80, 0 },
+    { 100, 100, 100, 0 },
+    { 100, 100, 100, 0 },
+    { 100, 100, 100, 0 },
+    { 100, 100, 100, 0 },
+    { 25, 50, 75, 0 },
+    { 100, 100, 100, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 100, 100, 100, 0 },
+    { 100, 100, 100, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 100, 100, 100, 0 },
+    { 100, 100, 100, 0 },
+    { 25, 50, 75, 0 },
+    { 15, 40, 65, 0 },
+    { 15, 40, 65, 0 },
+    { 30, 60, 80, 0 },
+    { 100, 100, 100, 0 },
+    { 20, 50, 80, 0 },
+    { 20, 50, 80, 0 },
+    { 20, 50, 80, 0 },
+    { 20, 50, 80, 0 },
+    { 20, 50, 80, 0 },
+    { 20, 50, 80, 0 },
+    { 20, 50, 80, 0 },
+    { 30, 60, 80, 0 },
+    { 30, 60, 80, 0 },
+    { 30, 60, 80, 0 },
+    { 30, 60, 80, 0 },
+    { 100, 100, 100, 0 },
+    { 25, 50, 75, 0 },
+    { 100, 100, 100, 0 },
+    { 25, 50, 75, 0 },
+    { 25, 50, 75, 0 },
+    { 20, 50, 80, 0 },
+    { 100, 100, 100, 0 },
 };
 
 static const f32 gFrequencyMultipliers[4] = { 30.0f, 20.0f, 10.0f, 0.0f };
 
 char *strcpy(char *dst, const char *src);
-s32   strlen(const char *string);
+s32 strlen(const char *string);
 void *Mem_cpy(void *dst, const void *src, s32 size);
-s32   Variables_Parse(u8 *script, s32 a, s32 b, s32 c);
+s32 Variables_Parse(u8 *script, s32 a, s32 b, s32 c);
 
 void VI_vStreamDispatch(StreamChunk *chunk);
 
-s32  UAudio_GetAnnouncerVolumeToUse(void);
-s32  UAudio_GetMusicVolume(void);
-s32  UAudio_GetMusicVolumeToUse(void);
+s32 UAudio_GetAnnouncerVolumeToUse(void);
+s32 UAudio_GetMusicVolume(void);
+s32 UAudio_GetMusicVolumeToUse(void);
 void UAudio_InitStreamingSound(s32 clip);
-u8   UAudio_PlayStreamingSound(void);
+u8 UAudio_PlayStreamingSound(void);
 void UAudio_SetAmbientStream(s32 id, void *stream);
 void UAudio_SetStreamPlayer(s32 id, s32 player);
-s32  UAudio_StartMovieAudio(void);
-s32  UAudio_StartMusic(void);
-u32  UAudio_TicksOfMusicStreamDataInSRAM(void);
-s32  UAudio_TransferStreamDataToSpuRAM(StreamAudioChunk *chunk);
+s32 UAudio_StartMovieAudio(void);
+s32 UAudio_StartMusic(void);
+u32 UAudio_TicksOfMusicStreamDataInSRAM(void);
+s32 UAudio_TransferStreamDataToSpuRAM(StreamAudioChunk *chunk);
 
 void CtrlFct_DownLoad(Resource *res);
-s32  FE_AcceptCarTexture(void);
+s32 FE_AcceptCarTexture(void);
 void FE_DownloadBackgroundImage(Resource *res);
 void FE_DownloadCarImage(Resource *res);
 void FE_DownloadCupImage(Resource *res);
@@ -346,7 +397,7 @@ STATIC void myAsyncReadCallback(s32 bytes, s32 error)
         error = 5;
     } else
 #endif
-    if (bytes != STREAM_BLOCK_SIZE) {
+        if (bytes != STREAM_BLOCK_SIZE) {
         error = 5;
     }
     if (file->position != gCurrentReadBuf->position) {
@@ -445,7 +496,7 @@ STATIC s32 loadStreamChunk(void *arg, void *data)
             pad = 0;
         }
         ((StreamParseInfo *)arg)->res = res = Circular_MemAllocFunc(chunk->u.header.size + ((s32)(extra + 0x34) + pad),
-                                    chunk->u.header.flags, 0x40);
+                                                                    chunk->u.header.flags, 0x40);
 #ifndef VERSION_RELEASE
         if (!((StreamParseInfo *)arg)->res) {
             u32 type = chunk->u.header.type;
@@ -684,7 +735,8 @@ static inline void Stream_FillBytes(u8 *dst, u8 value, u32 n)
 #else
         pattern.lo = pattern.hi = value * 0x0101010101010101ULL;
 #endif
-        while (n > 0x3F) {
+        while (n > 0x3F)
+        {
             ((u128 *)to)[0] = pattern;
             ((u128 *)to)[1] = pattern;
             ((u128 *)to)[2] = pattern;
@@ -891,8 +943,7 @@ STATIC void SM_ParseBufs(void)
                         }
                         if (gMusicStreamState) {
                             if (audio->index + 1 == audio->count && file->eof == 1) {
-                                file->position = file->dataSize + file->musicOffset
-                                               + file->firstMusicBlock * STREAM_BLOCK_SIZE;
+                                file->position = file->dataSize + file->musicOffset + file->firstMusicBlock * STREAM_BLOCK_SIZE;
                                 file->eof = 0;
                             }
                         }
@@ -1305,8 +1356,7 @@ void Stream_RequestUrgentPlayBack(s32 stream, s32 player)
     if (gGameStatus > ANNOUNCER_MAX_STATE || !UAudio_GetAnnouncerVolumeToUse()) {
         return;
     }
-    if (file->numRequests <= 0
-        && !(gVideoAudioClipMask & (CLIP_PLAYING | CLIP_STARTING | CLIP_LOADING))) {
+    if (file->numRequests <= 0 && !(gVideoAudioClipMask & (CLIP_PLAYING | CLIP_STARTING | CLIP_LOADING))) {
         Stream_RequestPlayBack(stream, player, 0);
         return;
     }
@@ -1895,8 +1945,7 @@ void Stream_StartMusic(s32 checkVolume)
             } else {
                 gMusicStreamState = STREAM_RESUMING;
             }
-            file->position = file->dataSize + file->musicOffset
-                           + gNextMusicIndexToStream * STREAM_BLOCK_SIZE;
+            file->position = file->dataSize + file->musicOffset + gNextMusicIndexToStream * STREAM_BLOCK_SIZE;
             file->stream = -1;
             file->eof = 0;
         }

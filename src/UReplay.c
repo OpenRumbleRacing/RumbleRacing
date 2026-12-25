@@ -12,10 +12,10 @@
 #include "urace.h"
 
 typedef struct {
-    u8  count;
-    u8  leftX;
-    u8  leftY;
-    u8  rightY;
+    u8 count;
+    u8 leftX;
+    u8 leftY;
+    u8 rightY;
     u16 buttons;
 } ReplayInput;
 
@@ -34,24 +34,24 @@ typedef struct {
 #define REPLAY_TICKS  0x2800
 
 typedef struct {
-    s8           numPlayers;
-    u8           unk_01;
-    s8           done;
-    s32          seed;
-    u16          inputLeft[2];
-    s32          tickLeft;
+    s8 numPlayers;
+    u8 unk_01;
+    s8 done;
+    s32 seed;
+    u16 inputLeft[2];
+    s32 tickLeft;
     ReplayInput *inputStart[2];
     ReplayInput *input[2];
-    ReplayTick  *tickStart;
-    ReplayTick  *tick;
-    u8           data[2 * REPLAY_INPUTS * 6 + REPLAY_TICKS * 3];
+    ReplayTick *tickStart;
+    ReplayTick *tick;
+    u8 data[2 * REPLAY_INPUTS * 6 + REPLAY_TICKS * 3];
 } ReplayData;
 ASSERT_SIZE(ReplayData, 0x7F828);
 
 extern ReplayData *gReplayDataPtr;
-extern Variables  *gGlobalsBuffer;
-extern CarActor   *gLocalPlayers[2];
-extern UserKeys    gUserKeysArray[2];
+extern Variables *gGlobalsBuffer;
+extern CarActor *gLocalPlayers[2];
+extern UserKeys gUserKeysArray[2];
 
 void Replay_FinishReplayRecording(void)
 {
@@ -107,8 +107,8 @@ s32 Replay_PlayBackReplayInput(void)
         }
         buttons = gLocalPlayers[i]->driver->buttons;
         buttons &= ~(gUserKeysArray[i].left | gUserKeysArray[i].right | gUserKeysArray[i].reset | PAD_UP | PAD_DOWN | gUserKeysArray[i].accelerate |
-                                              gUserKeysArray[i].brake | gUserKeysArray[i].lookBack | gUserKeysArray[i].stunt | gUserKeysArray[i].reverse |
-                                              gUserKeysArray[i].powerUps[0] | gUserKeysArray[i].powerUps[1]);
+                     gUserKeysArray[i].brake | gUserKeysArray[i].lookBack | gUserKeysArray[i].stunt | gUserKeysArray[i].reverse |
+                     gUserKeysArray[i].powerUps[0] | gUserKeysArray[i].powerUps[1]);
         if (pressed & 1) {
             buttons |= (u16)gUserKeysArray[i].left;
         }

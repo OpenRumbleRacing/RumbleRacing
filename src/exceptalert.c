@@ -11,21 +11,21 @@
 #define TEXT_ROWS    25
 #define TEXT_COLUMNS 80
 
-#define GIF_STAT     (*(volatile u32 *)0x10003020)
-#define GIF_FIFO     (*(volatile u128 *)0x10006000)
-#define GS_PMODE     (*(volatile u64 *)0x12000000)
-#define GS_SMODE2    (*(volatile u64 *)0x12000020)
-#define GS_DISPFB2   (*(volatile u64 *)0x12000090)
-#define GS_DISPLAY2  (*(volatile u64 *)0x120000A0)
-#define GS_BGCOLOR   (*(volatile u64 *)0x120000E0)
+#define GIF_STAT    (*(volatile u32 *)0x10003020)
+#define GIF_FIFO    (*(volatile u128 *)0x10006000)
+#define GS_PMODE    (*(volatile u64 *)0x12000000)
+#define GS_SMODE2   (*(volatile u64 *)0x12000020)
+#define GS_DISPFB2  (*(volatile u64 *)0x12000090)
+#define GS_DISPLAY2 (*(volatile u64 *)0x120000A0)
+#define GS_BGCOLOR  (*(volatile u64 *)0x120000E0)
 
 extern u32 _textColorTable[TEXT_ROWS * TEXT_COLUMNS];
-extern u8  _tex4data[0x2000];
-extern u8  _tex4clut[0x40];
+extern u8 _tex4data[0x2000];
+extern u8 _tex4clut[0x40];
 extern u32 _textBackgroundColor;
-extern u8  _textCharTable[TEXT_ROWS * TEXT_COLUMNS];
-extern u8  _textTransTable[256];
-extern u8  _hexdigit[16];
+extern u8 _textCharTable[TEXT_ROWS * TEXT_COLUMNS];
+extern u8 _textTransTable[256];
+extern u8 _hexdigit[16];
 extern u8 *_causeDescription[32];
 extern u128 ExceptionBuffer[48];
 #define EXCEPTION_WORD(i) (*(u64 *)&ExceptionBuffer[i])

@@ -44,11 +44,11 @@ static inline void TK_SetTex1(Camera *camera, s32 filter)
     TK_SetTex1Second(filter, camera->mipL, camera->mipK);
 }
 
-#define TK_SetNearerTransform(camera)                                                       \
-    z = (camera)->toScreen.row[3].z;                                                        \
-    (camera)->toScreen.row[3].z = z + 40.0f * (0.0032786886f * (camera)->distance);         \
-    DS_SetTransform(DS_TO_SCREEN, &(camera)->toScreen);                                                \
-    DS_EnableTransform(DS_TO_SCREEN, 1);                                                               \
+#define TK_SetNearerTransform(camera) \
+    z = (camera)->toScreen.row[3].z; \
+    (camera)->toScreen.row[3].z = z + 40.0f * (0.0032786886f * (camera)->distance); \
+    DS_SetTransform(DS_TO_SCREEN, &(camera)->toScreen); \
+    DS_EnableTransform(DS_TO_SCREEN, 1); \
     (camera)->toScreen.row[3].z = z
 
 static inline void TK_GetRGB(OL_Element *element, s32 *r, s32 *g, s32 *b)

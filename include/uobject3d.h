@@ -18,7 +18,7 @@
 #define TAG_O3D  0x6F336420
 #define TAG_O3DA 0x6F336461
 
-#define OBJECT3D_LODS 4
+#define OBJECT3D_LODS    4
 #define OBJECT3D_MAX_OBF 32
 
 typedef struct {
@@ -54,7 +54,7 @@ typedef struct {
     u64 clamp;
     s32 clampReg[2];
     u64 vertexTag[2];
-    u8  vertices[0x790];
+    u8 vertices[0x790];
 } Object3D_Fragment;
 ASSERT_SIZE(Object3D_Fragment, 0x7F0);
 
@@ -79,9 +79,9 @@ typedef struct Object3D {
     f32 radius;
     s32 flags;
     Object3D_Fragments *fragments;
-    u8  unk_6C[2];
-    s8  partID;
-    u8  boxIndex;
+    u8 unk_6C[2];
+    s8 partID;
+    u8 boxIndex;
 } Object3D;
 ASSERT_SIZE(Object3D, 0x70);
 
@@ -91,7 +91,7 @@ ASSERT_SIZE(Object3D, 0x70);
 
 typedef struct {
     Object3D object;
-    u8       pad_70[0x10];
+    u8 pad_70[0x10];
 } Object3D_Slot;
 
 typedef struct {
@@ -114,7 +114,7 @@ void Object3D_GetBreakableParts(Object3D *object, s32 part, Object3D_Slot *out);
 
 void PN_vEnableTextureLookupCallback(s32 on);
 void AR_vSetArrowObject3D(Object3D *object);
-s32  FE_AcceptCarObject(void);
+s32 FE_AcceptCarObject(void);
 void FE_DownloadCarObject(Resource *res, u32 key);
 void Object3D_InitModule(void);
 

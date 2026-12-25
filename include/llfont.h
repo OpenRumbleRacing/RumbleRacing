@@ -9,18 +9,21 @@
 #include "types.h"
 
 #pragma enumsalwaysint off
-typedef enum { FO_DRAW_SPRITES, FO_DRAW_STRIPS } BYTE_ENUM FO_DrawMode;
+typedef enum {
+    FO_DRAW_SPRITES,
+    FO_DRAW_STRIPS
+} BYTE_ENUM FO_DrawMode;
 #pragma enumsalwaysint reset
 ASSERT_SIZE(FO_DrawMode, 1);
 
 enum {
-    FO_TEXT_RIGHT   = 1,
-    FO_TEXT_CENTER  = 2,
+    FO_TEXT_RIGHT = 1,
+    FO_TEXT_CENTER = 2,
     FO_TEXT_ALIGN_X = 4,
-    FO_TEXT_BOTTOM  = 0x100,
-    FO_TEXT_MIDDLE  = 0x200,
+    FO_TEXT_BOTTOM = 0x100,
+    FO_TEXT_MIDDLE = 0x200,
     FO_TEXT_ALIGN_Y = 0x400,
-    FO_TEXT_SHADOW  = 0x10000
+    FO_TEXT_SHADOW = 0x10000
 };
 
 typedef struct {
@@ -38,21 +41,21 @@ typedef struct {
 ASSERT_SIZE(FO_Glyph, 0x10);
 
 typedef struct {
-    f32       width;
-    f32       height;
-    s32       uv[4];
-    f32       advance;
-    f32       offsetX;
-    f32       offsetY;
+    f32 width;
+    f32 height;
+    s32 uv[4];
+    f32 advance;
+    f32 offsetX;
+    f32 offsetY;
     FO_Glyph *glyph;
 } FO_GlyphInfo;
 ASSERT_SIZE(FO_GlyphInfo, 0x28);
 
 typedef struct {
-    u8  unk_00[4];
+    u8 unk_00[4];
     s16 width;
     s16 height;
-    u8  unk_08[8];
+    u8 unk_08[8];
 } FO_ImageHeader;
 ASSERT_SIZE(FO_ImageHeader, 0x10);
 
@@ -63,28 +66,28 @@ ASSERT_SIZE(FO_ImageHeader, 0x10);
 #endif
 
 typedef struct {
-    u8             unk_00000[FO_DMA_BUFFER_SIZE];
-    f32            lineHeight;
-    s32            antialias;
-    u64           *gifTag;
-    u32           *vifTag;
-    FO_GlyphInfo  *map[256];
-    FO_Glyph      *glyphs;
-    FO_GlyphInfo  *infos;
-    void          *start;
-    u64           *write;
+    u8 unk_00000[FO_DMA_BUFFER_SIZE];
+    f32 lineHeight;
+    s32 antialias;
+    u64 *gifTag;
+    u32 *vifTag;
+    FO_GlyphInfo *map[256];
+    FO_Glyph *glyphs;
+    FO_GlyphInfo *infos;
+    void *start;
+    u64 *write;
     FO_ImageHeader image;
-    s32            vram;
-    s32            psm;
-    s32            bufferWidth;
-    s32            tw;
-    s32            th;
-    s32            clutIndex;
-    s32            clut;
-    s32            count;
-    void          *textureMemory;
-    FO_DrawMode   drawMode;
-    u8             unk_18AF5[0xB];
+    s32 vram;
+    s32 psm;
+    s32 bufferWidth;
+    s32 tw;
+    s32 th;
+    s32 clutIndex;
+    s32 clut;
+    s32 count;
+    void *textureMemory;
+    FO_DrawMode drawMode;
+    u8 unk_18AF5[0xB];
 } FO_Font;
 ASSERT_SIZE(FO_Font, FO_DMA_BUFFER_SIZE + 0x460);
 

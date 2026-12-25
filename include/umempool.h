@@ -13,16 +13,16 @@ typedef struct PoolBlock {
 } PoolBlock;
 
 typedef struct {
-    s32        blockSize;
-    u8        *end;
-    u16        count;
-    u16        numFree;
+    s32 blockSize;
+    u8 *end;
+    u16 count;
+    u16 numFree;
     PoolBlock *firstFree;
 } MemPool;
 
 MemPool *CreateMemPoolFunc(s32 count, s32 size, s32 flags);
-void  DeleteMemPool(MemPool *pool);
+void DeleteMemPool(MemPool *pool);
 void *AllocPoolMem(MemPool *pool);
-void  ReturnPoolMem(MemPool *pool, void *block);
+void ReturnPoolMem(MemPool *pool, void *block);
 
 #endif

@@ -23,25 +23,25 @@ VM_ViewportMgr *VM_gspCurrentViewportMgr;
 
 #define VM_MAX_OBJECTS 300
 
-extern u8    gSkipSecondViewPort;
-extern u8    gDrawingMirror[2];
+extern u8 gSkipSecondViewPort;
+extern u8 gDrawingMirror[2];
 #ifdef VERSION_RELEASE
-extern u32   gCpuLoadMonitoring[20];
+extern u32 gCpuLoadMonitoring[20];
 #endif
-extern char  gMissionName[0x40];
+extern char gMissionName[0x40];
 extern char (*gSpecialInfoBuffer)[80];
-extern s32   gSpecialInfoBufferLineNumber;
+extern s32 gSpecialInfoBufferLineNumber;
 
-void   TK_vSetTrackVisibilityClipping(TK_TrackVisibility *vis, Camera *camera, void *trackObject,
-                                      f32 maxDistance2);
+void TK_vSetTrackVisibilityClipping(TK_TrackVisibility *vis, Camera *camera, void *trackObject,
+                                    f32 maxDistance2);
 void **HashCol_CleanCollisionList(void);
-s32    UAudio_AddTravelSound(u16 sound, Vec4 *position, f32 a, f32 b);
-void   UAudio_ChangeTravelSound(Vec4 *position, s32 handle, f32 a, f32 b);
-void   ActStat_RenderActorOnSegment(s32 segment);
-void   ActStat_RenderActorInZone(Vec4 *position);
-void   Object_vAddObjectAloneToDisplayList(Object *object, Camera *camera);
-int    sprintf(char *out, const char *fmt, ...);
-void   ExceptionAlert(void);
+s32 UAudio_AddTravelSound(u16 sound, Vec4 *position, f32 a, f32 b);
+void UAudio_ChangeTravelSound(Vec4 *position, s32 handle, f32 a, f32 b);
+void ActStat_RenderActorOnSegment(s32 segment);
+void ActStat_RenderActorInZone(Vec4 *position);
+void Object_vAddObjectAloneToDisplayList(Object *object, Camera *camera);
+int sprintf(char *out, const char *fmt, ...);
+void ExceptionAlert(void);
 
 STATIC void VM_vInitViewports(void)
 {

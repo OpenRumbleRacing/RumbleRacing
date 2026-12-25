@@ -13,18 +13,18 @@
 
 typedef struct {
     char *name;
-    u16   class;
-    u8    id;
-    u8    strength;
-    u8    blockRange;
-    u8    nameColor;
-    u8    engineSound;
-    u8    engine;
-    u8    physics;
-    u8    unk_0D[7];
-    u8    exhausts[3];
-    u8    unk_17;
-    f32   lowering;
+    u16 class;
+    u8 id;
+    u8 strength;
+    u8 blockRange;
+    u8 nameColor;
+    u8 engineSound;
+    u8 engine;
+    u8 physics;
+    u8 unk_0D[7];
+    u8 exhausts[3];
+    u8 unk_17;
+    f32 lowering;
 } DriverID;
 ASSERT_SIZE(DriverID, 0x1C);
 
@@ -78,11 +78,11 @@ ASSERT_SIZE(UserKeys, 0x34);
 struct Actor;
 struct Vehicle;
 typedef struct {
-    struct Actor    *actor;
-    struct Vehicle  *vehicle;
-    Mat44           *matrix;
-    Vec4            *velocity;
-    Vec4            *spin;
+    struct Actor *actor;
+    struct Vehicle *vehicle;
+    Mat44 *matrix;
+    Vec4 *velocity;
+    Vec4 *spin;
 } CameraTarget;
 ASSERT_SIZE(CameraTarget, 0x14);
 

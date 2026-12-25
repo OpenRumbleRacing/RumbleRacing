@@ -33,7 +33,7 @@ void Object_vAddObjectAloneToDisplayList(Object *self, Camera *camera);
 
 #define TWISTER_SEGMENTS 7
 
-#define TWISTER_RINGS    16
+#define TWISTER_RINGS 16
 
 #define LBF_TO_N 4.448f
 
@@ -47,19 +47,19 @@ static f32 fpSegmentPointsSin_s[TWISTER_SEGMENTS];
 static u8 xpTwisterRenderBuffer[2][16000];
 static s32 iLastTwisterRenderedFrame = -1;
 
-static Mat44 gM = {{
-    {  1.0f,  0.0f,  0.0f, 0.0f },
-    { -3.0f,  3.0f,  0.0f, 0.0f },
-    {  3.0f, -6.0f,  3.0f, 0.0f },
-    { -1.0f,  3.0f, -3.0f, 1.0f },
-}};
+static Mat44 gM = { {
+    { 1.0f, 0.0f, 0.0f, 0.0f },
+    { -3.0f, 3.0f, 0.0f, 0.0f },
+    { 3.0f, -6.0f, 3.0f, 0.0f },
+    { -1.0f, 3.0f, -3.0f, 1.0f },
+} };
 
 extern f32 *FA_spCurrentFadeMgr_g;
 extern TerrainEffect gTerrainData[];
 extern Vec4 gvec4flt_zero;
 
 void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
-s32  Stream_GetRandomStreamIndex(s32 a0, s32 a1);
+s32 Stream_GetRandomStreamIndex(s32 a0, s32 a1);
 void Stream_RequestPlayBack(s32 index, Actor *actor, s32 a2);
 
 extern Camera *gpCurrentCamera;

@@ -13,8 +13,8 @@
 
 typedef struct {
     CdFile file;
-    u8     inUse;
-    u8     unk_21[3];
+    u8 inUse;
+    u8 unk_21[3];
 } OpenFileInfo;
 ASSERT_SIZE(OpenFileInfo, 0x24);
 

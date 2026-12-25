@@ -10,22 +10,22 @@
 #include "uobject.h"
 #include "vu0.h"
 
-#define FRAG_STILL_2   0x00000002
-#define FRAG_STILL_4   0x00000004
-#define FRAG_DESTROY   0x80000000
+#define FRAG_STILL_2 0x00000002
+#define FRAG_STILL_4 0x00000004
+#define FRAG_DESTROY 0x80000000
 
 typedef struct {
     Object *object;
-    s32     flags;
-    Vec4    velocity;
-    f32     speedMin;
-    f32     speedRange;
-    f32     riseMin;
-    f32     riseRange;
-    f32     spinMin;
-    f32     spinRange;
-    f32     gravity;
-    f32     drag;
+    s32 flags;
+    Vec4 velocity;
+    f32 speedMin;
+    f32 speedRange;
+    f32 riseMin;
+    f32 riseRange;
+    f32 spinMin;
+    f32 spinRange;
+    f32 gravity;
+    f32 drag;
 } FragInit;
 
 struct FragSystem *Frag_Add(FragInit *init);

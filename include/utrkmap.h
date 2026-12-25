@@ -19,36 +19,36 @@ typedef struct {
 } TM_Line;
 
 typedef struct {
-    f32     x;
-    f32     y;
-    f32     w;
-    f32     h;
-    s32     index;
-    u8      unk_14[0xC];
+    f32 x;
+    f32 y;
+    f32 w;
+    f32 h;
+    s32 index;
+    u8 unk_14[0xC];
     TM_Line lines[2];
 } TM_Viewport;
 ASSERT_SIZE(TM_Viewport, 0x320);
 
 typedef struct {
-    AINetwork    *network;
-    void       *buffer;
-    s32         size;
-    s32         numViews;
+    AINetwork *network;
+    void *buffer;
+    s32 size;
+    s32 numViews;
     TM_Viewport viewports[2];
-    s32         ticks;
-    s32         time;
-    u8          unk_658[8];
-    Vec4        min;
-    Vec4        max;
-    Vec4        extent;
-    Vec4        invExtent;
-    f32         size3;
-    f32         invSize3;
-    u8          unk_6A8[8];
-    Vec4        start;
-    f32         startY;
-    f32         startX;
-    u8          unk_6C8[8];
+    s32 ticks;
+    s32 time;
+    u8 unk_658[8];
+    Vec4 min;
+    Vec4 max;
+    Vec4 extent;
+    Vec4 invExtent;
+    f32 size3;
+    f32 invSize3;
+    u8 unk_6A8[8];
+    Vec4 start;
+    f32 startY;
+    f32 startX;
+    u8 unk_6C8[8];
 } TM_TrackMapMgr;
 ASSERT_SIZE(TM_TrackMapMgr, 0x6D0);
 

@@ -20,23 +20,23 @@
 #include "uparticl.h"
 
 typedef struct {
-    s32   count;
-    s32   unk_04;
+    s32 count;
+    s32 unk_04;
     Vec4 *positions;
     Vec4 *colors;
 } TrailSequence;
 
 #define TRAIL_MAX_POINTS 100
 
-extern Camera   *gpCurrentCamera;
+extern Camera *gpCurrentCamera;
 extern VP_Format spVUPacketFormats_g[];
 
-u8          ObjectPool_Init(ObjectPool *pool, s32 size, s32 count);
-void        ObjectPool_Free(ObjectPool *pool);
+u8 ObjectPool_Init(ObjectPool *pool, s32 size, s32 count);
+void ObjectPool_Free(ObjectPool *pool);
 TrailPoint *ObjectPool_ActivateObject(ObjectPool *pool);
-void        ObjectPool_DeactivateObject(ObjectPool *pool, TrailPoint *prev, TrailPoint *point);
+void ObjectPool_DeactivateObject(ObjectPool *pool, TrailPoint *prev, TrailPoint *point);
 
-void        mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
+void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
 
 static inline Camera *Trail_GetCamera(void)
 {

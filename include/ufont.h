@@ -11,10 +11,22 @@
 #include "llfont.h"
 
 #pragma enumsalwaysint off
-typedef enum { FO_ADD_QUEUE, FO_ADD_DRAW } BYTE_ENUM FO_AddMode;
-typedef enum { FO_ENVELOPE_OFF, FO_ENVELOPE_ON } BYTE_ENUM FO_EnvelopeUsage;
-typedef enum { FO_COLOR_DEFAULT = 11, FO_COLOR_CUSTOM = 18 } BYTE_ENUM FO_ColorIndex;
-typedef enum { FO_ADVANCE_GLYPH, FO_ADVANCE_FIXED } BYTE_ENUM FO_AdvanceMode;
+typedef enum {
+    FO_ADD_QUEUE,
+    FO_ADD_DRAW
+} BYTE_ENUM FO_AddMode;
+typedef enum {
+    FO_ENVELOPE_OFF,
+    FO_ENVELOPE_ON
+} BYTE_ENUM FO_EnvelopeUsage;
+typedef enum {
+    FO_COLOR_DEFAULT = 11,
+    FO_COLOR_CUSTOM = 18
+} BYTE_ENUM FO_ColorIndex;
+typedef enum {
+    FO_ADVANCE_GLYPH,
+    FO_ADVANCE_FIXED
+} BYTE_ENUM FO_AdvanceMode;
 #pragma enumsalwaysint reset
 ASSERT_SIZE(FO_AddMode, 1);
 ASSERT_SIZE(FO_ColorIndex, 1);
@@ -27,7 +39,7 @@ typedef struct {
 
 typedef struct {
     f32 start;
-    u8  color[4];
+    u8 color[4];
     f32 invWidth;
 } FO_WidthSection;
 
@@ -40,39 +52,39 @@ typedef struct {
     FO_EnvelopeUsage useEnvelope;
     FO_WidthSection sections[4];
     FO_WidthSection heightSections[2];
-    FO_Color        color;
-    s32             viewX;
-    s32             viewY;
-    s32             viewW;
-    s32             viewH;
-    f32             x;
-    f32             y;
-    f32             fSpacingScale;
-    f32             fScaleX;
-    f32             fScaleY;
-    f32             fbRatioX;
-    f32             fbRatioY;
-    f32             zone[4];
-    s32             textMode;
-    s32             font;
-    FO_ColorIndex   colorIndex;
-    u8              zoneEnabled;
-    FO_AdvanceMode        advanceMode;
-    f32             fixedAdvance;
-    f32             angle;
-    f32             alignX;
-    f32             alignY;
-    FO_ColorIndex   shadowColorIndex;
-    FO_Color        shadowColor;
-    f32             shadowX;
-    f32             shadowY;
-    char            string[0x100];
+    FO_Color color;
+    s32 viewX;
+    s32 viewY;
+    s32 viewW;
+    s32 viewH;
+    f32 x;
+    f32 y;
+    f32 fSpacingScale;
+    f32 fScaleX;
+    f32 fScaleY;
+    f32 fbRatioX;
+    f32 fbRatioY;
+    f32 zone[4];
+    s32 textMode;
+    s32 font;
+    FO_ColorIndex colorIndex;
+    u8 zoneEnabled;
+    FO_AdvanceMode advanceMode;
+    f32 fixedAdvance;
+    f32 angle;
+    f32 alignX;
+    f32 alignY;
+    FO_ColorIndex shadowColorIndex;
+    FO_Color shadowColor;
+    f32 shadowX;
+    f32 shadowY;
+    char string[0x100];
 } FO_Packet;
 ASSERT_SIZE(FO_Packet, 0x1C4);
 
 typedef struct {
     FO_Packet packets[256];
-    s32       count;
+    s32 count;
 } FO_PacketList;
 ASSERT_SIZE(FO_PacketList, 0x1C404);
 
@@ -83,13 +95,13 @@ ASSERT_SIZE(FO_PacketList, 0x1C404);
 #endif
 
 typedef struct {
-    s32            cluts[3];
-    FO_Font       *spFonts[NUM_FONTS];
+    s32 cluts[3];
+    FO_Font *spFonts[NUM_FONTS];
     FO_PacketList *spPacketLists;
-    s32            unk_3C;
-    FO_Packet      current;
-    FO_AddMode     addMode;
-    u8             unk_205[3];
+    s32 unk_3C;
+    FO_Packet current;
+    FO_AddMode addMode;
+    u8 unk_205[3];
 } FO_FontMgr;
 ASSERT_SIZE(FO_FontMgr, 0x1DC + NUM_FONTS * 4);
 

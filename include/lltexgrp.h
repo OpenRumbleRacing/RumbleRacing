@@ -11,7 +11,7 @@
 
 typedef struct {
     TX_TextureGroup *spGroup;
-    s32   idOffset;
+    s32 idOffset;
 } TG_Entry;
 
 typedef struct {
@@ -22,10 +22,10 @@ typedef struct {
 } TG_TextureGroupManager;
 ASSERT_SIZE(TG_TextureGroupManager, 0xC);
 
-void  TG_vSetCurrentTextureGroupManager(TG_TextureGroupManager *mgr);
-s32   TG_iGetTextureGroupIDOffset(s32 id);
+void TG_vSetCurrentTextureGroupManager(TG_TextureGroupManager *mgr);
+s32 TG_iGetTextureGroupIDOffset(s32 id);
 TG_TextureGroupManager *TG_spGetCurrentTextureGroupManager(void);
 TX_TextureGroup *TG_spGetTextureGroup(s32 id);
-void  TG_vSetTextureGroupIDOffset(s32 id, s32 offset);
+void TG_vSetTextureGroupIDOffset(s32 id, s32 offset);
 
 #endif

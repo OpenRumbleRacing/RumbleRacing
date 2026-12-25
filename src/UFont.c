@@ -16,18 +16,18 @@
 FO_Font *FO_spLoadFontFromStream(void *data, s32 *cluts, u8 arg);
 void FO_vFreeCLUTs(s32 *cluts);
 void FO_vAddPacketToFontDMASequence(FO_Font *font, FO_Packet *packet, const char *string);
-f32  FO_fComputeStringSize(FO_Font *font, FO_Packet *packet, const char *string);
-s32  FO_iManageZoneDisplay(FO_Font *font, FO_Packet *packet, s32 draw, const char *string);
+f32 FO_fComputeStringSize(FO_Font *font, FO_Packet *packet, const char *string);
+s32 FO_iManageZoneDisplay(FO_Font *font, FO_Packet *packet, s32 draw, const char *string);
 
 #define SCRATCHPAD ((void *)0x70000000)
 
 FO_FontMgr *FO_sgspCurrentFontMgr;
 
 typedef struct {
-    u8  unk_000[0x428];
+    u8 unk_000[0x428];
     f32 viewW;
     f32 viewH;
-    u8  unk_430[8];
+    u8 unk_430[8];
     f32 viewX;
     f32 viewY;
 } CameraView;
@@ -36,7 +36,7 @@ void FO_vSetCurrentViewport(s32 x, s32 y, s32 w, s32 h);
 
 extern u8 FO_guipDefaultFont[];
 
-void  FO_vParseFontFromStream(s32 font, void *data, u8 arg);
+void FO_vParseFontFromStream(s32 font, void *data, u8 arg);
 
 STATIC void FO_vUpdatePacketEnvelopeIntervalData(FO_Packet *packet)
 {
@@ -298,7 +298,7 @@ void FO_vSetCurrentViewport(s32 x, s32 y, s32 w, s32 h)
 void FO_vSetCurrentViewportFromCamera(CameraView *camera)
 {
     FO_vSetCurrentViewport(FloatToInt(camera->viewX), FloatToInt(camera->viewY),
-                            FloatToInt(camera->viewW), FloatToInt(camera->viewH));
+                           FloatToInt(camera->viewW), FloatToInt(camera->viewH));
 }
 
 void FO_vSetCurrentSpacingScaleFactor(f32 fScale)

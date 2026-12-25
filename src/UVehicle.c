@@ -35,60 +35,60 @@ extern u32 gCpuLoadMonitoring[20];
 #define CPU_LOAD gCpuLoadMonitoring[19]
 
 typedef struct {
-    u8  unk_00[0x10];
+    u8 unk_00[0x10];
     f32 timer;
 } GrenadeState;
 
-extern Variables     *gGlobalsBuffer;
-extern s32           gNumCarsInRace;
-extern CarActor     *gCarList[14];
-extern s32           gSimuTick;
-extern s32           gInterestingEvent[2][16];
-extern s32           gInterestingEventCounter[2];
-extern void         *gpTireGlow;
-extern f32           gTotalTime;
+extern Variables *gGlobalsBuffer;
+extern s32 gNumCarsInRace;
+extern CarActor *gCarList[14];
+extern s32 gSimuTick;
+extern s32 gInterestingEvent[2][16];
+extern s32 gInterestingEventCounter[2];
+extern void *gpTireGlow;
+extern f32 gTotalTime;
 extern VehicleObject gsFakeObjectWithSimpleShadowFlags;
-extern f32           gsTotalSimTime;
-extern s32           gNumPlayers;
+extern f32 gsTotalSimTime;
+extern s32 gNumPlayers;
 
-extern AINetwork    *gAICarNetwork;
-extern DriverID      pDriverID[CAR_TYPES];
-extern FE_Data       gFEData;
-extern u8            gSplitScreen;
+extern AINetwork *gAICarNetwork;
+extern DriverID pDriverID[CAR_TYPES];
+extern FE_Data gFEData;
+extern u8 gSplitScreen;
 
 VehicleCollision *VectorClusterCollider_Create(VectorClusterColliderInit *init);
-void  Collider_ComputeTerrainInfo(VehicleCollision *collision, Vec4 *position);
-s32   Network_FindValidConnectingPoint(AINetwork *network, s32 node);
+void Collider_ComputeTerrainInfo(VehicleCollision *collision, Vec4 *position);
+s32 Network_FindValidConnectingPoint(AINetwork *network, s32 node);
 void *Mem_cpy(void *dst, const void *src, s32 size);
-void  Object_Init(VehicleObject *object, Object3D *model, s32 flags);
-void  VM_vAddObjectToCurrentViewportObjectsList(void *object, s32 lod);
+void Object_Init(VehicleObject *object, Object3D *model, s32 flags);
+void VM_vAddObjectToCurrentViewportObjectsList(void *object, s32 lod);
 #ifdef VERSION_RELEASE
-u8   *UAudio_LookupFenceNoiseInfo(u8 kind);
-u8   *UAudio_LookupGroundNoiseInfo(u8 kind);
+u8 *UAudio_LookupFenceNoiseInfo(u8 kind);
+u8 *UAudio_LookupGroundNoiseInfo(u8 kind);
 #else
-void  UAudio_CollisionSound(s32 sound, Vec4 *position, f32 speed);
-s8   *UAudio_LookupFenceNoiseInfo(u8 kind);
-s8   *UAudio_LookupGroundNoiseInfo(u8 kind);
+void UAudio_CollisionSound(s32 sound, Vec4 *position, f32 speed);
+s8 *UAudio_LookupFenceNoiseInfo(u8 kind);
+s8 *UAudio_LookupGroundNoiseInfo(u8 kind);
 #endif
-s32   Sfx_GetScrapeParticleID(u8 kind);
-s32   Stream_GetRandomStreamIndex(s32 kind, s32 interval);
-void  Stream_RequestPlayBack(s32 index, CarActor *car, s32 onlyIfIdle);
-void  UAudio_AddSampleSound(s32 sound, Vec4 *position, f32 a, f32 b);
-void  mat44flt_EulerAngles(Mat44 *matrix, f32 x, f32 y, f32 z);
-void  PhysicsInterface_GetHotSpot(VehicleObject *object, s32 spot, Vec4 *out);
-void  PhysicsInterface_GetTrackPosAndOrientation(Vec4 *in, Vec4 *out, Mat44 *matrix, s32 unused);
-void  PowerUp_ResetPowerUps(CarActor *car);
+s32 Sfx_GetScrapeParticleID(u8 kind);
+s32 Stream_GetRandomStreamIndex(s32 kind, s32 interval);
+void Stream_RequestPlayBack(s32 index, CarActor *car, s32 onlyIfIdle);
+void UAudio_AddSampleSound(s32 sound, Vec4 *position, f32 a, f32 b);
+void mat44flt_EulerAngles(Mat44 *matrix, f32 x, f32 y, f32 z);
+void PhysicsInterface_GetHotSpot(VehicleObject *object, s32 spot, Vec4 *out);
+void PhysicsInterface_GetTrackPosAndOrientation(Vec4 *in, Vec4 *out, Mat44 *matrix, s32 unused);
+void PowerUp_ResetPowerUps(CarActor *car);
 void *SFX_CreateFreeze(Mat44 *matrix);
 GroundActor *Tumbler_CreateActor(VehicleObject *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind,
                                  TumblerInit *init, s32 fixed);
 #ifdef VERSION_RELEASE
-void  Tumbler_CreateFragmentedActors(VehicleObject *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind,
-                                     Actor *owner);
+void Tumbler_CreateFragmentedActors(VehicleObject *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind,
+                                    Actor *owner);
 #else
-void  Tumbler_CreateFragmentedActors(VehicleObject *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind);
+void Tumbler_CreateFragmentedActors(VehicleObject *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind);
 #endif
-void  TumblerAssembly_Render(void *tumbler);
-void  Tumbler_Simulate(void *tumbler, f32 dt);
+void TumblerAssembly_Render(void *tumbler);
+void Tumbler_Simulate(void *tumbler, f32 dt);
 
 STATIC void Vehicle_Simulate(Vehicle *vehicle, f32 dt);
 STATIC void Vehicle_PreProcess(Vehicle *vehicle);
@@ -98,19 +98,19 @@ STATIC void CarLevel2Assembly_Update(Vehicle *vehicle, f32 dt, VehicleAssembly *
 STATIC void RocketCarAssembly_Update(Vehicle *vehicle, f32 dt, VehicleAssembly *assembly);
 
 #ifdef VERSION_RELEASE
-#define EFFECTS_ON effects
+#define EFFECTS_ON        effects
 #define INVINCIBLE_CREATE InvincibleSFX_Create
-#define WAVE_SPEED 11.25f
-#define WAVE_RADIUS 7.1875f
-#define SCRAPE_LOAD 80
-#define ALTITUDE altitude
+#define WAVE_SPEED        11.25f
+#define WAVE_RADIUS       7.1875f
+#define SCRAPE_LOAD       80
+#define ALTITUDE          altitude
 #else
-#define EFFECTS_ON (CPU_LOAD < 85)
+#define EFFECTS_ON        (CPU_LOAD < 85)
 #define INVINCIBLE_CREATE InvincibleSFX_Add
-#define WAVE_SPEED 7.5f
-#define WAVE_RADIUS 4.6875f
-#define SCRAPE_LOAD 85
-#define ALTITUDE vehicle->altitude
+#define WAVE_SPEED        7.5f
+#define WAVE_RADIUS       4.6875f
+#define SCRAPE_LOAD       85
+#define ALTITUDE          vehicle->altitude
 #endif
 
 #define TORQUE(x) (0.057003573f * (x))
@@ -321,17 +321,17 @@ static inline void Vec_DotLoaded(void *d, const void *v)
     }
 }
 
-#define QUAD_IS_SET(out, q)                                 \
-    do {                                                    \
-        register const void *quadPtr = (q);                 \
-        register s32 quad;                                  \
+#define QUAD_IS_SET(out, q) \
+    do { \
+        register const void *quadPtr = (q); \
+        register s32 quad; \
         asm {                                               \
             .set noreorder;                                 \
             lq quad, 0(quadPtr);                            \
             pcpyud out, quad, quad;                         \
             or out, out, quad;                              \
-            .set reorder                                    \
-        }                                                   \
+            .set reorder \
+        } \
     } while (0)
 #else
 #define Vec_Scale3By(d, s, a) Vec_Scale3(d, a, s)
@@ -352,7 +352,8 @@ static inline void Vec_Clamp(void *d, const void *high, const void *low, const v
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        o[i] = p[i] < l[i] ? l[i] : p[i] > h[i] ? h[i] : p[i];
+        o[i] = p[i] < l[i] ? l[i] : p[i] > h[i] ? h[i]
+                                                : p[i];
     }
 }
 
@@ -413,7 +414,7 @@ static inline void Vehicle_Rumble(Vehicle *vehicle, f32 speed)
     { \
         Vec4 local; \
         Vec4 world; \
-        \
+\
         Vec_Sub(&world, &(vehicle)->body->matrix.row[3], point); \
         world.w = 1.0f; \
         Mat_Load(&(vehicle)->body->matrix); \
@@ -421,13 +422,13 @@ static inline void Vehicle_Rumble(Vehicle *vehicle, f32 speed)
         ParticleSystem_AddParticle((vehicle)->hitEffect, kind, &local, 0); \
     }
 
-extern s32       gSimCars;
+extern s32 gSimCars;
 
 extern RaceStats gRaceStats[2];
-extern s8        gTrailColors[6][2][3];
-extern Vec4      gFrontEndCarPosition[2];
+extern s8 gTrailColors[6][2][3];
+extern Vec4 gFrontEndCarPosition[2];
 
-void  Collider_RegainWorldPosition(Vehicle *vehicle, VehicleCollision *collision, BoxPhysics *body);
+void Collider_RegainWorldPosition(Vehicle *vehicle, VehicleCollision *collision, BoxPhysics *body);
 #ifdef VERSION_RELEASE
 STATIC void VehicleEffects_Update(Vehicle *vehicle, f32 dt, s32 effects);
 #else
@@ -447,20 +448,20 @@ ASSERT_SIZE(TerrainProperties, 0xC);
 typedef struct {
     Vec4 point;
     Vec4 normal;
-    s16  count;
-    u8   unk_22;
-    u8   kind;
-    f32  depth;
-    f32  speed;
-    s32  flags;
-    u8   unk_30[0x20];
+    s16 count;
+    u8 unk_22;
+    u8 kind;
+    f32 depth;
+    f32 speed;
+    s32 flags;
+    u8 unk_30[0x20];
 } VehicleHit;
 ASSERT_SIZE(VehicleHit, 0x50);
 
 extern TerrainProperties gsTerrainProperties[20];
-extern f32               gsSideSlipTurningCoef;
-extern Vec4              gvec4flt_zero;
-extern Vec4              gvec4flt_one;
+extern f32 gsSideSlipTurningCoef;
+extern Vec4 gvec4flt_zero;
+extern Vec4 gvec4flt_one;
 
 void Vehicle_Reset(Vehicle *vehicle)
 {
@@ -670,19 +671,20 @@ STATIC f32 Engine_UpdateStandard(Vehicle *vehicle, VehicleEngine *engine, f32 dt
                         vehicle->shiftTimer = shift;
                         engine->gear++;
                         engine->speed = engine->ratios[engine->gear] *
-                            (60.0f * (vehicle->body->localVelocity.z / vehicle->suspension.wheelRadius.z) / (2.0f * PI));
+                                        (60.0f * (vehicle->body->localVelocity.z / vehicle->suspension.wheelRadius.z) / (2.0f * PI));
                     }
                 }
             }
         } else if (engine->gear > 1) {
             downTop = 0.9f * (engine->data->gears[engine->gear - 1] +
-                          (vehicle->topSpeed - engine->data->gears[ENGINE_GEARS - 1])) - MPH(10.0f);
+                              (vehicle->topSpeed - engine->data->gears[ENGINE_GEARS - 1])) -
+                      MPH(10.0f);
             if (vehicle->suspension.wheelsOnGround && (engine->speed < engine->data->shiftDownSpeed ||
-                                                vehicle->body->localVelocity.z < 0.9f * downTop)) {
+                                                       vehicle->body->localVelocity.z < 0.9f * downTop)) {
                 vehicle->shiftTimer = 0.2f;
                 engine->gear--;
                 engine->speed = engine->ratios[engine->gear] *
-                    (60.0f * (vehicle->body->localVelocity.z / vehicle->suspension.wheelRadius.z) / (2.0f * PI));
+                                (60.0f * (vehicle->body->localVelocity.z / vehicle->suspension.wheelRadius.z) / (2.0f * PI));
             }
         }
     }
@@ -1080,7 +1082,7 @@ void VehicleControl_Simulate(Vehicle *vehicle, f32 speed, f32 dt)
         control->maxSteer = control->maxSteerSlow;
     } else {
         control->maxSteer = control->maxSteerFast + (control->maxSteerSlow - control->maxSteerFast) *
-            (1.0f - (speed - control->slowSpeed) / (control->fastSpeed - control->slowSpeed));
+                                                        (1.0f - (speed - control->slowSpeed) / (control->fastSpeed - control->slowSpeed));
     }
     if (control->flags & (CONTROL_HANDBRAKE | CONTROL_BRAKE)) {
         control->maxSteer *= 2.0f;
@@ -1967,7 +1969,7 @@ STATIC void VehicleSuspension_GetFrictionForces(Vehicle *vehicle, s32 turningIn,
     { \
         f32 x; \
         f32 z; \
-        \
+\
         x = ((a).x + (b).x) / 2.0f; \
         z = ((a).z + (b).z) / 2.0f; \
         if (AbsFloat(x) < 0.125f && AbsFloat(z) < 0.125f) { \
@@ -2060,16 +2062,14 @@ STATIC void VehicleSuspension_Simulate(Vehicle *vehicle, f32 dt)
 #endif
             control->driveForce = 0.0f;
         }
-    } else if (vehicle->powerups & VEHICLE_POWERUP_TURBO && vehicle->body->localVelocity.z < MPH(50.0f)
-               && control->driveForce > 0.0f && suspension->wheelsOnGround) {
+    } else if (vehicle->powerups & VEHICLE_POWERUP_TURBO && vehicle->body->localVelocity.z < MPH(50.0f) && control->driveForce > 0.0f && suspension->wheelsOnGround) {
         Vec4 push;
 
         Vec_Scale(&push, &vehicle->body->matrix.row[2], control->driveForce);
         Physics_AddForce(body, &push);
         vehicle->powerups |= VEHICLE_TURBO_PUSH;
     }
-    if (gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_VORTEX && vehicle->altitude < 0.503987312f
-        && vehicle->altitude > 0.062998414f && vehicle->uprightness > 0.9f && body->speed > MPH(50.0f)) {
+    if (gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_VORTEX && vehicle->altitude < 0.503987312f && vehicle->altitude > 0.062998414f && vehicle->uprightness > 0.9f && body->speed > MPH(50.0f)) {
         f32 height;
         f32 scale;
         f32 upright;
@@ -2127,9 +2127,7 @@ STATIC void VehicleSuspension_Simulate(Vehicle *vehicle, f32 dt)
     } else {
         slide = turn;
     }
-    if (vehicle->body->speed < MPH(60.0f) && vehicle->control.driveForce != 0.0f
-        && ((vehicle->body->localSpin.y > 0.0f && vehicle->suspension.turnRate > 0.0f)
-            || (vehicle->body->localSpin.y < 0.0f && vehicle->suspension.turnRate < 0.0f))) {
+    if (vehicle->body->speed < MPH(60.0f) && vehicle->control.driveForce != 0.0f && ((vehicle->body->localSpin.y > 0.0f && vehicle->suspension.turnRate > 0.0f) || (vehicle->body->localSpin.y < 0.0f && vehicle->suspension.turnRate < 0.0f))) {
         turningIn = 1;
     }
     gsSideSlipTurningCoef = 0.5f * (1.0f - slide);
@@ -2303,9 +2301,7 @@ STATIC void VehicleSuspension_Simulate(Vehicle *vehicle, f32 dt)
         }
         for (i = 0; i < 4; i++) {
             terrain = &gsTerrainProperties[suspension->surfaces[i]];
-            if ((suspension->surfaces[i] == 0 || suspension->surfaces[i] == 12 || suspension->surfaces[i] == 1
-                 || suspension->surfaces[i] == 9 || suspension->surfaces[i] == 13 || suspension->surfaces[i] == 16
-                 || suspension->surfaces[i] == 2) && control->driveForce > 0.0f) {
+            if ((suspension->surfaces[i] == 0 || suspension->surfaces[i] == 12 || suspension->surfaces[i] == 1 || suspension->surfaces[i] == 9 || suspension->surfaces[i] == 13 || suspension->surfaces[i] == 16 || suspension->surfaces[i] == 2) && control->driveForce > 0.0f) {
                 (&suspension->groundDrag.x)[i] = 0.0f;
             } else {
                 (&suspension->groundDrag.x)[i] = terrain->drag * rolling;
@@ -2657,8 +2653,7 @@ STATIC void VehicleSuspension_Simulate(Vehicle *vehicle, f32 dt)
             }
             if (brake > 0.8f * control->brakeForce) {
                 (&suspension->wheelSpin.x)[i] = 0.0f;
-            } else if (control->engine.ratio == 0.0f || bit & WHEELS_FRONT
-                       || gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_THOR) {
+            } else if (control->engine.ratio == 0.0f || bit & WHEELS_FRONT || gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_THOR) {
                 (&suspension->wheelSpin.x)[i] = suspension->localVelocities[i].z / (&suspension->wheelRadius.x)[i];
             } else {
                 (&suspension->wheelSpin.x)[i] = control->engine.angularSpeed / control->engine.ratio;
@@ -2767,8 +2762,7 @@ STATIC void VehicleSuspension_Simulate(Vehicle *vehicle, f32 dt)
                     if (vehicle->recovery <= 0.0f) {
                         goto turned;
                     }
-                    if (vehicle->powerups & VEHICLE_POWERUP_SPIN
-                        || AbsFloat(vehicle->body->localVelocity.z) < MPH(40.0f)) {
+                    if (vehicle->powerups & VEHICLE_POWERUP_SPIN || AbsFloat(vehicle->body->localVelocity.z) < MPH(40.0f)) {
                         value *= vehicle->recovery;
 #ifdef VERSION_RELEASE
                     } else if (vehicle->powerups & VEHICLE_POWERUP_PUSHED && vehicle->recovery < 0.2f) {
@@ -3556,8 +3550,7 @@ STATIC void VehicleEffects_Update(Vehicle *vehicle, f32 dt)
                 vehicle->exhausts[i].effects[1]->period = 0.0f;
             }
         }
-        if (vehicle->exhausts[i].effects[0] && vehicle->body->speed < MPH(30.0f)
-            && throttle - vehicle->exhausts[i].lastEngineSpeed > 0.0105f) {
+        if (vehicle->exhausts[i].effects[0] && vehicle->body->speed < MPH(30.0f) && throttle - vehicle->exhausts[i].lastEngineSpeed > 0.0105f) {
             ParticleSystem_AddBurst(vehicle->exhausts[i].effects[0], -1, 0, 0, 1);
         }
         vehicle->exhausts[i].lastEngineSpeed = throttle;
@@ -3608,8 +3601,7 @@ STATIC void VehicleEffects_Update(Vehicle *vehicle, f32 dt)
                         info->color.w = 64.0f;
                     }
                     Vec_AddScaled(&spray, &vehicle->suspension.contacts[i].forward, &vehicle->suspension.wheelVelocities[i],
-                                  0.25f * (-(&vehicle->suspension.wheelRadius.x)[i] * (&vehicle->suspension.wheelSpin.x)[i])
-                                      * Misc_Rand2Float());
+                                  0.25f * (-(&vehicle->suspension.wheelRadius.x)[i] * (&vehicle->suspension.wheelSpin.x)[i]) * Misc_Rand2Float());
                 } else if (effect->particleKind == 0x2A || effect->particleKind == 0x2B) {
                     if (!(vehicle->body->speed > 0.3125f)) {
                         goto pick;
@@ -3662,8 +3654,7 @@ pick:
                     scale = -radius * sinAngle;
                     Vec_Scale(&part, &vehicle->body->matrix.row[2], scale);
                     Vec_Add(&position, &position, &part);
-                    scale = -(&vehicle->suspension.wheelHalfWidth.x)[i]
-                            + (&vehicle->suspension.wheelHalfWidth.x)[i] * (2.0f * Misc_Rand2Float());
+                    scale = -(&vehicle->suspension.wheelHalfWidth.x)[i] + (&vehicle->suspension.wheelHalfWidth.x)[i] * (2.0f * Misc_Rand2Float());
                     Vec_Scale(&part, &vehicle->body->matrix.row[0], scale);
                     Vec_Add(&position, &position, &part);
                     scale = sinAngle * slips[i];
@@ -3752,8 +3743,7 @@ pick:
             }
         }
     }
-    if (EFFECTS_ON && vehicle->fenceTimer != 0.0f && vehicle->collision->fenceFlags & 2
-        && vehicle->body->speed >= 1.25f && vehicle->scrapeEffect) {
+    if (EFFECTS_ON && vehicle->fenceTimer != 0.0f && vehicle->collision->fenceFlags & 2 && vehicle->body->speed >= 1.25f && vehicle->scrapeEffect) {
         Vec_SubTo(&spark, &vehicle->collision->fencePoint, &vehicle->body->matrix.row[3]);
         Vec_Scale(&spark, &spark, 0.9f);
         Vec_Add(&spark, &vehicle->body->matrix.row[3], &spark);
@@ -3769,7 +3759,7 @@ pick:
 #endif
         carType = gCarSetup.cars[vehicle->car->selection].carType;
         Vec_AddScaledTo(&nose, &vehicle->body->matrix.row[3], &vehicle->body->matrix.row[2],
-                      0.97f * vehicle->collision->minZ);
+                        0.97f * vehicle->collision->minZ);
         if (carType == CAR_TYPE_THOR) {
             Vec_AddScaled(&nose, &vehicle->body->matrix.row[1], &nose, 0.25f * vehicle->collision->maxY);
         } else {
@@ -4075,7 +4065,7 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt, s32 effects
     Vehicle *other;
     s32 sides;
     s32 stream;
-    void UAudio_CollisionSound(s32 sound, Vec4 *position, f32 speed);
+    void UAudio_CollisionSound(s32 sound, Vec4 * position, f32 speed);
 
     if (vehicle->collision->flags & COLLISION_OBJECT) {
         if (vehicle->suspension.wheelsOnGround) {
@@ -4160,7 +4150,7 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt, s32 effects
                         }
                     }
                     speed = slow->collision->speed <= fast->collision->speed ? fast->collision->speed
-                                                                              : slow->collision->speed;
+                                                                             : slow->collision->speed;
                     if (effects) {
                         if (speed > 0.25f) {
                             ParticleSystem_AddParticle(slow->hitEffect, 0x2D, &slow->collision->localPoint, 0);
@@ -4356,7 +4346,7 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt)
                         }
                     }
                     speed = slow->collision->speed <= fast->collision->speed ? fast->collision->speed
-                                                                              : slow->collision->speed;
+                                                                             : slow->collision->speed;
                     if (speed > 0.25f) {
                         ParticleSystem_AddParticle(slow->hitEffect, 0x2D, &slow->collision->localPoint, 0);
                     } else if (speed > 0.125f) {
@@ -4538,7 +4528,7 @@ STATIC void Vehicle_ManageCollisions(Vehicle *vehicle, f32 dt)
 #ifdef VERSION_RELEASE
     u16 sound;
     u16 kindSound;
-    void UAudio_CollisionSound(u16 sound, Vec4 *position, f32 speed);
+    void UAudio_CollisionSound(u16 sound, Vec4 * position, f32 speed);
 #else
     s32 sound;
     s32 kindSound;
@@ -4757,7 +4747,7 @@ static inline void Vehicle_CheckWorldPosition(Vehicle *vehicle)
 #define VEHICLE_RESET_TRAILS(vehicle) \
     { \
         f32 shift[3]; \
-        \
+\
         shift[0] = 0.1f; \
         shift[1] = 0.0f; \
         shift[2] = 0.0f; \
@@ -4805,7 +4795,7 @@ STATIC void Vehicle_Simulate(Vehicle *vehicle, f32 dt)
     f32 green;
     f32 blue;
     s32 tricks;
-    s8 (*colors)[3];
+    s8(*colors)[3];
     f32 shake;
     f32 mean;
     f32 drop;
@@ -5115,8 +5105,7 @@ fail:
         vehicle->body->matrix.row[3].z += shake * (1.0f - 2.0f * Misc_RandFloat());
     }
     if (vehicle->lowering != 0.0f) {
-        mean = 0.25f * (vehicle->suspension.travel.x + vehicle->suspension.travel.y + vehicle->suspension.travel.z
-                        + vehicle->suspension.travel.w);
+        mean = 0.25f * (vehicle->suspension.travel.x + vehicle->suspension.travel.y + vehicle->suspension.travel.z + vehicle->suspension.travel.w);
         drop = vehicle->lowering * mean;
         for (j = 0; j < 4; j++) {
             rest = (&vehicle->suspension.travel.x)[j] - drop;
@@ -5136,9 +5125,7 @@ fail:
         Vec_Project(&across, &vehicle->body->velocity, &vehicle->body->matrix.row[0]);
         Vec_Sub(&vehicle->body->velocity, &across, &vehicle->body->velocity);
     }
-    if (vehicle->suspension.wheelsOnGround == WHEELS_ALL && vehicle->body->speed < 0.1875f && vehicle->body->spinSpeed < PI / 8.0f
-        && AbsFloat(vehicle->suspension.wheelSpin.z) < PI / 8.0f && AbsFloat(vehicle->suspension.wheelSpin.w) < PI / 8.0f
-        && vehicle->body->forceLength < 1824.11438f) {
+    if (vehicle->suspension.wheelsOnGround == WHEELS_ALL && vehicle->body->speed < 0.1875f && vehicle->body->spinSpeed < PI / 8.0f && AbsFloat(vehicle->suspension.wheelSpin.z) < PI / 8.0f && AbsFloat(vehicle->suspension.wheelSpin.w) < PI / 8.0f && vehicle->body->forceLength < 1824.11438f) {
         if (vehicle->stopTimer > 0.0f) {
             vehicle->stopTimer -= dt;
             if (vehicle->stopTimer < 0.0f) {
@@ -5961,7 +5948,7 @@ void Vehicle_AddSpeedBoost(Vehicle *vehicle, f32 a, f32 excess, f32 boost)
     }
     vehicle->control.engine.ratio = vehicle->control.engine.ratios[vehicle->control.engine.gear];
     vehicle->control.engine.speed = vehicle->control.engine.ratio *
-        (60.0f * (vehicle->body->speed / vehicle->suspension.wheelRadius.z) / (2.0f * PI));
+                                    (60.0f * (vehicle->body->speed / vehicle->suspension.wheelRadius.z) / (2.0f * PI));
     if (vehicle->control.engine.speed > vehicle->control.engine.data->maxSpeed) {
         vehicle->control.engine.speed = vehicle->control.engine.data->maxSpeed;
     }

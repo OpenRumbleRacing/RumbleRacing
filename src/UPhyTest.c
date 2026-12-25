@@ -8,20 +8,20 @@
 #include "uactcar.h"
 
 typedef struct PhysicsTestObject {
-    u8   unk_00[4];
+    u8 unk_00[4];
     void (*draw)(struct PhysicsTestObject *);
     void (*simulate)(struct PhysicsTestObject *, f32);
     void (*destroy)(struct PhysicsTestObject *);
-    u8   unk_10[0x5C];
+    u8 unk_10[0x5C];
     void *pool;
 } PhysicsTestObject;
 
-extern s32                giNumTumblerRes;
+extern s32 giNumTumblerRes;
 extern PhysicsTestObject *gpTestEmitter;
-extern void              *gpTestCloud;
-extern CarActor          *gLocalPlayers[2];
-extern CarActor          *gCarList[8];
-extern s32                gNumCarsInRace;
+extern void *gpTestCloud;
+extern CarActor *gLocalPlayers[2];
+extern CarActor *gCarList[8];
+extern s32 gNumCarsInRace;
 
 void SFX_SimulateStormCloud(void *cloud, void *vehicle, f32 dt);
 void TumblerPool_CollideWithObject(void *pool, void *vehicle);

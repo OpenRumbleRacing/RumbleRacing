@@ -25,7 +25,7 @@ ASSERT_SIZE(CarSelection, 8);
 #define CAR_DISCARD_TEXTURES 4
 
 typedef struct {
-    u8           count;
+    u8 count;
     CarSelection cars[8];
 } CarSetup;
 ASSERT_SIZE(CarSetup, 0x41);

@@ -8,18 +8,18 @@
 #include "sce.h"
 
 typedef struct {
-    u8    unk_00[0x24];
+    u8 unk_00[0x24];
     void *serve;
 } sceSifClientData;
 
-static s32              sdata[8];
+static s32 sdata[8];
 static sceSifClientData cdUsbKeybd;
 
-s32  sceSifBindRpc(sceSifClientData *client, u32 number, u32 mode);
-s32  sceSifCallRpc(sceSifClientData *client, u32 function, u32 mode, void *send, s32 sendSize,
-                   void *receive, s32 receiveSize, void (*end)(void *), void *arg);
-s32  sceSifCheckStatRpc(sceSifClientData *client);
-s32  printf(const char *format, ...);
+s32 sceSifBindRpc(sceSifClientData *client, u32 number, u32 mode);
+s32 sceSifCallRpc(sceSifClientData *client, u32 function, u32 mode, void *send, s32 sendSize,
+                  void *receive, s32 receiveSize, void (*end)(void *), void *arg);
+s32 sceSifCheckStatRpc(sceSifClientData *client);
+s32 printf(const char *format, ...);
 
 s32 sceUsbKeybdInit(void)
 {

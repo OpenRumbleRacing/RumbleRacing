@@ -16,7 +16,7 @@ extern f32 *MA_fpSinTable_g;
 
 void MF_vInitModule(void);
 void MF_vCloseModule(void);
-f32  float_Atan(f32 x);
+f32 float_Atan(f32 x);
 
 static inline s32 AbsInt(s32 x)
 {
@@ -59,19 +59,15 @@ static inline f32 Vec_GetYaw(const Vec4 *v)
     f32 z = v->z;
     f32 ratio;
 
-    if (z == 0.0f)
-    {
-        if (v->x < 0.0f)
-        {
+    if (z == 0.0f) {
+        if (v->x < 0.0f) {
             return -PI / 2.0f;
         }
         return PI / 2.0f;
     }
     ratio = v->x / z;
-    if (z < 0.0f)
-    {
-        if (v->x < 0.0f)
-        {
+    if (z < 0.0f) {
+        if (v->x < 0.0f) {
             return float_Atan(ratio) - PI;
         }
         return PI + float_Atan(ratio);

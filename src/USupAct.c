@@ -19,22 +19,22 @@ typedef struct {
 extern SupActList *gSupActGlobal;
 
 typedef struct {
-    u8            unk_00[0xC];
-    s32           period;
-    s32           timer;
-    s16           maxActors;
-    s16           flags;
-    s16           remaining;
-    s16           numActors;
-    s8           *condition;
-    s8           *action;
-    ActorInit     init;
+    u8 unk_00[0xC];
+    s32 period;
+    s32 timer;
+    s16 maxActors;
+    s16 flags;
+    s16 remaining;
+    s16 numActors;
+    s8 *condition;
+    s8 *action;
+    ActorInit init;
 } SupActInfo;
 
 #define SUPACT_DISABLED 1
 
 typedef struct SupAct {
-    s32         unk_00;
+    s32 unk_00;
     SupActInfo *info;
 } SupAct;
 
@@ -62,7 +62,8 @@ void SupAct_DownLoad(Resource *res)
     info = (SupActInfo *)Resources_GetChunkInBuffer(res->data, res->size, 'tSAC',
                                                     res->key2);
     def = (ActorDef *)((u8 *)Resources_GetDataInBuffer(res->data, res->size, 'tACT',
-                                                       res->key2) - 4);
+                                                       res->key2) -
+                       4);
     info->init.def = def;
     if (gSplitScreen && (def->flags & ACTOR_FLAG_ONE_PLAYER)) {
         Circular_MemFreeFunc(res);

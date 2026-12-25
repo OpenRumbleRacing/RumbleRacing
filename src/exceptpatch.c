@@ -31,8 +31,8 @@ typedef struct {
 #define TLB_INDEX 10
 #define VECTORS   0x0C000000
 
-s32  TLBSave(s32 index, TLBEntry *entry);
-s32  TLBLoad(s32 index, TLBEntry *entry);
+s32 TLBSave(s32 index, TLBEntry *entry);
+s32 TLBLoad(s32 index, TLBEntry *entry);
 
 #ifdef __MWERKS__
 static inline void DisableInterrupts(void)

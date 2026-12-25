@@ -15,9 +15,9 @@ typedef struct {
 } PI_Quad;
 
 typedef struct {
-    s32      numTags;
+    s32 numTags;
     PI_Quad *tags;
-    s32      numData;
+    s32 numData;
     PI_Quad *data;
 } PI_ImageLoader;
 
@@ -25,28 +25,28 @@ typedef struct {
 #define IPU_CTRL (*(volatile u32 *)0x10002010)
 
 typedef struct {
-    void          *buffer;
+    void *buffer;
     PI_ImageLoader loader;
 } PI_PictureManager;
 
 ASSERT_SIZE(PI_Picture, 0x24);
 
 typedef struct {
-    u8  unk_00[8];
+    u8 unk_00[8];
     u16 width;
     u16 height;
-    u8  unk_0C[4];
-    u8  data[1];
+    u8 unk_0C[4];
+    u8 data[1];
 } PI_PictureFile;
 
 extern PI_PictureManager *PR_gspCurrentPictureMgr;
-extern u8                 VA_gsVMemoryMgr[0x410];
+extern u8 VA_gsVMemoryMgr[0x410];
 
 void PI_vAllocateImageLoaderDmaTemporaryBuffers(PI_ImageLoader *loader);
 void VA_vMemoryMgrFree(void *mgr, s32 data);
-s32  VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
-s32  FlushCache(s32 mode);
-s32  sceIpuSync(s32 mode, s32 timeout);
+s32 VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
+s32 FlushCache(s32 mode);
+s32 sceIpuSync(s32 mode, s32 timeout);
 void sceIpuInit(void);
 
 void PI_vInitImageLoader(PI_ImageLoader *loader)

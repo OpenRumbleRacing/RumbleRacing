@@ -394,9 +394,18 @@ static inline void Mat_InvertAndLoad(void *d, const void *m)
     const Mat44 *s = m;
     Mat44 r;
 
-    r.row[0].x = s->row[0].x; r.row[0].y = s->row[1].x; r.row[0].z = s->row[2].x; r.row[0].w = 0.0f;
-    r.row[1].x = s->row[0].y; r.row[1].y = s->row[1].y; r.row[1].z = s->row[2].y; r.row[1].w = 0.0f;
-    r.row[2].x = s->row[0].z; r.row[2].y = s->row[1].z; r.row[2].z = s->row[2].z; r.row[2].w = 0.0f;
+    r.row[0].x = s->row[0].x;
+    r.row[0].y = s->row[1].x;
+    r.row[0].z = s->row[2].x;
+    r.row[0].w = 0.0f;
+    r.row[1].x = s->row[0].y;
+    r.row[1].y = s->row[1].y;
+    r.row[1].z = s->row[2].y;
+    r.row[1].w = 0.0f;
+    r.row[2].x = s->row[0].z;
+    r.row[2].y = s->row[1].z;
+    r.row[2].z = s->row[2].z;
+    r.row[2].w = 0.0f;
     r.row[3].x = -(s->row[3].x * r.row[0].x + s->row[3].y * r.row[1].x + s->row[3].z * r.row[2].x);
     r.row[3].y = -(s->row[3].x * r.row[0].y + s->row[3].y * r.row[1].y + s->row[3].z * r.row[2].y);
     r.row[3].z = -(s->row[3].x * r.row[0].z + s->row[3].y * r.row[1].z + s->row[3].z * r.row[2].z);

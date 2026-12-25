@@ -19,8 +19,8 @@
 #include "vu0.h"
 #include "ucamera.h"
 
-extern f32         gfTrackSkyRadius;
-extern Vec4        gxTrackSkyCenter;
+extern f32 gfTrackSkyRadius;
+extern Vec4 gxTrackSkyCenter;
 
 void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
 

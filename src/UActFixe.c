@@ -19,23 +19,23 @@
 
 typedef struct {
     s32 number;
-    u8  type;
-    u8  unk_05[0x1F];
+    u8 type;
+    u8 unk_05[0x1F];
     s32 radius;
-    u8  triggerFlags;
-    u8  who;
+    u8 triggerFlags;
+    u8 who;
     s16 value;
     f32 period;
 } TriggerDef;
 
 typedef struct {
     ACTOR_FIELDS
-    u8  triggerFlags;
-    u8  who;
+    u8 triggerFlags;
+    u8 who;
     s16 value;
     s32 delay;
     s32 period;
-    u8  unk_F8[8];
+    u8 unk_F8[8];
 } TriggerActor;
 ASSERT_SIZE(TriggerActor, 0x100);
 
@@ -45,16 +45,16 @@ ASSERT_SIZE(TriggerActor, 0x100);
 #define TRIGGER_RUNS_ON_ENABLE 0x20
 
 enum {
-    TRIGGER_BY_TYPE   = 1,
+    TRIGGER_BY_TYPE = 1,
     TRIGGER_BY_NUMBER = 2,
-    TRIGGER_BY_GROUP  = 3,
-    TRIGGER_BY_TEAM   = 4,
-    TRIGGER_BY_TEAMS  = 5
+    TRIGGER_BY_GROUP = 3,
+    TRIGGER_BY_TEAM = 4,
+    TRIGGER_BY_TEAMS = 5
 };
 
 #define ANGLE_STEP 0.0015339808f
 
-s32  ActBase_BasicExeCmd(s32 cmd, Actor *actor, void *arg1, void *arg2);
+s32 ActBase_BasicExeCmd(s32 cmd, Actor *actor, void *arg1, void *arg2);
 void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
 void ActFixe_SimpleGroundWakeUp(s32 number);
 

@@ -29,75 +29,75 @@
 
 void ParticleSystem_InitTextures(TX_TextureGroup *group);
 
-#define SFXSurface_UPDATE_SCALE(surface)                                             \
-    {                                                                                \
-        Vec_Scale3To(&(surface)->unitSize, &(surface)->size, (surface)->radius);     \
-        (surface)->invSize.x = 1.0f / (surface)->size.x;                             \
-        (surface)->invSize.y = 1.0f / (surface)->size.y;                             \
-        (surface)->invSize.z = 1.0f / (surface)->size.z;                             \
-        (surface)->invSize.w = 1.0f;                                                 \
+#define SFXSurface_UPDATE_SCALE(surface) \
+    { \
+        Vec_Scale3To(&(surface)->unitSize, &(surface)->size, (surface)->radius); \
+        (surface)->invSize.x = 1.0f / (surface)->size.x; \
+        (surface)->invSize.y = 1.0f / (surface)->size.y; \
+        (surface)->invSize.z = 1.0f / (surface)->size.z; \
+        (surface)->invSize.w = 1.0f; \
     }
 
 typedef struct {
     ParticleSystem *system;
-    f32             timer;
-    void           *lightning;
-    u8              unk_0C[4];
-    Mat44           matrix;
+    f32 timer;
+    void *lightning;
+    u8 unk_0C[4];
+    Mat44 matrix;
 } StormCloud;
 
-extern SFXSurface     *gpTireGlow;
-extern SFXSurface     *gpPowerupGlow;
-extern CarActor       *gCarList[8];
-extern s32             gNumCarsInRace;
-extern s32             gNumPlayers;
-extern s32             gNumPlayerView;
-extern u8              gSplitScreen;
-extern u8              gDrawingBackView[2];
-extern u8              gDrawingMirror[2];
-extern CameraTarget    gCameraTarget[];
+extern SFXSurface *gpTireGlow;
+extern SFXSurface *gpPowerupGlow;
+extern CarActor *gCarList[8];
+extern s32 gNumCarsInRace;
+extern s32 gNumPlayers;
+extern s32 gNumPlayerView;
+extern u8 gSplitScreen;
+extern u8 gDrawingBackView[2];
+extern u8 gDrawingMirror[2];
+extern CameraTarget gCameraTarget[];
 
-void  SFXSurface_Render(void *surface);
-void  SFXSurface_SimulateAll(f32 dt);
-void  SFXUtil_GifPacket_Start(void);
-void  SFXUtil_GifPacket_End(void);
-void  SFXUtil_SetAlphaMode(void);
-void  SFXUtil_SetPrimitiveMode(void);
-void  ParticleSystem_Render(ParticleSystem *system, VM_Viewport *viewport, s32 options);
-void  ParticleSystem_RenderAll(VM_Viewport *viewport);
-void  SkidMark_InitModule(void);
-void  SkidMark_CloseModule(void);
-void  SkidMark_SimulateAll(f32 dt);
-void  PyroTrail_InitModule(void);
-void  PyroTrail_CloseModule(void);
-void  PyroTrail_UpdateAll(f32 dt);
-void  PyroTrail_RenderAll(void);
-void  Shockwave_InitModule(void);
-void  Shockwave_CloseModule(void);
-void  Shockwave_SimulateAll(f32 dt);
-void  Shockwave_RenderAll(void);
-void  Lightning_InitModule(void);
-void  Lightning_CloseModule(void);
-void  Lightning_SimulateAll(f32 dt);
-void  Lightning_RenderAll(void);
-void  Lightning_Strike(void *system, Vec4 *from, Vec4 *to);
-void  Thief_InitModule(void);
-void  Thief_CloseModule(void);
-void  Thief_SimulateAll(f32 dt);
-void  Thief_RenderAll(void);
-void  InvincibleSFX_InitModule(void);
-void  InvincibleSFX_CloseModule(void);
-void  InvincibleSFX_SimulateAll(f32 dt);
-void  InvincibleSFX_RenderAll(void);
-void  SFXGlow_InitModule(void);
-void  SFXGlow_CloseModule(void);
-void  SFXGlow_SimulateAll(f32 dt);
-void  SFXGlow_RenderAll(void);
-void  PhysicsTest_InitModule(void);
-void  PhysicsTest_CleanupModule(void);
-void  PhysicsTest_Simulate(f32 dt);
-void  PhysicsTest_Draw(void);
-void  PhysicsInterface_DrawAllFloatBars(void);
+void SFXSurface_Render(void *surface);
+void SFXSurface_SimulateAll(f32 dt);
+void SFXUtil_GifPacket_Start(void);
+void SFXUtil_GifPacket_End(void);
+void SFXUtil_SetAlphaMode(void);
+void SFXUtil_SetPrimitiveMode(void);
+void ParticleSystem_Render(ParticleSystem *system, VM_Viewport *viewport, s32 options);
+void ParticleSystem_RenderAll(VM_Viewport *viewport);
+void SkidMark_InitModule(void);
+void SkidMark_CloseModule(void);
+void SkidMark_SimulateAll(f32 dt);
+void PyroTrail_InitModule(void);
+void PyroTrail_CloseModule(void);
+void PyroTrail_UpdateAll(f32 dt);
+void PyroTrail_RenderAll(void);
+void Shockwave_InitModule(void);
+void Shockwave_CloseModule(void);
+void Shockwave_SimulateAll(f32 dt);
+void Shockwave_RenderAll(void);
+void Lightning_InitModule(void);
+void Lightning_CloseModule(void);
+void Lightning_SimulateAll(f32 dt);
+void Lightning_RenderAll(void);
+void Lightning_Strike(void *system, Vec4 *from, Vec4 *to);
+void Thief_InitModule(void);
+void Thief_CloseModule(void);
+void Thief_SimulateAll(f32 dt);
+void Thief_RenderAll(void);
+void InvincibleSFX_InitModule(void);
+void InvincibleSFX_CloseModule(void);
+void InvincibleSFX_SimulateAll(f32 dt);
+void InvincibleSFX_RenderAll(void);
+void SFXGlow_InitModule(void);
+void SFXGlow_CloseModule(void);
+void SFXGlow_SimulateAll(f32 dt);
+void SFXGlow_RenderAll(void);
+void PhysicsTest_InitModule(void);
+void PhysicsTest_CleanupModule(void);
+void PhysicsTest_Simulate(f32 dt);
+void PhysicsTest_Draw(void);
+void PhysicsInterface_DrawAllFloatBars(void);
 
 #ifdef __MWERKS__
 static inline void Mat_CopyAxes(void *d, const void *s)

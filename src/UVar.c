@@ -10,8 +10,8 @@
 #include "types.h"
 
 typedef struct {
-    s32  values[17];
-    s32  links[4];
+    s32 values[17];
+    s32 links[4];
 } VariableLinks;
 
 extern VariableLinks *gGlobalsBuffer;
@@ -93,15 +93,15 @@ enum {
     VAR_OP_MSG_TO_SUPER_GROUP = 0x3D
 };
 
-extern u8   gVarProcessStopped;
-extern s32  stk[STACK_SIZE];
+extern u8 gVarProcessStopped;
+extern s32 stk[STACK_SIZE];
 extern s32 *gRandomVars;
 extern s32 *gLocalVars;
-extern s8   gScanned[32];
+extern s8 gScanned[32];
 
-s32  Stream_RequestPlayBack(s32 stream, s32 player, s32 onlyIfIdle);
+s32 Stream_RequestPlayBack(s32 stream, s32 player, s32 onlyIfIdle);
 void Stream_RequestUrgentPlayBack(s32 stream, s32 player);
-s32  Stream_RequestAmbientPlayBack(s32 stream, Actor *actor, s32 loop);
+s32 Stream_RequestAmbientPlayBack(s32 stream, Actor *actor, s32 loop);
 void SupAct_SendMsgToSuperActor(s32 number, s32 type, s32 arg);
 void SupAct_SendMsgToGroupOfSuperActors(s32 group, s32 type, s32 arg);
 void Network_SendMsgToNetwork(s32 network, s32 type, s32 arg);

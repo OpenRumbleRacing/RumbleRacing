@@ -19,39 +19,39 @@ typedef struct {
     f32 width;
     s16 links[2];
     u16 flags;
-    u8  slowdown;
-    u8  unk_17;
+    u8 slowdown;
+    u8 unk_17;
     u16 byX;
-    u8  unk_1A[6];
+    u8 unk_1A[6];
 } AINode;
 ASSERT_SIZE(AINode, 0x20);
 
-#define AI_NODE_CLOSED      0x01
-#define AI_NODE_NARROW      0x02
-#define AI_NODE_SHORTCUT    0x04
+#define AI_NODE_CLOSED            0x01
+#define AI_NODE_NARROW            0x02
+#define AI_NODE_SHORTCUT          0x04
 #define AI_NODE_SHORTCUT_POWERUPS 0x08
-#define AI_NODE_SKIP        0x10
-#define AI_NODE_BY_VEHICLE  0x20
-#define AI_NODE_FOR_SLOWER  0x40
-#define AI_NODE_FOR_FASTER  0x80
-#define AI_NODE_NO_STUNTS   0x200
-#define AI_NODE_NEEDS_SPEED 0x400
+#define AI_NODE_SKIP              0x10
+#define AI_NODE_BY_VEHICLE        0x20
+#define AI_NODE_FOR_SLOWER        0x40
+#define AI_NODE_FOR_FASTER        0x80
+#define AI_NODE_NO_STUNTS         0x200
+#define AI_NODE_NEEDS_SPEED       0x400
 
 typedef struct {
-    s16    type;
-    s16    count;
+    s16 type;
+    s16 count;
     AINode nodes[1];
 } AINetwork;
 
 typedef struct {
-    u8  number;
-    u8  hudDetail;
-    u8  unk_02;
-    u8  moved;
-    u8  leftX;
-    u8  leftY;
-    u8  rightX;
-    u8  rightY;
+    u8 number;
+    u8 hudDetail;
+    u8 unk_02;
+    u8 moved;
+    u8 leftX;
+    u8 leftY;
+    u8 rightX;
+    u8 rightY;
     s32 timeLeft;
     s32 buttons;
     s32 lastButtons;
@@ -70,11 +70,11 @@ typedef struct {
     s16 bonusShown;
 #endif
     s32 unk_28;
-    u8  unk_2C[4];
+    u8 unk_2C[4];
     s32 rumble;
     s32 rumbleTime;
 #ifndef VERSION_RELEASE
-    u8  unk_38[4];
+    u8 unk_38[4];
 #endif
 } CarDriver;
 #ifdef VERSION_RELEASE
@@ -84,8 +84,8 @@ ASSERT_SIZE(CarDriver, 0x3C);
 #endif
 
 enum {
-    AI_PEDAL_THROTTLE  = 0,
-    AI_PEDAL_BRAKE     = 1,
+    AI_PEDAL_THROTTLE = 0,
+    AI_PEDAL_BRAKE = 1,
     AI_PEDAL_HANDBRAKE = 2
 };
 
@@ -104,79 +104,79 @@ enum {
 #define AI_TO_POWERUP 0x8000
 
 typedef struct {
-    f32        goal[3];
-    u8         unk_0C[4];
+    f32 goal[3];
+    u8 unk_0C[4];
     AINetwork *network;
-    s32        flags;
-    f32        remaining;
-    f32        distance;
-    f32        distances[3];
-    f32        steering;
-    f32        goalYaw;
-    f32        pedal;
-    u8         pedalType;
-    s8         resets;
-    u8         strength;
-    u8         skill;
-    u8         blockRange;
-    u8         rank;
-    u8         difficulty;
-    u8         level;
-    u8         rival;
-    u8         secondRival;
-    u8         unk_42[2];
-    f32        topSpeed;
-    f32        topSpeedMPH;
-    s16        last;
-    s16        node;
-    s16        next;
-    s16        ahead[3];
-    s32        nodeTime;
-    s32        reverseTime;
-    s32        fenceCheckDelay;
-    s32        slowTime;
-    s32        hitTime;
-    s32        honkDelay;
-    s32        honkTime;
-    s32        powerUpDelay[2];
-    s32        targetPowerUp;
-    s32        stuntFlags;
-    s32        stuntDelay;
-    s32        rollTime;
-    s32        flipTime;
-    void      *hitCar;
-    s32        unk_94;
-    u8         unk_98[8];
+    s32 flags;
+    f32 remaining;
+    f32 distance;
+    f32 distances[3];
+    f32 steering;
+    f32 goalYaw;
+    f32 pedal;
+    u8 pedalType;
+    s8 resets;
+    u8 strength;
+    u8 skill;
+    u8 blockRange;
+    u8 rank;
+    u8 difficulty;
+    u8 level;
+    u8 rival;
+    u8 secondRival;
+    u8 unk_42[2];
+    f32 topSpeed;
+    f32 topSpeedMPH;
+    s16 last;
+    s16 node;
+    s16 next;
+    s16 ahead[3];
+    s32 nodeTime;
+    s32 reverseTime;
+    s32 fenceCheckDelay;
+    s32 slowTime;
+    s32 hitTime;
+    s32 honkDelay;
+    s32 honkTime;
+    s32 powerUpDelay[2];
+    s32 targetPowerUp;
+    s32 stuntFlags;
+    s32 stuntDelay;
+    s32 rollTime;
+    s32 flipTime;
+    void *hitCar;
+    s32 unk_94;
+    u8 unk_98[8];
 } CarAI;
 ASSERT_SIZE(CarAI, 0xA0);
 
 typedef struct CarActor {
     ACTOR_FIELDS
     struct Vehicle *car;
-    s8   place;
-    s8   lastPlace;
-    s16  lap;
-    s32  placeTime;
-    s32  lastPlaceTime;
-    s32  progress;
-    s32  segment;
-    s32  lastLapStart;
-    s32  lapStart;
-    s32  finishTime;
-    s32  bestLap;
-    f32  topSpeedMPH;
-    f32  topSpeed;
-    f32  heading;
-    s32  effectFlags;
-    s32  powerUpTimes[2];
-    s32  powerUpHeld[2];
-    s8   powerUps[2];
-    u8   numEffects;
-    u8   selection;
+    s8 place;
+    s8 lastPlace;
+    s16 lap;
+    s32 placeTime;
+    s32 lastPlaceTime;
+    s32 progress;
+    s32 segment;
+    s32 lastLapStart;
+    s32 lapStart;
+    s32 finishTime;
+    s32 bestLap;
+    f32 topSpeedMPH;
+    f32 topSpeed;
+    f32 heading;
+    s32 effectFlags;
+    s32 powerUpTimes[2];
+    s32 powerUpHeld[2];
+    s8 powerUps[2];
+    u8 numEffects;
+    u8 selection;
     PowerUpEffect effects[POWERUP_EFFECT_SLOTS];
     union {
         CarDriver *driver;
-        CarAI     *ai;
+        CarAI *ai;
     };
     struct CarActor *nextAI;
 } CarActor;

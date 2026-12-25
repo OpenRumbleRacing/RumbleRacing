@@ -60,29 +60,29 @@ typedef struct
 } NetMover;
 ASSERT_SIZE(NetMover, 0xC0);
 
-#define NET_MANY_TURN 0x00000001
-#define NET_SLOW_TURN 0x00000002
-#define NET_STAY_DEAD 0x00000004
-#define NET_ON_GROUND 0x00000008
-#define NET_ROLL 0x00000010
-#define NET_STOPPED 0x00000020
-#define NET_BASIC_HIT 0x00000040
-#define NET_NO_PITCH 0x00000080
-#define NET_TERRAIN 0x00000100
-#define NET_REVERSE 0x00000200
-#define NET_SHARP 0x00000400
-#define NET_NO_YAW 0x00000800
-#define NET_CAN_DIE 0x00001000
-#define NET_KILL_AT_END 0x00004000
-#define NET_SLOWED 0x00008000
-#define NET_KIND_MASK 0x0F000000
-#define NET_TURN_MASK 0x30000000
-#define NET_TURN_AHEAD 0x10000000
+#define NET_MANY_TURN    0x00000001
+#define NET_SLOW_TURN    0x00000002
+#define NET_STAY_DEAD    0x00000004
+#define NET_ON_GROUND    0x00000008
+#define NET_ROLL         0x00000010
+#define NET_STOPPED      0x00000020
+#define NET_BASIC_HIT    0x00000040
+#define NET_NO_PITCH     0x00000080
+#define NET_TERRAIN      0x00000100
+#define NET_REVERSE      0x00000200
+#define NET_SHARP        0x00000400
+#define NET_NO_YAW       0x00000800
+#define NET_CAN_DIE      0x00001000
+#define NET_KILL_AT_END  0x00004000
+#define NET_SLOWED       0x00008000
+#define NET_KIND_MASK    0x0F000000
+#define NET_TURN_MASK    0x30000000
+#define NET_TURN_AHEAD   0x10000000
 #define NET_TURN_LEAVING 0x20000000
-#define NET_FALLING 0x40000000
+#define NET_FALLING      0x40000000
 
-#define NET_KIND(flags) ((flags) >> 24 & 0xF)
-#define NET_TURN(flags) ((flags) >> 28 & 3)
+#define NET_KIND(flags)  ((flags) >> 24 & 0xF)
+#define NET_TURN(flags)  ((flags) >> 28 & 3)
 #define NET_DEATH(flags) ((flags) >> 30 & 3)
 
 typedef struct
@@ -126,13 +126,11 @@ s32 ActBase_BasicExeCmd(s32 cmd, void *actor, void *arg1, void *arg2);
 s32 Network_FindNearestPoint(AINetwork *network, Vec4 *position);
 STATIC void Network_PreSortNetworkAlongX(AINetwork *network);
 
-#define WRAP_ANGLE(angle)     \
-    if ((angle) > PI)         \
-    {                         \
+#define WRAP_ANGLE(angle) \
+    if ((angle) > PI) { \
         (angle) -= 2.0f * PI; \
-    }                         \
-    if ((angle) < -PI)        \
-    {                         \
+    } \
+    if ((angle) < -PI) { \
         (angle) += 2.0f * PI; \
     }
 
@@ -170,11 +168,9 @@ void Network_SendMsgToNetwork(s32 network, s32 type, s32 arg)
 {
     AINetwork *n;
 
-    if (type >= 0 && type < 256 && network >= 0 && network < gNumNetworks)
-    {
+    if (type >= 0 && type < 256 && network >= 0 && network < gNumNetworks) {
         n = gNetworkList[network];
-        switch (type)
-        {
+        switch (type) {
         case 0:
             n->nodes[arg].flags &= ~AI_NODE_CLOSED;
             return;
@@ -190,18 +186,15 @@ void checkNetworkMail(NetActor *actor)
     NetMover *net = &actor->net;
     s32 i;
 
-    for (i = 0; i < ACTOR_MAIL_COUNT;)
-    {
+    for (i = 0; i < ACTOR_MAIL_COUNT;) {
         s32 type = actor->mail[i].type;
         s32 arg;
 
-        if (type == 0)
-        {
+        if (type == 0) {
             return;
         }
         arg = actor->mail[i].arg;
-        switch (type)
-        {
+        switch (type) {
         case 1:
         case 2:
         case 3:
@@ -220,25 +213,19 @@ void checkNetworkMail(NetActor *actor)
             net->mailArg = (s16)arg;
             break;
         case MSG_NETWORK_GO:
-            if (arg == 0)
-            {
+            if (arg == 0) {
                 net->flags |= NET_STOPPED;
                 actor->speed = 0.0f;
-            }
-            else
-            {
+            } else {
                 net->flags &= ~NET_STOPPED;
                 net->targetSpeed = net->topSpeed;
             }
             break;
         case MSG_NODE_OPEN:
         case MSG_NODE_CLOSE:
-            if (type == MSG_NODE_CLOSE)
-            {
+            if (type == MSG_NODE_CLOSE) {
                 net->network->nodes[arg].flags |= AI_NODE_CLOSED;
-            }
-            else
-            {
+            } else {
                 net->network->nodes[arg].flags &= ~AI_NODE_CLOSED;
             }
             break;
@@ -262,47 +249,33 @@ s32 Network_FindNextTarget(NetActor *actor, s32 index)
     AINode *nodes;
     AINode *node;
 
-    if (NET_KIND(net->flags) && net->randomness > 0.0f)
-    {
+    if (NET_KIND(net->flags) && net->randomness > 0.0f) {
         Misc_RandFunc();
     }
     nodes = net->network->nodes;
     node = &net->network->nodes[index];
-    for (i = 0; i < 2; i++)
-    {
-        if (node->links[i] == -1)
-        {
+    for (i = 0; i < 2; i++) {
+        if (node->links[i] == -1) {
             values[i] = -4;
-        }
-        else if (node->links[i] == net->from && !(net->flags & NET_MANY_TURN))
-        {
+        } else if (node->links[i] == net->from && !(net->flags & NET_MANY_TURN)) {
             values[i] = -2;
-        }
-        else if (node->links[i] == net->last && !(net->flags & NET_MANY_TURN))
-        {
+        } else if (node->links[i] == net->last && !(net->flags & NET_MANY_TURN)) {
             values[i] = -1;
-        }
-        else if (nodes[node->links[i]].flags & AI_NODE_CLOSED)
-        {
+        } else if (nodes[node->links[i]].flags & AI_NODE_CLOSED) {
             values[i] = -3;
-        }
-        else
-        {
+        } else {
             values[i] = Misc_RandFunc() & 0xFFFF;
         }
     }
     best = -4;
     bestLink = -1;
-    for (i = 1; i >= 0; i--)
-    {
-        if (values[i] >= -1 && values[i] >= best && (values[i] != best || !(Misc_RandFunc() & 1)))
-        {
+    for (i = 1; i >= 0; i--) {
+        if (values[i] >= -1 && values[i] >= best && (values[i] != best || !(Misc_RandFunc() & 1))) {
             best = values[i];
             bestLink = i;
         }
     }
-    if (bestLink < 0)
-    {
+    if (bestLink < 0) {
         return best == -4 ? -2 : -1;
     }
     return node->links[bestLink];
@@ -313,14 +286,11 @@ STATIC f32 Util_GetTerrainAltitude(TrkPoly **poly, Vec4 *position)
     f32 altitude = TrkInfo_GetTerrainInfoFunc(poly, position, NULL, "UNetwork.c", 375);
     s32 node;
 
-    if (altitude == NO_GROUND)
-    {
+    if (altitude == NO_GROUND) {
         altitude = 0.0f;
-        if (gAICarNetwork)
-        {
+        if (gAICarNetwork) {
             node = Network_FindNearestPoint(gAICarNetwork, position);
-            if (node >= 0)
-            {
+            if (node >= 0) {
                 altitude = gAICarNetwork->nodes[node].y;
             }
         }
@@ -332,18 +302,13 @@ STATIC void NetActor_BuildNetActorMatrix(NetActor *actor)
 {
     Vec4 normal;
 
-    if (actor->net.flags & NET_TERRAIN)
-    {
-        if (actor->net.flags & NET_NO_PITCH)
-        {
+    if (actor->net.flags & NET_TERRAIN) {
+        if (actor->net.flags & NET_NO_PITCH) {
             actor->position.y = Util_GetTerrainAltitude(&actor->terrain, &actor->position);
-        }
-        else
-        {
+        } else {
             TrkInfo_GetTerrainInfoFunc(&actor->terrain, &actor->position, &normal, "UNetwork.c", 402);
 #ifdef VERSION_RELEASE
-            if (!actor->terrain)
-            {
+            if (!actor->terrain) {
                 actor->terrain = actor->lastTerrain;
                 normal.x = 0.0f;
                 normal.y = 1.0f;
@@ -378,8 +343,7 @@ void Network_ComputeDataForNextTarget(NetActor *actor, s32 turn)
     f32 b;
 
     net->next = Network_FindNextTarget(actor, net->to);
-    if (net->next < 0)
-    {
+    if (net->next < 0) {
         return;
     }
     network = net->network;
@@ -390,14 +354,11 @@ void Network_ComputeDataForNextTarget(NetActor *actor, s32 turn)
     net->nextDirection.z = next->z - to->z;
     net->nextDistance = sqrtf(net->nextDirection.x * net->nextDirection.x + net->nextDirection.y * net->nextDirection.y +
                               net->nextDirection.z * net->nextDirection.z);
-    if (net->nextDistance > 0.000001f)
-    {
+    if (net->nextDistance > 0.000001f) {
         Vec_Scale3(&net->nextDirection, &net->nextDirection, 1.0f / net->nextDistance);
     }
-    if (net->next != net->from || !(net->flags & NET_REVERSE))
-    {
-        if (net->currentYaw != net->nextYaw && !(net->flags & NET_NO_YAW))
-        {
+    if (net->next != net->from || !(net->flags & NET_REVERSE)) {
+        if (net->currentYaw != net->nextYaw && !(net->flags & NET_NO_YAW)) {
             net->currentYaw = net->nextYaw;
         }
         net->nextYaw = Atan2(net->nextDirection.x, net->nextDirection.z);
@@ -405,87 +366,67 @@ void Network_ComputeDataForNextTarget(NetActor *actor, s32 turn)
     net->nextPitch = -Atan2(net->nextDirection.y, sqrtf(net->nextDirection.x * net->nextDirection.x +
                                                         net->nextDirection.z * net->nextDirection.z));
     net->flags &= ~NET_TURN_MASK;
-    if (net->flags & NET_ROLL)
-    {
+    if (net->flags & NET_ROLL) {
         net->turnRoll = net->currentRoll = 0.0f;
     }
-    if (!turn)
-    {
-        if (!(net->flags & NET_NO_PITCH))
-        {
+    if (!turn) {
+        if (!(net->flags & NET_NO_PITCH)) {
             Net_SetPitch(net, net->nextPitch);
         }
-        if (!(net->flags & NET_NO_YAW))
-        {
+        if (!(net->flags & NET_NO_YAW)) {
             Net_SetYaw(net, net->nextYaw);
         }
         return;
     }
-    if (net->flags & NET_SHARP)
-    {
+    if (net->flags & NET_SHARP) {
         return;
     }
-    if (net->from == net->next && net->flags & NET_REVERSE)
-    {
+    if (net->from == net->next && net->flags & NET_REVERSE) {
         net->turnYaw = 0.0f;
         net->turnPitch = 0.0f;
         return;
     }
     yaw = net->nextYaw - net->yaw;
     WRAP_ANGLE(yaw)
-    if (!yaw)
-    {
+    if (!yaw) {
         net->turnYaw = 0.0f;
     }
-    if (net->flags & NET_NO_PITCH)
-    {
+    if (net->flags & NET_NO_PITCH) {
         pitch = 0.0f;
-    }
-    else
-    {
+    } else {
         pitch = net->nextPitch - net->pitch;
         WRAP_ANGLE(pitch)
     }
     net->turnPitch = pitch;
-    if (!yaw && !pitch)
-    {
+    if (!yaw && !pitch) {
         return;
     }
     distance = 0.5f * net->distance;
-    if (net->distance - net->travelled < distance)
-    {
+    if (net->distance - net->travelled < distance) {
         distance = net->distance - net->travelled;
     }
-    if (0.5f * net->nextDistance < distance)
-    {
+    if (0.5f * net->nextDistance < distance) {
         distance = 0.5f * net->nextDistance;
     }
-    if (distance < 0.0f)
-    {
+    if (distance < 0.0f) {
         distance = 0.0f;
     }
     net->turnDistance = distance;
     net->turnInverse = distance <= 0.0f ? 1.0f : 1.0f / distance;
-    if (yaw)
-    {
+    if (yaw) {
         net->turnYaw = yaw;
-        if (net->flags & NET_ROLL)
-        {
+        if (net->flags & NET_ROLL) {
             roll = net->yaw - net->nextYaw;
-            if (roll > PI)
-            {
+            if (roll > PI) {
                 roll -= 2.0f * PI;
-            }
-            else if (roll < -PI)
-            {
+            } else if (roll < -PI) {
                 roll += 2.0f * PI;
             }
             roll = roll < -PI ? -PI : roll > PI ? PI
                                                 : roll;
             tilt = 0.25f * roll;
             a = actor->speed / net->topSpeed;
-            if (a > 1.0f)
-            {
+            if (a > 1.0f) {
                 a = 1.0f;
             }
             tilt *= a;
@@ -509,23 +450,19 @@ STATIC void doFancyTurn(NetActor *actor, f32 distance)
     f32 s;
     f32 t;
 
-    if (!NET_TURN(net->flags))
-    {
+    if (!NET_TURN(net->flags)) {
         return;
     }
     turnDistance = net->turnDistance;
-    if (net->turnRoll)
-    {
+    if (net->turnRoll) {
         s = net->turnInverse * (turnDistance - AbsFloat(distance));
         net->currentRoll = 2.0f * (net->turnRoll * s);
     }
-    if (net->turnYaw && !(net->flags & NET_NO_YAW))
-    {
+    if (net->turnYaw && !(net->flags & NET_NO_YAW)) {
         net->currentYaw = net->yaw + 0.5f * net->turnYaw * net->turnInverse * (turnDistance + distance);
         WRAP_ANGLE(net->currentYaw)
     }
-    if (net->turnPitch)
-    {
+    if (net->turnPitch) {
         t = turnDistance + distance;
         s = 0.5f * t;
         s *= net->turnInverse;
@@ -554,76 +491,55 @@ STATIC s64 moveNetworkObject(NetActor *actor, s32 dt)
     AINode *from;
     AINode *to;
 
-    if (net->hitTime)
-    {
+    if (net->hitTime) {
         time = AbsInt(net->hitTime);
         time -= dt;
-        if (time < 0)
-        {
-            if (net->flags & NET_SLOWED)
-            {
+        if (time < 0) {
+            if (net->flags & NET_SLOWED) {
                 net->targetSpeed = net->topSpeed * net->turnSpeed;
-            }
-            else
-            {
+            } else {
                 net->targetSpeed = net->topSpeed;
             }
             time = 0;
         }
-        if (net->hitTime < 0)
-        {
+        if (net->hitTime < 0) {
             net->hitTime = -time;
-        }
-        else
-        {
+        } else {
             net->hitTime = time;
         }
     }
     target = net->targetSpeed;
     speed = actor->speed;
-    if (speed < target && !net->hitTime)
-    {
+    if (speed < target && !net->hitTime) {
         speed += net->acceleration * dt;
-        if (speed > target)
-        {
+        if (speed > target) {
             speed = target;
         }
     }
-    if (speed > target)
-    {
+    if (speed > target) {
         speed -= net->deceleration * dt;
-        if (speed < target)
-        {
+        if (speed < target) {
             speed = target;
         }
-        if (speed < 0.0f)
-        {
+        if (speed < 0.0f) {
             speed = 0.0f;
         }
     }
     actor->speed = speed;
     step = speed * dt;
-    if (step <= 0.0f)
-    {
+    if (step <= 0.0f) {
         return 0;
     }
     result = 0;
-    do
-    {
+    do {
         net->travelled += step;
-        if (!(net->travelled < net->distance))
-        {
-            if (net->next < 0)
-            {
+        if (!(net->travelled < net->distance)) {
+            if (net->next < 0) {
                 Network_ComputeDataForNextTarget(actor, 0);
-                if (net->next < 0)
-                {
-                    if (net->next == -2 && net->flags & NET_KILL_AT_END)
-                    {
+                if (net->next < 0) {
+                    if (net->next == -2 && net->flags & NET_KILL_AT_END) {
                         Kernel_Killinstance((Actor *)actor);
-                    }
-                    else
-                    {
+                    } else {
                         net->flags |= NET_STOPPED;
                         actor->speed = 0.0f;
                         net->travelled = net->distance;
@@ -631,24 +547,18 @@ STATIC s64 moveNetworkObject(NetActor *actor, s32 dt)
                     return 0;
                 }
                 result |= 2;
-            }
-            else
-            {
-                if (net->flags & NET_SHARP)
-                {
-                    if (net->currentPitch != net->nextPitch && !(net->flags & NET_NO_PITCH))
-                    {
+            } else {
+                if (net->flags & NET_SHARP) {
+                    if (net->currentPitch != net->nextPitch && !(net->flags & NET_NO_PITCH)) {
                         Net_SetPitch(net, net->nextPitch);
                         result |= 2;
                     }
-                    if (net->currentYaw != net->nextYaw && !(net->flags & NET_NO_YAW))
-                    {
+                    if (net->currentYaw != net->nextYaw && !(net->flags & NET_NO_YAW)) {
                         Net_SetYaw(net, net->nextYaw);
                         result |= 2;
                     }
                 }
-                if (NET_TURN(net->flags) == 1)
-                {
+                if (NET_TURN(net->flags) == 1) {
                     net->flags &= ~NET_TURN_MASK;
                     net->flags |= NET_TURN_LEAVING;
                 }
@@ -656,11 +566,9 @@ STATIC s64 moveNetworkObject(NetActor *actor, s32 dt)
             actor->direction.x = net->nextDirection.x;
             actor->direction.y = net->nextDirection.y;
             actor->direction.z = net->nextDirection.z;
-            if (net->from == net->next && net->flags & NET_REVERSE)
-            {
+            if (net->from == net->next && net->flags & NET_REVERSE) {
                 NetActor_BuildNetActorMatrix(actor);
-                if (!(net->flags & NET_NO_YAW))
-                {
+                if (!(net->flags & NET_NO_YAW)) {
                     net->currentYaw = net->yaw = net->nextYaw = Atan2(actor->direction.x, actor->direction.z);
                 }
                 result |= 3;
@@ -672,131 +580,94 @@ STATIC s64 moveNetworkObject(NetActor *actor, s32 dt)
             step = net->travelled - (f32)((s32)net->distance << 8);
             net->distance = net->nextDistance;
             net->travelled = 0.0f;
-        }
-        else
-        {
+        } else {
             result |= 1;
-            if (net->distance > 0.0f)
-            {
+            if (net->distance > 0.0f) {
                 ratio = net->travelled / net->distance;
-            }
-            else
-            {
+            } else {
                 ratio = 1.0f;
             }
             from = &net->network->nodes[net->from];
             to = &net->network->nodes[net->to];
             actor->position.x = from->x + ratio * (to->x - from->x);
             y = from->y + ratio * (to->y - from->y);
-            if (!(net->flags & NET_ON_GROUND))
-            {
+            if (!(net->flags & NET_ON_GROUND)) {
                 y += net->height;
             }
             actor->position.y = y;
             actor->position.z = from->z + ratio * (to->z - from->z);
-            if (NET_TURN(net->flags) == 2)
-            {
-                if (!(net->travelled < net->turnDistance))
-                {
-                    if (!(net->flags & NET_SHARP))
-                    {
-                        if (!(net->flags & NET_NO_YAW))
-                        {
+            if (NET_TURN(net->flags) == 2) {
+                if (!(net->travelled < net->turnDistance)) {
+                    if (!(net->flags & NET_SHARP)) {
+                        if (!(net->flags & NET_NO_YAW)) {
                             net->currentYaw = net->yaw = net->nextYaw;
                         }
-                        if (!(net->flags & NET_NO_PITCH))
-                        {
+                        if (!(net->flags & NET_NO_PITCH)) {
                             net->currentPitch = net->pitch = net->nextPitch;
                         }
                     }
                     net->flags &= ~NET_TURN_MASK;
-                    if (net->flags & NET_ROLL)
-                    {
+                    if (net->flags & NET_ROLL) {
                         net->turnRoll = net->currentRoll = 0.0f;
                     }
-                }
-                else
-                {
+                } else {
                     result |= 3;
-                    if (!(net->flags & NET_SHARP))
-                    {
+                    if (!(net->flags & NET_SHARP)) {
                         doFancyTurn(actor, net->travelled);
                     }
                 }
-                if (!(net->flags & NET_SHARP))
-                {
-                    if (!(net->flags & NET_NO_PITCH))
-                    {
+                if (!(net->flags & NET_SHARP)) {
+                    if (!(net->flags & NET_NO_PITCH)) {
                         Net_FacePitch(net, net->currentPitch);
                     }
-                    if (!(net->flags & NET_NO_YAW))
-                    {
+                    if (!(net->flags & NET_NO_YAW)) {
                         Net_FaceYaw(net, net->currentYaw);
                     }
                 }
-            }
-            else
-            {
+            } else {
                 left = net->distance - net->travelled;
-                if (NET_TURN(net->flags) == 1 && left < net->turnDistance)
-                {
-                    if (!(net->flags & NET_SHARP))
-                    {
+                if (NET_TURN(net->flags) == 1 && left < net->turnDistance) {
+                    if (!(net->flags & NET_SHARP)) {
                         result |= 3;
                         doFancyTurn(actor, -left);
-                        if (!(net->flags & NET_NO_PITCH))
-                        {
+                        if (!(net->flags & NET_NO_PITCH)) {
                             Net_FacePitch(net, net->currentPitch);
                         }
-                        if (!(net->flags & NET_NO_YAW))
-                        {
+                        if (!(net->flags & NET_NO_YAW)) {
                             Net_FaceYaw(net, net->currentYaw);
                         }
                     }
-                }
-                else if (net->next < 0)
-                {
+                } else if (net->next < 0) {
                     Network_ComputeDataForNextTarget(actor, 1);
                 }
             }
             break;
         }
     } while (step > 0.0f && !(net->flags & NET_STOPPED));
-    if (!(net->flags & NET_SLOWED) && NET_TURN(net->flags))
-    {
+    if (!(net->flags & NET_SLOWED) && NET_TURN(net->flags)) {
         angle = net->nextYaw - net->yaw;
-        if (angle < PI)
-        {
+        if (angle < PI) {
             angle += 2.0f * PI;
         }
-        if (angle > PI)
-        {
+        if (angle > PI) {
             angle -= 2.0f * PI;
         }
-        if (angle)
-        {
-            if (net->flags & NET_SLOW_TURN)
-            {
+        if (angle) {
+            if (net->flags & NET_SLOW_TURN) {
                 net->targetSpeed = 0.25f * net->topSpeed;
-            }
-            else
-            {
+            } else {
                 angle = AbsFloat(angle);
-                if (angle > PI / 2.0f)
-                {
+                if (angle > PI / 2.0f) {
                     angle = PI / 2.0f;
                 }
             }
             net->flags |= NET_SLOWED;
         }
-    }
-    else if (net->flags & NET_SLOWED && !NET_TURN(net->flags))
-    {
+    } else if (net->flags & NET_SLOWED && !NET_TURN(net->flags)) {
         net->flags &= ~NET_SLOWED;
         net->targetSpeed = net->topSpeed;
     }
-    if (net->targetSpeed < 0.125f * net->topSpeed && !net->hitTime)
-    {
+    if (net->targetSpeed < 0.125f * net->topSpeed && !net->hitTime) {
         net->targetSpeed = net->topSpeed;
     }
     return result;
@@ -812,47 +683,36 @@ STATIC u8 handleFlyingNetObj(NetActor *actor, s32 dt)
     f32 y;
     f32 ground;
 
-    if (!(net->flags & NET_STOPPED) && net->flags & NET_ON_GROUND)
-    {
+    if (!(net->flags & NET_STOPPED) && net->flags & NET_ON_GROUND) {
         y = actor->position.y;
-        if (net->distance > 0.0f)
-        {
+        if (net->distance > 0.0f) {
             ratio = net->travelled / net->distance;
-        }
-        else
-        {
+        } else {
             ratio = 1.0f;
         }
         from = &net->network->nodes[net->from];
         to = &net->network->nodes[net->to];
         ground = net->height + from->y + ratio * (to->y - from->y);
-        if (y < ground)
-        {
+        if (y < ground) {
             y += 2.0f * (net->topSpeed * dt / 1200.0f);
         }
-        if (!(y < ground))
-        {
+        if (!(y < ground)) {
             net->flags &= ~NET_ON_GROUND;
             net->targetSpeed = net->topSpeed;
             net->hitTime = 0;
             actor->speed = MPH(1.0f) / 1200.0f;
-        }
-        else
-        {
+        } else {
             actor->position.y = y;
         }
         return 1;
     }
-    if (net->flags & NET_STOPPED && !(net->flags & NET_ON_GROUND))
-    {
+    if (net->flags & NET_STOPPED && !(net->flags & NET_ON_GROUND)) {
         y = actor->position.y;
         ground = Util_GetTerrainAltitude(&actor->terrain, &actor->position);
-        if (y > ground)
-        {
+        if (y > ground) {
             y -= 2.0f * (net->topSpeed * dt / 1200.0f);
         }
-        if (y <= ground)
-        {
+        if (y <= ground) {
             net->flags |= NET_ON_GROUND;
             y = ground;
         }
@@ -866,14 +726,11 @@ s64 Network_Progress(NetActor *actor, s32 dt)
 {
     NetMover *net = &actor->net;
 
-    if (actor->mail[0].type)
-    {
+    if (actor->mail[0].type) {
         checkNetworkMail(actor);
     }
-    if (net->flags & NET_STOPPED || net->flags & NET_ON_GROUND)
-    {
-        if (net->height > 0.0f)
-        {
+    if (net->flags & NET_STOPPED || net->flags & NET_ON_GROUND) {
+        if (net->height > 0.0f) {
             return handleFlyingNetObj(actor, dt);
         }
         return 0;
@@ -886,15 +743,12 @@ s32 Network_FindValidConnectingPoint(AINetwork *network, s32 index)
     AINode *node;
     s32 i;
 
-    if (index < 0 || index >= network->count)
-    {
+    if (index < 0 || index >= network->count) {
         return -1;
     }
     node = &network->nodes[index];
-    for (i = 0; i < 2; i++)
-    {
-        if (node->links[i] >= 0)
-        {
+    for (i = 0; i < 2; i++) {
+        if (node->links[i] >= 0) {
             return node->links[i];
         }
     }
@@ -918,12 +772,10 @@ s32 Network_FindNearestPoint(AINetwork *network, Vec4 *position)
     f32 nearest;
     f32 distance;
 
-    for (i = 0; i < network->count; i++)
-    {
+    for (i = 0; i < network->count; i++) {
         distance = sqrtf((position->z - node->z) * (position->z - node->z) +
                          (position->x - node->x) * (position->x - node->x));
-        if (best < 0 || distance < nearest)
-        {
+        if (best < 0 || distance < nearest) {
             nearest = distance;
             best = i;
         }
@@ -943,8 +795,7 @@ void Network_InitNetActor(NetActor *actor, ActorInit *init, Vec4 *position)
     f32 height;
 
     res = (Resource *)init->resList->refs[1].value;
-    if (!res)
-    {
+    if (!res) {
         net->network = NULL;
         return;
     }
@@ -960,8 +811,7 @@ void Network_InitNetActor(NetActor *actor, ActorInit *init, Vec4 *position)
     net->flags |= def->kind << 24;
     height = position->y;
     net->height = height;
-    if (height > 0.0f && net->flags & NET_ON_GROUND)
-    {
+    if (height > 0.0f && net->flags & NET_ON_GROUND) {
         height = 0.0f;
     }
     actor->position.y = height + from->y;
@@ -976,8 +826,7 @@ void Network_InitNetActor(NetActor *actor, ActorInit *init, Vec4 *position)
     net->turnRoll = net->currentRoll = 0.0f;
     net->to = Network_FindNextTarget(actor, net->from);
     net->next = -1;
-    if (net->to < 0)
-    {
+    if (net->to < 0) {
         net->flags |= NET_STOPPED;
     }
     to = &network->nodes[net->to];
@@ -986,8 +835,7 @@ void Network_InitNetActor(NetActor *actor, ActorInit *init, Vec4 *position)
     actor->direction.z = to->z - from->z;
     net->distance = sqrtf(actor->direction.x * actor->direction.x + actor->direction.y * actor->direction.y +
                           actor->direction.z * actor->direction.z);
-    if (net->distance > 0.000001f)
-    {
+    if (net->distance > 0.000001f) {
         Vec_Scale3(&actor->direction, &actor->direction, 1.0f / net->distance);
     }
     net->yaw = net->currentYaw = net->nextYaw = Atan2(actor->direction.x, actor->direction.z);
@@ -1006,25 +854,20 @@ STATIC void Network_PreSortNetworkAlongX(AINetwork *network)
     u16 a;
     u16 b;
 
-    for (i = 0; i < network->count; i++)
-    {
+    for (i = 0; i < network->count; i++) {
         order[i] = i;
     }
-    for (i = 0; i < network->count - 1; i++)
-    {
-        for (j = i + 1; j < network->count; j++)
-        {
+    for (i = 0; i < network->count - 1; i++) {
+        for (j = i + 1; j < network->count; j++) {
             a = order[i];
             b = order[j];
-            if (network->nodes[a].x > network->nodes[b].x)
-            {
+            if (network->nodes[a].x > network->nodes[b].x) {
                 order[i] = b;
                 order[j] = a;
             }
         }
     }
-    for (i = 0; i < network->count; i++)
-    {
+    for (i = 0; i < network->count; i++) {
         network->nodes[i].byX = order[i];
     }
 }
@@ -1035,8 +878,7 @@ void Network_DownloadData(Resource *res)
     s32 i;
     AINode *node;
 
-    if (Resources_IsAlreadyThere(res))
-    {
+    if (Resources_IsAlreadyThere(res)) {
         Resources_UpdateOldResourceTime(res);
         return;
     }
@@ -1046,10 +888,8 @@ void Network_DownloadData(Resource *res)
     gNetworkList[gNumNetworks] = network;
     gNumNetworks++;
     node = network->nodes;
-    for (i = 0; i < network->count; i++)
-    {
-        if (!node->y)
-        {
+    for (i = 0; i < network->count; i++) {
+        if (!node->y) {
             node->y = TrkInfo_GetFloorElevationFunc(NULL, (Vec4 *)node, 0, -(i + res->key2 * 10000), "UNetwork.c", 1135);
         }
         node++;
@@ -1066,8 +906,7 @@ STATIC void NetActor_Init(s32 cmd, NetActor *actor, ActorInit *init, void *arg2)
 {
     ActBase_BasicExeCmd(cmd, actor, init, arg2);
     actor->position.y = init->def->position[1];
-    if (actor->model)
-    {
+    if (actor->model) {
         actor->position.y += actor->model->boxMax.v[1] - actor->model->boxMin.v[1];
     }
     Network_InitNetActor(actor, init, &actor->position);
@@ -1085,8 +924,7 @@ STATIC void Physics_WakeUp(NetActor *actor)
     Tumbler *tumbler;
 
     info = BouncerBehavior_GetInfo(8);
-    if (!info)
-    {
+    if (!info) {
         return;
     }
     init.object = ACTOR_OBJECT(actor);
@@ -1106,12 +944,10 @@ STATIC void Physics_WakeUp(NetActor *actor)
     init.tumblerFlags = 0;
     init.objectFlags = 0;
     tumbler = Tumbler_Create(&init);
-    if (tumbler)
-    {
+    if (tumbler) {
         actor->vehicle = (ActorBody *)tumbler;
         tumbler->actor = (GroundActor *)actor;
-        if (info->flags & BOUNCER_FIXED)
-        {
+        if (info->flags & BOUNCER_FIXED) {
             tumbler->body->flags |= PHYSICS_FIXED;
         }
     }
@@ -1123,35 +959,28 @@ STATIC void NetActor_Collision(s32 cmd, NetActor *actor, void *arg1, void *arg2)
     u32 flags;
     NetActor *swap;
 
-    if (!actor->vehicle && (actor->life >= 0 || actor->flags & ACTOR_FLAG_INDESTRUCTIBLE))
-    {
+    if (!actor->vehicle && (actor->life >= 0 || actor->flags & ACTOR_FLAG_INDESTRUCTIBLE)) {
         Physics_WakeUp(actor);
     }
     actor->wakeTimer = 2.0f;
     flags = actor->net.flags;
-    if (NET_DEATH(flags) == 1)
-    {
+    if (NET_DEATH(flags) == 1) {
         actor->life = -1;
     }
     behind = arg1;
-    if (!(flags & NET_STAY_DEAD) && ((NetActor *)arg1)->flags & 0x80000000)
-    {
-        if (!(flags & NET_STOPPED) && ((NetActor *)arg1)->net.hitTime >= 0)
-        {
+    if (!(flags & NET_STAY_DEAD) && ((NetActor *)arg1)->flags & 0x80000000) {
+        if (!(flags & NET_STOPPED) && ((NetActor *)arg1)->net.hitTime >= 0) {
             if ((behind->net.to == actor->net.to &&
                  behind->net.distance - behind->net.travelled < actor->net.distance - actor->net.travelled) ||
-                (behind->net.to != actor->net.to && behind->net.from == actor->net.to))
-            {
+                (behind->net.to != actor->net.to && behind->net.from == actor->net.to)) {
                 swap = behind;
                 behind = actor;
                 actor = swap;
             }
             if ((behind->net.to != actor->net.to && actor->net.from == behind->net.to) ||
-                behind->net.to == actor->net.to)
-            {
+                behind->net.to == actor->net.to) {
                 actor->speed += 0.5f * behind->speed;
-                if (actor->speed > 2.0f * actor->net.topSpeed)
-                {
+                if (actor->speed > 2.0f * actor->net.topSpeed) {
                     actor->speed = 2.0f * actor->net.topSpeed;
                 }
                 actor->net.hitTime = -1200;
@@ -1159,8 +988,7 @@ STATIC void NetActor_Collision(s32 cmd, NetActor *actor, void *arg1, void *arg2)
                 behind->net.hitTime = 1200;
             }
         }
-        if (!(flags & NET_BASIC_HIT))
-        {
+        if (!(flags & NET_BASIC_HIT)) {
             return;
         }
     }
@@ -1170,37 +998,29 @@ STATIC void NetActor_Collision(s32 cmd, NetActor *actor, void *arg1, void *arg2)
 STATIC void NetActor_Simulate(s32 cmd, NetActor *actor, s32 dt)
 {
     Network_Progress(actor, dt);
-    if (NET_DEATH(actor->net.flags) == 1)
-    {
+    if (NET_DEATH(actor->net.flags) == 1) {
         actor->net.height -= 4096.0f;
     }
-    if (actor->net.flags & NET_NO_YAW && actor->net.spin)
-    {
+    if (actor->net.flags & NET_NO_YAW && actor->net.spin) {
         actor->net.currentYaw += 2.0f * PI * (dt * actor->net.spin);
         WRAP_ANGLE(actor->net.currentYaw)
     }
     NetActor_BuildNetActorMatrix(actor);
-    if (actor->vehicle)
-    {
+    if (actor->vehicle) {
         f32 seconds = dt / 1200.0f;
 
         Mat_CopyTo(actor->axes, &((Physics *)actor->vehicle->body)->matrix);
         actor->wakeTimer -= seconds;
-        if (actor->wakeTimer < 0.0f)
-        {
+        if (actor->wakeTimer < 0.0f) {
             actor->wakeTimer = 0.0f;
             actor->vehicle->destroy(actor->vehicle);
             actor->vehicle = NULL;
         }
-    }
-    else
-    {
-        if ((actor->flags & (ACTOR_FLAG_NOT_LISTED | ACTOR_FLAG_ALWAYS_DRAWN)) != (ACTOR_FLAG_NOT_LISTED | ACTOR_FLAG_ALWAYS_DRAWN))
-        {
+    } else {
+        if ((actor->flags & (ACTOR_FLAG_NOT_LISTED | ACTOR_FLAG_ALWAYS_DRAWN)) != (ACTOR_FLAG_NOT_LISTED | ACTOR_FLAG_ALWAYS_DRAWN)) {
             TrkInfo_GetTerrainInfoFunc(&actor->terrain, &actor->position, NULL, "UNetwork.c", 1434);
 #ifdef VERSION_RELEASE
-            if (!actor->terrain)
-            {
+            if (!actor->terrain) {
                 actor->terrain = actor->lastTerrain;
             }
 #endif
@@ -1209,8 +1029,7 @@ STATIC void NetActor_Simulate(s32 cmd, NetActor *actor, s32 dt)
         Vec_TransformLoaded(&actor->center, &actor->model->sphere);
     }
 #ifdef VERSION_RELEASE
-    if (actor->terrain)
-    {
+    if (actor->terrain) {
         actor->lastTerrain = actor->terrain;
     }
 #endif
@@ -1218,11 +1037,9 @@ STATIC void NetActor_Simulate(s32 cmd, NetActor *actor, s32 dt)
 
 STATIC void handleFlyingDeath(NetActor *actor)
 {
-    switch (NET_DEATH(actor->net.flags))
-    {
+    switch (NET_DEATH(actor->net.flags)) {
     case 0:
-        if ((u32)(Misc_RandFunc() & 0xF) >= 12)
-        {
+        if ((u32)(Misc_RandFunc() & 0xF) >= 12) {
             break;
         }
         actor->net.flags |= NET_FALLING;
@@ -1236,29 +1053,25 @@ STATIC void handleFlyingDeath(NetActor *actor)
 
 s32 Network_NetActorExeCmd(s32 cmd, NetActor *actor, void *arg1, void *arg2)
 {
-    switch (cmd & 0xFF)
-    {
+    switch (cmd & 0xFF) {
     case ACTOR_CMD_GETSIZE:
         return sizeof(NetActor);
     case ACTOR_CMD_INIT:
         NetActor_Init(cmd, actor, arg1, arg2);
         return 0;
     case ACTOR_CMD_SETLIFE:
-        if (actor->type == ACTOR_NETWORK && actor->invulnerable == 1)
-        {
+        if (actor->type == ACTOR_NETWORK && actor->invulnerable == 1) {
             return 0;
         }
         ActBase_BasicExeCmd(cmd, actor, arg1, arg2);
         goto died;
     case ACTOR_CMD_COLLISION:
-        if (actor->type == ACTOR_NETWORK && actor->invulnerable == 1)
-        {
+        if (actor->type == ACTOR_NETWORK && actor->invulnerable == 1) {
             return 0;
         }
         NetActor_Collision(cmd, actor, arg1, arg2);
-    died:
-        if (actor->net.flags & NET_CAN_DIE && actor->life < 0 && actor->net.height > 0.0f)
-        {
+died:
+        if (actor->net.flags & NET_CAN_DIE && actor->life < 0 && actor->net.height > 0.0f) {
             handleFlyingDeath(actor);
         }
         return 0;

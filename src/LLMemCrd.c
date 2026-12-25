@@ -850,11 +850,11 @@ STATIC void MemCrd_CheckCmd(void)
             break;
         case MEMCRD_CMD_GET_FILE_INFO:
             result = sceMcGetDir(gMemCrdManager.nextPort, gMemCrdManager.nextSlot, gMemCrdManager.path, 0,
-                gMemCrdManager.maxEntries, gMemCrdManager.entries);
+                                 gMemCrdManager.maxEntries, gMemCrdManager.entries);
             break;
         case MEMCRD_CMD_SET_FILE_INFO:
             result = sceMcSetFileInfo(gMemCrdManager.nextPort, gMemCrdManager.nextSlot, gMemCrdManager.path,
-                gMemCrdManager.entries, gMemCrdManager.validInfo);
+                                      gMemCrdManager.entries, gMemCrdManager.validInfo);
             break;
         case MEMCRD_CMD_OPEN:
             result = sceMcOpen(gMemCrdManager.nextPort, gMemCrdManager.nextSlot, gMemCrdManager.path, gMemCrdManager.mode);
@@ -885,7 +885,7 @@ STATIC void MemCrd_CheckCmd(void)
             break;
         case MEMCRD_CMD_GET_DIR:
             result = sceMcGetDir(gMemCrdManager.nextPort, gMemCrdManager.nextSlot, gMemCrdManager.path, gMemCrdManager.mode,
-                gMemCrdManager.maxEntries, gMemCrdManager.entries);
+                                 gMemCrdManager.maxEntries, gMemCrdManager.entries);
             break;
         case MEMCRD_CMD_RENAME:
             result = sceMcRename(gMemCrdManager.nextPort, gMemCrdManager.nextSlot, gMemCrdManager.oldPath, gMemCrdManager.path);
@@ -954,7 +954,7 @@ u16 MemCrd_AsciiToSjis(u8 c)
 {
     union {
         u16 code;
-        s8  bytes[2];
+        s8 bytes[2];
     } sjis;
     u8 range = 0;
     u8 other = 0;

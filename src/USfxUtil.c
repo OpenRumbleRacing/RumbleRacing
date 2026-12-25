@@ -17,34 +17,34 @@ typedef struct PoolObject {
 } PoolObject;
 
 typedef struct {
-    void       *buffer;
+    void *buffer;
     PoolObject *active;
     PoolObject *free;
 } ObjectPool;
 
 #define GIF_PACKET_QUADS 5000
 
-extern u8    gbTextured;
-extern s32   gCurrParticleGifPacketWord;
+extern u8 gbTextured;
+extern s32 gCurrParticleGifPacketWord;
 extern u128 *gParticleGifPackets;
-extern u128  gcZBuff1_NoUpdate;
-extern u128  gcZBuff1_Update;
-extern u128  gcTest1_Add;
-extern u128  gcTest1_Opaque;
-extern u128  gcAlpha1_Sub;
-extern u128  gcAlpha1_Add;
-extern u128  gcAlpha1_Opaque;
-extern u128  gcDefColoringGifTag;
-extern u128  gcDefTextureAndColoringGifTag;
-extern u128  gcSetPrimitiveMode1;
-extern u128  gcSetPrimitiveMode0;
-extern u128  gcSetAlphaMode1;
-extern u128  gcSetAlphaMode0;
+extern u128 gcZBuff1_NoUpdate;
+extern u128 gcZBuff1_Update;
+extern u128 gcTest1_Add;
+extern u128 gcTest1_Opaque;
+extern u128 gcAlpha1_Sub;
+extern u128 gcAlpha1_Add;
+extern u128 gcAlpha1_Opaque;
+extern u128 gcDefColoringGifTag;
+extern u128 gcDefTextureAndColoringGifTag;
+extern u128 gcSetPrimitiveMode1;
+extern u128 gcSetPrimitiveMode0;
+extern u128 gcSetAlphaMode1;
+extern u128 gcSetAlphaMode0;
 
 typedef union {
     u128 quad;
-    u64  dwords[2];
-    u32  words[4];
+    u64 dwords[2];
+    u32 words[4];
 } GifQuad;
 
 #ifdef __MWERKS__

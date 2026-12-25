@@ -23,9 +23,9 @@ typedef struct {
 } DS_StateBuffer;
 
 typedef struct DS_Batch {
-    u8  unk_000[0x7F0];
+    u8 unk_000[0x7F0];
     s32 poolMark;
-    u8  unk_7F4[0xC];
+    u8 unk_7F4[0xC];
 } DS_Batch;
 ASSERT_SIZE(DS_Batch, 0x800);
 
@@ -35,9 +35,9 @@ typedef struct {
     s64 scissor;
     u64 scissorReg;
     s32 zbuf;
-    u8  zmask : 1;
-    u8  unk_24_1 : 7;
-    u8  unk_25[3];
+    u8 zmask : 1;
+    u8 unk_24_1 : 7;
+    u8 unk_25[3];
     u64 zbufReg;
     u64 fba;
     u64 fbaReg;
@@ -57,14 +57,14 @@ typedef struct {
     u64 tex1Reg;
     u64 changed;
     s32 textureRegs;
-    u8  unk_BC[4];
+    u8 unk_BC[4];
 } DS_Context;
 ASSERT_SIZE(DS_Context, 0xC0);
 
-#define DS_TEXTURE_ALL        1
-#define DS_TEXTURE_NO_MIPS    2
-#define DS_TEXTURE_NO_MIPS_B  3
-#define DS_TEXTURE_TEX0       4
+#define DS_TEXTURE_ALL       1
+#define DS_TEXTURE_NO_MIPS   2
+#define DS_TEXTURE_NO_MIPS_B 3
+#define DS_TEXTURE_TEX0      4
 
 #define DS_CTX_SCISSOR  0x400
 #define DS_CTX_ZBUF     0x1000
@@ -103,112 +103,112 @@ enum {
     VU_EXPLOSION_FACES
 };
 
-#define DS_CHANGED_TRANSFORM(index) (1 << (index))
-#define DS_CHANGED_VU_PROGRAM  0x100
-#define DS_CHANGED_NO_CLIP     0x200
-#define DS_CHANGED_CLIP_PLANES 0x800
-#define DS_CHANGED_PRMODE      0x20000
-#define DS_CHANGED_TEXA        0x80000
-#define DS_CHANGED_LIGHT_SCALE     0x8000000
-#define DS_CHANGED_BLIT        0x10000000
-#define DS_CHANGED_COLOR       0x20000000
-#define DS_CHANGED_UNK_4F0     0x40000000
-#define DS_RESTART_PROGRAM     0x80000000
-#define DS_CHANGED_ANIMATION   0x200000000
-#define DS_CHANGED_UNK_510     0x400000000
+#define DS_CHANGED_TRANSFORM(index)  (1 << (index))
+#define DS_CHANGED_VU_PROGRAM        0x100
+#define DS_CHANGED_NO_CLIP           0x200
+#define DS_CHANGED_CLIP_PLANES       0x800
+#define DS_CHANGED_PRMODE            0x20000
+#define DS_CHANGED_TEXA              0x80000
+#define DS_CHANGED_LIGHT_SCALE       0x8000000
+#define DS_CHANGED_BLIT              0x10000000
+#define DS_CHANGED_COLOR             0x20000000
+#define DS_CHANGED_UNK_4F0           0x40000000
+#define DS_RESTART_PROGRAM           0x80000000
+#define DS_CHANGED_ANIMATION         0x200000000
+#define DS_CHANGED_UNK_510           0x400000000
 #define DS_CHANGED_RECT_CLIP_BOX     0x800000000
-#define DS_CHANGED_PROJECTION  0x1000000000
-#define DS_CHANGED_CYLINDER_CLIP_BOX     0x2000000000
-#define DS_CHANGED_CYLINDER    0x4000000000
-#define DS_CHANGED_PRMODECONT  0x8000000000
+#define DS_CHANGED_PROJECTION        0x1000000000
+#define DS_CHANGED_CYLINDER_CLIP_BOX 0x2000000000
+#define DS_CHANGED_CYLINDER          0x4000000000
+#define DS_CHANGED_PRMODECONT        0x8000000000
 
 typedef struct {
     Mat44 matrix;
-    u8    enabled;
-    u8    unk_41[0xF];
+    u8 enabled;
+    u8 unk_41[0xF];
 } DS_Transform;
 ASSERT_SIZE(DS_Transform, 0x50);
 
 typedef struct {
-    DS_Transform    transforms[8];
-    DS_Context      contexts[2];
-    Vec4            clipPlanes[6][2];
-    u32             vifCode[4];
-    f32             lightScale[4];
-    Vec4            color;
-    f32             unk_4F0[3];
-    f32             depthOffset;
-    f32             animationPhase;
-    f32             unk_504[3];
-    f32             unk_510[3];
-    f32             fadeDistance;
-    f32             rectClipBox[4];
-    f32             projection[6];
-    u8              unk_548[8];
-    f32             cylinderClipBox[4];
-    u8              unk_560[4];
-    f32             cylinderAspect;
-    f32             cylinderDistance;
-    u8              unk_56C[4];
+    DS_Transform transforms[8];
+    DS_Context contexts[2];
+    Vec4 clipPlanes[6][2];
+    u32 vifCode[4];
+    f32 lightScale[4];
+    Vec4 color;
+    f32 unk_4F0[3];
+    f32 depthOffset;
+    f32 animationPhase;
+    f32 unk_504[3];
+    f32 unk_510[3];
+    f32 fadeDistance;
+    f32 rectClipBox[4];
+    f32 projection[6];
+    u8 unk_548[8];
+    f32 cylinderClipBox[4];
+    u8 unk_560[4];
+    f32 cylinderAspect;
+    f32 cylinderDistance;
+    u8 unk_56C[4];
     DS_StateBuffer *spBuffers;
-    DS_State       *spCurrentState;
-    DS_Batch       *spBatchPool;
-    s32             nextBatch;
-    s32             numUsedBatches;
-    s32             zbuf;
-    s32             vuProgram;
-    s32             noClip;
-    u64             prmode;
-    u64             prmodeReg;
+    DS_State *spCurrentState;
+    DS_Batch *spBatchPool;
+    s32 nextBatch;
+    s32 numUsedBatches;
+    s32 zbuf;
+    s32 vuProgram;
+    s32 noClip;
+    u64 prmode;
+    u64 prmodeReg;
     struct {
         u8 ac : 1;
     } prmodecont;
-    u8              unk_5A1[7];
-    u64             prmodecontReg;
-    u8              texaTa0;
-    u8              unk_5B1_0 : 7;
-    u8              texaAem : 1;
-    u8              unk_5B2[2];
-    u8              texaTa1;
-    u8              unk_5B5[3];
-    u64             texaReg;
+    u8 unk_5A1[7];
+    u64 prmodecontReg;
+    u8 texaTa0;
+    u8 unk_5B1_0 : 7;
+    u8 texaAem : 1;
+    u8 unk_5B2[2];
+    u8 texaTa1;
+    u8 unk_5B5[3];
+    u64 texaReg;
     struct {
         u32 sbp : 14, : 2, sbw : 6, : 2, spsm : 6, : 2;
         u32 dbp : 14, : 2, dbw : 6, : 2, dpsm : 6, : 2;
     } bitbltbuf;
-    u64             bitbltbufReg;
+    u64 bitbltbufReg;
     struct {
         u8 xdir : 2;
     } trxdir;
-    u8              unk_5D1[7];
-    u64             trxdirReg;
+    u8 unk_5D1[7];
+    u64 trxdirReg;
     struct {
         u32 ssax : 11, : 5, ssay : 11, : 5;
         u32 dsax : 11, : 5, dsay : 11, dir : 2, : 3;
     } trxpos;
-    u64             trxposReg;
+    u64 trxposReg;
     struct {
         u32 rrw : 12, : 20;
         u32 rrh : 12, : 20;
     } trxreg;
-    u64             trxregReg;
-    u64             changed;
-    s32             numPending;
-    s32             maxStates;
-    s32             numStates;
-    s32             bufferIndex;
-    u8              unk_618[8];
+    u64 trxregReg;
+    u64 changed;
+    s32 numPending;
+    s32 maxStates;
+    s32 numStates;
+    s32 bufferIndex;
+    u8 unk_618[8];
 } DS_DisplayState;
 ASSERT_SIZE(DS_DisplayState, 0x620);
 
 extern DS_DisplayState *DS_gspCurrentDisplayState;
 
 DS_Batch *DS_spGetUnusedBatchFromPool(void);
-void      DS_vClearCurrentBuffer(void);
-void      DS_vSetCameraClippingPlanes(void *camera);
-void      DS_vExecuteVRAMBlit(s32 src, s32 dst, s32 format, s32 w, s32 h, s32 srcWidth, s32 srcX, s32 srcY,
-                              s32 dstWidth, s32 dstX, s32 dstY);
-void      DS_vAddChangingStates(void);
+void DS_vClearCurrentBuffer(void);
+void DS_vSetCameraClippingPlanes(void *camera);
+void DS_vExecuteVRAMBlit(s32 src, s32 dst, s32 format, s32 w, s32 h, s32 srcWidth, s32 srcX, s32 srcY,
+                         s32 dstWidth, s32 dstX, s32 dstY);
+void DS_vAddChangingStates(void);
 
 static inline DS_DisplayState *DS_GetCurrentDisplayState(void)
 {

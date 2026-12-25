@@ -13,10 +13,10 @@
 typedef struct TrkPoly {
     u16 vertices[4];
     u16 segment;
-    u8  section;
-    u8  surface;
-    u8  ambient;
-    u8  sun;
+    u8 section;
+    u8 surface;
+    u8 ambient;
+    u8 sun;
     u16 flags;
 } TrkPoly;
 ASSERT_SIZE(TrkPoly, 0x10);
@@ -38,21 +38,21 @@ ASSERT_SIZE(TrkPoly, 0x10);
 
 typedef struct TrkFence {
     u16 vertices[2];
-    u8  height;
-    u8  kind;
-    u8  flags;
-    u8  mark;
+    u8 height;
+    u8 kind;
+    u8 flags;
+    u8 mark;
 } TrkFence;
 ASSERT_SIZE(TrkFence, 8);
 
 typedef struct TrkCell {
-    u8  numPolygons;
-    u8  numFences;
+    u8 numPolygons;
+    u8 numFences;
     u16 indices[1];
 } TrkCell;
 
 extern TrkPoly *gpDrivablePolygons;
-extern Vec4    *gpDrivableVertices;
+extern Vec4 *gpDrivableVertices;
 
 static inline u8 Poly_GetSurface(TrkPoly *poly)
 {

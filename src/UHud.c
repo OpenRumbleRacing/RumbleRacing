@@ -23,11 +23,11 @@
 
 #define PI 3.1415927f
 
-#define PAD_ACCEPT 0x40
-#define PAD_UP     0x1000
-#define PAD_RIGHT  0x2000
-#define PAD_DOWN   0x4000
-#define PAD_LEFT   0x8000
+#define PAD_ACCEPT      0x40
+#define PAD_UP          0x1000
+#define PAD_RIGHT       0x2000
+#define PAD_DOWN        0x4000
+#define PAD_LEFT        0x8000
 #define PRESSED(button) ((buttons & (button)) && !(lastButtons & (button)))
 #define HELD(button)    ((buttons & (button)) && (lastButtons & (button)))
 
@@ -44,7 +44,7 @@ typedef struct {
 } CarSelection;
 
 typedef struct {
-    u8           count;
+    u8 count;
     CarSelection cars[8];
 } CarSetup;
 
@@ -65,24 +65,24 @@ ASSERT_SIZE(RaceStats, 0x5C);
 
 typedef struct {
     char *name;
-    u8    unk_04[0x18];
+    u8 unk_04[0x18];
 } DriverID;
 ASSERT_SIZE(DriverID, 0x1C);
 
 typedef struct {
     s32 difficulty;
-    u8  unk_04[0x20];
+    u8 unk_04[0x20];
     s32 powerUps;
     s32 raceType;
     s32 replaying;
-    u8  unk_30[4];
+    u8 unk_30[4];
     s32 voiceFrequency;
 } Variables;
 
 typedef struct {
     CarActor *actor;
-    void     *vehicle;
-    u8        unk_08[0xC];
+    void *vehicle;
+    u8 unk_08[0xC];
 } CameraTarget;
 ASSERT_SIZE(CameraTarget, 0x14);
 
@@ -171,74 +171,74 @@ enum {
 };
 #endif
 
-extern DriverID     pDriverID[36];
-extern CarSetup     gCarSetup;
-extern Variables   *gGlobalsBuffer;
+extern DriverID pDriverID[36];
+extern CarSetup gCarSetup;
+extern Variables *gGlobalsBuffer;
 extern CameraTarget gCameraTarget[];
-extern RaceStats    gRaceStats[2];
-extern UserKeys     gUserKeysArray[2];
-extern Vec4         gTeamColors[8];
-extern CarActor    *gCarList[8];
-extern CarActor    *gLocalPlayers[2];
-extern s32          gNumCarsInRace;
-extern s32          gNumPlayers;
-extern s32          gGameTick;
-extern s32          gGameTimeout;
-extern s32          gSimuTick;
-extern s32          gSimuTickLastFrameDuration;
-extern s32          gTimeBeforeEnd;
-extern s32          gRaceResultsSimTimeout;
-extern u8           gSplitScreen;
-extern u8           gGameStatus;
-extern u8           gOutOfReplayBuffer;
-extern u8           gWaitingForController;
-extern u8           gDoRestart;
-extern u8           gDoReplay;
-extern s8           gGamePauser;
-extern u8           gCurReplayMenuSelStatus;
-extern u8           gCurReplayMenuSelection;
-extern u8           gWaitingToExitPauseMenu;
-extern s8           gCurPauseMenuTravelSoundID;
-extern s8           gCurPauseMenuSelStatus;
-extern s8           gCurPauseMenuSelection;
-extern s8           gCurPauseMenu_ActiveMenuID;
+extern RaceStats gRaceStats[2];
+extern UserKeys gUserKeysArray[2];
+extern Vec4 gTeamColors[8];
+extern CarActor *gCarList[8];
+extern CarActor *gLocalPlayers[2];
+extern s32 gNumCarsInRace;
+extern s32 gNumPlayers;
+extern s32 gGameTick;
+extern s32 gGameTimeout;
+extern s32 gSimuTick;
+extern s32 gSimuTickLastFrameDuration;
+extern s32 gTimeBeforeEnd;
+extern s32 gRaceResultsSimTimeout;
+extern u8 gSplitScreen;
+extern u8 gGameStatus;
+extern u8 gOutOfReplayBuffer;
+extern u8 gWaitingForController;
+extern u8 gDoRestart;
+extern u8 gDoReplay;
+extern s8 gGamePauser;
+extern u8 gCurReplayMenuSelStatus;
+extern u8 gCurReplayMenuSelection;
+extern u8 gWaitingToExitPauseMenu;
+extern s8 gCurPauseMenuTravelSoundID;
+extern s8 gCurPauseMenuSelStatus;
+extern s8 gCurPauseMenuSelection;
+extern s8 gCurPauseMenu_ActiveMenuID;
 
-int   sprintf(char *dst, const char *fmt, ...);
+int sprintf(char *dst, const char *fmt, ...);
 char *strcpy(char *dst, const char *src);
 char *strcat(char *dst, const char *src);
-u32   strlen(const char *s);
-void  FO_vSetCurrentFont(s32 font);
-void  FO_vAddStringToDisplayList(f32 x, f32 y, const char *string);
-void  PR_vSetCurrentViewport(s32 x, s32 y, s32 w, s32 h);
-s32   Misc_Rand2(void);
-s32   Stream_GetRandomStreamIndex(s32 group, s32 interval);
-s32   Stream_GetFirstStreamIndexForCategory(s32 category);
-void  Stream_RequestPlayBack(s32 stream, CarActor *car, s32 arg);
-s32   TrkInfo_FindNbPointsOnCurve(void);
-void  TrkInfo_CurvePos(s32 point, Vec4 *position);
-f32   float_Atan(f32 x);
-f32   ActCar_GetRelativeYaw(f32 yaw, f32 from);
-void  ActCar_GetDistanceInfo(CarActor *car, CarActor *lead, f32 *distance, f32 *time);
-void  ActCar_FinishRace(void);
+u32 strlen(const char *s);
+void FO_vSetCurrentFont(s32 font);
+void FO_vAddStringToDisplayList(f32 x, f32 y, const char *string);
+void PR_vSetCurrentViewport(s32 x, s32 y, s32 w, s32 h);
+s32 Misc_Rand2(void);
+s32 Stream_GetRandomStreamIndex(s32 group, s32 interval);
+s32 Stream_GetFirstStreamIndexForCategory(s32 category);
+void Stream_RequestPlayBack(s32 stream, CarActor *car, s32 arg);
+s32 TrkInfo_FindNbPointsOnCurve(void);
+void TrkInfo_CurvePos(s32 point, Vec4 *position);
+f32 float_Atan(f32 x);
+f32 ActCar_GetRelativeYaw(f32 yaw, f32 from);
+void ActCar_GetDistanceInfo(CarActor *car, CarActor *lead, f32 *distance, f32 *time);
+void ActCar_FinishRace(void);
 #ifdef VERSION_RELEASE
-void  UAudio_AddCockpitSound(s16 sound, s8 player);
-void  UAudio_StopCockpitSound(void);
-void  UAudio_MuteSfxAndEngines(void);
-void  Stream_RestartMusic(void);
+void UAudio_AddCockpitSound(s16 sound, s8 player);
+void UAudio_StopCockpitSound(void);
+void UAudio_MuteSfxAndEngines(void);
+void Stream_RestartMusic(void);
 #else
-void  UAudio_AddCockpitSound(s32 sound, s32 player);
+void UAudio_AddCockpitSound(s32 sound, s32 player);
 #endif
-void  UAudio_DelTravelSound(s32 id);
-s32   UAudio_GetSfxVolume(void);
-s32   UAudio_GetEngineVolume(void);
-s32   UAudio_GetMusicVolume(void);
-s32   UAudio_GetAnnouncerVolume(void);
-void  UAudio_SetSfxVolume(s32 volume);
-void  UAudio_SetEngineVolume(s32 volume);
-void  UAudio_SetMusicVolume(s32 volume);
-void  UAudio_SetAnnouncerVolume(s32 volume);
-s32   UAudio_GetMode(void);
-void  UAudio_SetMode(s32 mode);
+void UAudio_DelTravelSound(s32 id);
+s32 UAudio_GetSfxVolume(void);
+s32 UAudio_GetEngineVolume(void);
+s32 UAudio_GetMusicVolume(void);
+s32 UAudio_GetAnnouncerVolume(void);
+void UAudio_SetSfxVolume(s32 volume);
+void UAudio_SetEngineVolume(s32 volume);
+void UAudio_SetMusicVolume(s32 volume);
+void UAudio_SetAnnouncerVolume(s32 volume);
+s32 UAudio_GetMode(void);
+void UAudio_SetMode(s32 mode);
 
 const f32 kNumInv512 = 1.0f / 511.0f;
 const f32 kNumInv448 = 1.0f / 447.0f;
@@ -323,38 +323,42 @@ static char *kHudText_Stunts[5][4] = {
     { "Amazing!", "Smokin'", "Bring It!", "Superb!" },
     { "Stunt King!", "Sweet!", "Wicked!", "Aye Carumba!" },
 };
-static Vec4 kMenuColor_BlinkText     = { 0.0f, 0.0f, 0.0f, 0.5f };
+static Vec4 kMenuColor_BlinkText = { 0.0f, 0.0f, 0.0f, 0.5f };
 #endif
 static Vec4 kMenuColor_HighlightText = { 0.8f, 0.8f, 0.0f, 0.5f };
-static Vec4 kMenuColor_Text          = { 1.0f, 1.0f, 1.0f, 0.5f };
-static Vec4 kMenuColor_PlayerText    = { 0.1f, 0.9f, 0.1f, 0.5f };
-static Vec4 kMenuColor_LightGreen    = { 0.4f, 1.0f, 0.4f, 0.5f };
-static Vec4 kMenuColor_Blue          = { 0.4f, 0.4f, 1.0f, 0.5f };
+static Vec4 kMenuColor_Text = { 1.0f, 1.0f, 1.0f, 0.5f };
+static Vec4 kMenuColor_PlayerText = { 0.1f, 0.9f, 0.1f, 0.5f };
+static Vec4 kMenuColor_LightGreen = { 0.4f, 1.0f, 0.4f, 0.5f };
+static Vec4 kMenuColor_Blue = { 0.4f, 0.4f, 1.0f, 0.5f };
 #ifndef VERSION_RELEASE
-static Vec4 kMenuColor_Purple        = { 1.0f, 0.2f, 1.0f, 0.5f };
+static Vec4 kMenuColor_Purple = { 1.0f, 0.2f, 1.0f, 0.5f };
 #endif
-static Vec4 kMenuColor_Red           = { 0.9f, 0.1f, 0.1f, 0.5f };
+static Vec4 kMenuColor_Red = { 0.9f, 0.1f, 0.1f, 0.5f };
 #ifdef VERSION_RELEASE
-static Vec4 kMenuColor_MediumRed     = { 1.0f, 0.2f, 0.2f, 0.5f };
+static Vec4 kMenuColor_MediumRed = { 1.0f, 0.2f, 0.2f, 0.5f };
 #else
-static Vec4 kMenuColor_MediumRed     = { 1.0f, 0.1f, 0.1f, 0.5f };
+static Vec4 kMenuColor_MediumRed = { 1.0f, 0.1f, 0.1f, 0.5f };
 #endif
-static Vec4 kMenuColor_LightRed      = { 1.0f, 0.3f, 0.3f, 0.5f };
-static Vec4 kMenuColor_Title         = { 1.0f, 1.0f, 0.2f, 0.5f };
-static Vec4 kMenuColor_Title2        = { 0.3f, 0.3f, 1.0f, 0.5f };
-static Vec4 kMenuColor_Cyan          = { 0.3f, 1.0f, 1.0f, 0.5f };
-static Vec4 kMenuColor_Border        = { 0.0f, 0.0f, 0.1f, 0.325f };
-static Vec4 kMenuColor_InnerWindow   = { 0.0f, 0.0f, 0.0f, 0.325f };
-static Vec4 kMenuColor_SliderColor   = { 0.4f, 0.4f, 0.4f, 0.3f };
-static Vec4 kMenuColor_ThumbColor    = { 1.0f, 1.0f, 1.0f, 0.3f };
-static Vec4 kMenuColor_DarkWindow    = { 0.0f, 0.0f, 0.0f, 0.4f };
+static Vec4 kMenuColor_LightRed = { 1.0f, 0.3f, 0.3f, 0.5f };
+static Vec4 kMenuColor_Title = { 1.0f, 1.0f, 0.2f, 0.5f };
+static Vec4 kMenuColor_Title2 = { 0.3f, 0.3f, 1.0f, 0.5f };
+static Vec4 kMenuColor_Cyan = { 0.3f, 1.0f, 1.0f, 0.5f };
+static Vec4 kMenuColor_Border = { 0.0f, 0.0f, 0.1f, 0.325f };
+static Vec4 kMenuColor_InnerWindow = { 0.0f, 0.0f, 0.0f, 0.325f };
+static Vec4 kMenuColor_SliderColor = { 0.4f, 0.4f, 0.4f, 0.3f };
+static Vec4 kMenuColor_ThumbColor = { 1.0f, 1.0f, 1.0f, 0.3f };
+static Vec4 kMenuColor_DarkWindow = { 0.0f, 0.0f, 0.0f, 0.4f };
 #ifdef VERSION_RELEASE
 static Vec4 *kMenuColor_Stunts[5] = {
-    &kMenuColor_Red, &kMenuColor_Blue, &kMenuColor_Title, &kMenuColor_LightGreen, &kMenuColor_Cyan,
+    &kMenuColor_Red,
+    &kMenuColor_Blue,
+    &kMenuColor_Title,
+    &kMenuColor_LightGreen,
+    &kMenuColor_Cyan,
 };
-static Vec4 kMenuColor_DemoColor     = { 1.0f, 1.0f, 1.0f, 0.375f };
+static Vec4 kMenuColor_DemoColor = { 1.0f, 1.0f, 1.0f, 0.375f };
 #else
-static Vec4 kMenuColor_DemoColor     = { 1.0f, 1.0f, 1.0f, 0.25f };
+static Vec4 kMenuColor_DemoColor = { 1.0f, 1.0f, 1.0f, 0.25f };
 #endif
 
 s32 gForceFinishingPosition;
@@ -416,11 +420,12 @@ static inline void FO_SetShadowOffset(f32 x, f32 y)
 }
 
 #ifdef VERSION_RELEASE
-#define Hud_MarkAnswer(text, start, end) { \
-    text[strlen(text) - (start)] = 1; \
-    text[strlen(text) - (start) + 1] = gGameTick & 0x100 ? 13 : 2; \
-    text[strlen(text) - (end)] = 2; \
-}
+#define Hud_MarkAnswer(text, start, end) \
+    { \
+        text[strlen(text) - (start)] = 1; \
+        text[strlen(text) - (start) + 1] = gGameTick & 0x100 ? 13 : 2; \
+        text[strlen(text) - (end)] = 2; \
+    }
 #else
 static inline void Hud_MarkAnswer(char *text, u8 start, u8 end)
 {
@@ -432,7 +437,8 @@ static inline void Hud_MarkAnswer(char *text, u8 start, u8 end)
 
 static inline f32 Hud_Clamp(f32 x, f32 low, f32 high)
 {
-    return x < low ? low : x > high ? high : x;
+    return x < low ? low : x > high ? high
+                                    : x;
 }
 
 STATIC void Hud_DrawLine(const Vec4 *color, f32 x0, f32 y0, f32 x1, f32 y1)
@@ -1022,8 +1028,7 @@ STATIC void Hud_DrawPlayerSpecificStuff(s32 viewport, s32 config, f32 y)
             yaw = ActCar_GetRelativeYaw(-Atan2(&from), car->heading);
             if (AbsFloat(yaw) > 3.0f * PI / 4.0f) {
                 driver->wrongWayTime += gSimuTickLastFrameDuration;
-                if (driver->wrongWayTime >= 1200 && !(driver->wrongWayTime & 0x200)
-                    && (driver->wrongWayTime < 12000 || driver->wrongWayTime & 0x400)) {
+                if (driver->wrongWayTime >= 1200 && !(driver->wrongWayTime & 0x200) && (driver->wrongWayTime < 12000 || driver->wrongWayTime & 0x400)) {
                     FO_SetColor(&kMenuColor_HighlightText);
                     FO_vSetCurrentTextMode(0x10002);
                     FO_vAddStringToDisplayList(0.5f, 0.2f + y, kHudText[HUD_TEXT_WRONG_WAY]);
@@ -1039,8 +1044,7 @@ reset:
         } else {
             goto reset;
         }
-    } else if (gGamePauser < 0 && car->finishTime && gNumPlayers > 1 && gGameStatus != GAME_STATUS_13
-               && gGameTick & 0x400) {
+    } else if (gGamePauser < 0 && car->finishTime && gNumPlayers > 1 && gGameStatus != GAME_STATUS_13 && gGameTick & 0x400) {
         FO_SetColor(&kMenuColor_PlayerText);
         FO_vSetCurrentTextMode(0x10002);
         FO_vAddStringToDisplayList(0.5f, 0.2f + y,
@@ -1421,15 +1425,12 @@ void Hud_Draw(s32 viewport)
     s32 phase;
 
     phase = gGameTick % 1200;
-    kMenuColor_BlinkText.x = 0.35f * kMenuColor_HighlightText.x
-        + (phase < 600 ? (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.x * phase)
-                       : (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.x * (1200 - phase)));
-    kMenuColor_BlinkText.y = 0.35f * kMenuColor_HighlightText.y
-        + (phase < 600 ? (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.y * phase)
-                       : (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.y * (1200 - phase)));
-    kMenuColor_BlinkText.z = 0.35f * kMenuColor_HighlightText.z
-        + (phase < 600 ? (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.z * phase)
-                       : (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.z * (1200 - phase)));
+    kMenuColor_BlinkText.x = 0.35f * kMenuColor_HighlightText.x + (phase < 600 ? (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.x * phase)
+                                                                               : (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.x * (1200 - phase)));
+    kMenuColor_BlinkText.y = 0.35f * kMenuColor_HighlightText.y + (phase < 600 ? (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.y * phase)
+                                                                               : (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.y * (1200 - phase)));
+    kMenuColor_BlinkText.z = 0.35f * kMenuColor_HighlightText.z + (phase < 600 ? (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.z * phase)
+                                                                               : (1.0f / 600.0f) * (0.65f * kMenuColor_HighlightText.z * (1200 - phase)));
     kMenuColor_BlinkText.w = kMenuColor_HighlightText.w;
     car = gCameraTarget[viewport].actor;
     if (car->type == 1 || car->type == 7) {
@@ -2461,7 +2462,7 @@ STATIC void Hud_DrawPauseMenu(CarActor *car, s32 numLines)
                 goto slider;
             case 3:
                 volume = (UAudio_GetAnnouncerVolume() + 1) * 100 / 128;
-            slider:
+slider:
                 sliderY = y + 2;
                 Hud_DrawSlider(281, sliderY, 64, volume);
                 break;
@@ -2632,7 +2633,7 @@ STATIC void Hud_DrawPauseMenu(CarActor *car, s32 numLines)
                 goto slider;
             case 3:
                 volume = (UAudio_GetAnnouncerVolume() + 1) * 100 / 128;
-            slider:
+slider:
                 sliderY = y + 2;
                 Hud_DrawSlider(281, sliderY, 64, volume);
                 break;
@@ -2794,7 +2795,7 @@ void Hud_DisplayPauseMenu(void)
                         if (gWaitingForController) {
                             sound = 0;
                         } else {
-                        resume:
+resume:
                             gWaitingToExitPauseMenu = 1;
                         }
                         break;
@@ -2819,7 +2820,7 @@ void Hud_DisplayPauseMenu(void)
                                 break;
                             case 2:
                                 if (gFEData.championship) {
-                                replay:
+replay:
                                     gDoReplay = 1;
                                     gGameStatus = 5;
                                 } else {
@@ -2856,7 +2857,7 @@ void Hud_DisplayPauseMenu(void)
                     break;
                 case 6:
                     sound = 1;
-                leave:
+leave:
                     moved = 1;
                     gCurPauseMenu_ActiveMenuID = 0;
                     gCurPauseMenuSelection = 0;
@@ -3122,7 +3123,7 @@ void Hud_DisplayPauseMenu(void)
                         if (gWaitingForController) {
                             sound = 0;
                         } else {
-                        resume:
+resume:
                             gWaitingToExitPauseMenu = 1;
                         }
                         break;
@@ -3147,7 +3148,7 @@ void Hud_DisplayPauseMenu(void)
                                 break;
                             case 2:
                                 if (gFEData.championship) {
-                                replay:
+replay:
                                     gDoReplay = 1;
                                     gGameStatus = 5;
                                 } else {
@@ -3184,7 +3185,7 @@ void Hud_DisplayPauseMenu(void)
                     break;
                 case 6:
                     sound = 1;
-                leave:
+leave:
                     moved = 1;
                     gCurPauseMenu_ActiveMenuID = 0;
                     gCurPauseMenuSelection = 0;

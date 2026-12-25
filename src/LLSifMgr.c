@@ -11,28 +11,28 @@
 #include "clib.h"
 
 typedef struct {
-    u8  header[16];
+    u8 header[16];
     s32 reg;
     s32 value;
 } SRData;
 ASSERT_SIZE(SRData, 0x18);
 
-extern u8     cmdbuffer[0x80];
+extern u8 cmdbuffer[0x80];
 extern SRData cmdSRData;
 
 void sceSifExitCmd(void);
-s32  sceSifRebootIop(const char *image);
-s32  sceSifSyncIop(void);
-s32  sceSifLoadModule(const char *path, s32 argSize, const char *args);
+s32 sceSifRebootIop(const char *image);
+s32 sceSifSyncIop(void);
+s32 sceSifLoadModule(const char *path, s32 argSize, const char *args);
 void sceSifSetCmdBuffer(void *buffer, s32 count);
 void sceSifAddCmdHandler(u32 id, void (*handler)(void *packet, void *data), void *data);
 void sceSifRemoveCmdHandler(u32 id);
-s32  sceSifSendCmd(u32 id, void *packet, s32 packetSize, void *src, void *dst, s32 size);
-s32  isceSifSendCmd(u32 id, void *packet, s32 packetSize, void *src, void *dst, s32 size);
-s32  sceSifDmaStat(s32 id);
-s32  isceSifDmaStat(s32 id);
+s32 sceSifSendCmd(u32 id, void *packet, s32 packetSize, void *src, void *dst, s32 size);
+s32 isceSifSendCmd(u32 id, void *packet, s32 packetSize, void *src, void *dst, s32 size);
+s32 sceSifDmaStat(s32 id);
+s32 isceSifDmaStat(s32 id);
 
-s32  SifMgr_LoadIRXModule(const char *name);
+s32 SifMgr_LoadIRXModule(const char *name);
 
 #ifdef __MWERKS__
 static inline void DisableInterrupts(void)

@@ -27,7 +27,7 @@
 #include "utrkinfo.h"
 
 typedef struct {
-    u8       unk_00[0x10];
+    u8 unk_00[0x10];
     Tumbler *tumblers;
 } TumblerPool;
 
@@ -35,22 +35,22 @@ typedef struct {
 #define GROUND_KIND_18    18
 
 #ifdef VERSION_RELEASE
-#define NUM_BOUNCERS 13
+#define NUM_BOUNCERS   13
 #define TUMBLER_INIT_W 1.0f
-#define VOLUMES volume, 1.0f
-#define NO_OWNER , NULL
-#define MAX_PIECES 32
-#define TUMBLER_ALIGN 64
+#define VOLUMES        volume, 1.0f
+#define NO_OWNER       , NULL
+#define MAX_PIECES     32
+#define TUMBLER_ALIGN  64
 #define BOUNCER_DEBRIS 11
 #else
-#define NUM_BOUNCERS 11
+#define NUM_BOUNCERS   11
 #define TUMBLER_INIT_W 0.0f
-#define VOLUMES 1.0f, volume
+#define VOLUMES        1.0f, volume
 #define NO_OWNER
 #define TUMBLER_ALIGN 16
 #endif
 
-extern s32         gSimuTick;
+extern s32 gSimuTick;
 extern BouncerInfo gsBouncerBehavior[NUM_BOUNCERS];
 
 void VM_vAddObjectToCurrentViewportObjectsList(void *object, s32 arg);
@@ -64,7 +64,7 @@ void Collider_ComputeTerrainInfo(VehicleCollision *collision, Vec4 *position);
 VehicleCollision *SphericalCollider_Create(SphericalColliderInit *init);
 VehicleCollision *CylinderCollider_Create(CylinderColliderInit *init);
 VehicleCollision *VectorClusterCollider_Create(VectorClusterColliderInit *init);
-s32  ActFixe_SimpleGroundExeCmd(s32 cmd, Actor *actor, void *arg1, void *arg2);
+s32 ActFixe_SimpleGroundExeCmd(s32 cmd, Actor *actor, void *arg1, void *arg2);
 void PowerUp_AreaEffect(Vec4 *position, s32 kind, Tumbler *source);
 STATIC void Tumbler_AddBouncerMotion(Tumbler *self);
 
@@ -1105,7 +1105,7 @@ moving:
             scale = 0.0f;
         }
 #endif
-        if (speed > MPH(50.0f)) {
+            if (speed > MPH(50.0f)) {
             scale = 1.0f;
         } else {
             scale = (speed - MPH(10.0f)) / (MPH(50.0f) - MPH(10.0f));

@@ -8,16 +8,16 @@
 #ifndef TYPES_H
 #define TYPES_H
 
-typedef signed char        s8;
-typedef unsigned char      u8;
-typedef signed short       s16;
-typedef unsigned short     u16;
-typedef signed int         s32;
-typedef unsigned int       u32;
-typedef signed long long   s64;
+typedef signed char s8;
+typedef unsigned char u8;
+typedef signed short s16;
+typedef unsigned short u16;
+typedef signed int s32;
+typedef unsigned int u32;
+typedef signed long long s64;
 typedef unsigned long long u64;
-typedef float              f32;
-typedef double             f64;
+typedef float f32;
+typedef double f64;
 
 #define NULL 0
 
@@ -79,7 +79,9 @@ static inline s32 HighestBit(s32 x)
     return 30 - n;
 }
 #else
-typedef struct { u64 lo, hi; } __attribute__((aligned(16))) u128;
+typedef struct {
+    u64 lo, hi;
+} __attribute__((aligned(16))) u128;
 
 static inline void CopyQuad(void *dst, const void *src)
 {
@@ -105,7 +107,10 @@ static inline s32 FloatToInt(f32 x)
 {
     return (s32)x;
 }
-static inline s32 HighestBit(s32 x) { return 31 - __builtin_clz(x); }
+static inline s32 HighestBit(s32 x)
+{
+    return 31 - __builtin_clz(x);
+}
 #endif
 
 static inline s32 Log2(s32 x)
@@ -134,10 +139,14 @@ static inline s32 Log2(s32 x)
 #define ASSERT_SIZE(T, n) typedef char T##_size_check[(sizeof(T) == (n)) ? 1 : -1]
 
 #ifdef BUILD_STUBS
-#define STUB(function) function {} struct Stub_
+#define STUB(function) \
+    function \
+    { \
+    } \
+    struct Stub_
 #define GLOBAL(variable) variable
 #else
-#define STUB(function) struct Stub_
+#define STUB(function)   struct Stub_
 #define GLOBAL(variable) struct Stub_
 #endif
 

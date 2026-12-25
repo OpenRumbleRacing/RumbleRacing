@@ -12,7 +12,7 @@ extern u8 gVu1_code[];
 
 #define VU1_DATA(address) (*(volatile u128 *)(0x11008000 + (address)))
 
-#define VU1_WORD(address) (*(u32 *)(0x11008000 + (address)))
+#define VU1_WORD(address)  (*(u32 *)(0x11008000 + (address)))
 #define VU1_FLOAT(address) (*(volatile f32 *)(0x11008000 + (address)))
 
 typedef union {

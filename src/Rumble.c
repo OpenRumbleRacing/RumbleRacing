@@ -64,55 +64,55 @@ extern s32 gFrameIndex;
 void DS_vSetCurrentBuffer(s32 index);
 void VM_vSetCurrentBuffer(s32 index);
 
-extern u8    gOrderedCarResourcesToLoad[8];
-extern u8    gInFrontEnd;
+extern u8 gOrderedCarResourcesToLoad[8];
+extern u8 gInFrontEnd;
 
 s32 Stream_StartLoadingResource(s32 stream, s32 car);
 
-extern u8  gGameStatus;
+extern u8 gGameStatus;
 extern s32 gSimuTick;
 extern s32 gGameTick;
 
 extern Variables *gGlobalsBuffer;
 
 void Stream_Progress(void);
-s32  Stream_GetLoadingQuotient(void);
+s32 Stream_GetLoadingQuotient(void);
 void FE_DrawProgressBar(s32 quotient);
-s32  Stream_ReturnEOFstate(void);
+s32 Stream_ReturnEOFstate(void);
 void RE_vClearCurrentFrameBuffer(s32 a, s32 b);
 void RE_vRestoreFieldMode(void);
 void PN_vClearGlobalPlayerNameTexture(void);
 
-s32  DL_iGetNumberOfDisplayLists(void);
+s32 DL_iGetNumberOfDisplayLists(void);
 void Timing_RecordStart(void);
 void Timing_RecordEnd(void);
-s32  LLVU1_ReadAndResetCollectDataCounter(void);
+s32 LLVU1_ReadAndResetCollectDataCounter(void);
 void ExceptionAlert(void);
-int  sprintf(char *out, const char *fmt, ...);
+int sprintf(char *out, const char *fmt, ...);
 
 #define COUNTS_PER_FIELD 4920120.0f
 #ifdef VERSION_RELEASE
-#define DMA_LOW          ((f32)(0.9f * (294912000.0 / 59.94)))
-#define DMA_HIGH         ((f32)(0.98f * (294912000.0 / 59.94)))
+#define DMA_LOW  ((f32)(0.9f * (294912000.0 / 59.94)))
+#define DMA_HIGH ((f32)(0.98f * (294912000.0 / 59.94)))
 #else
-#define DMA_LOW          (0.8f * COUNTS_PER_FIELD)
-#define DMA_HIGH         (0.97f * COUNTS_PER_FIELD)
+#define DMA_LOW  (0.8f * COUNTS_PER_FIELD)
+#define DMA_HIGH (0.97f * COUNTS_PER_FIELD)
 #endif
 
 extern Camera gLastCamera;
-extern char       gMissionName[0x40];
-extern char     (*gSpecialInfoBuffer)[80];
-extern s32        gSpecialInfoBufferLineNumber;
+extern char gMissionName[0x40];
+extern char (*gSpecialInfoBuffer)[80];
+extern s32 gSpecialInfoBufferLineNumber;
 
 #ifdef VERSION_RELEASE
-#define COCKPIT_PLAYER(player) -1
-#define SPY_CAMERA 0
-#define DISPLAYS(mask) 1
+#define COCKPIT_PLAYER(player)  -1
+#define SPY_CAMERA              0
+#define DISPLAYS(mask)          1
 #define PRESSED(driver, button) ((driver)->buttons & (button) && !((driver)->lastButtons & (button)))
 #else
-#define COCKPIT_PLAYER(player) (player)
-#define SPY_CAMERA (gSpyCameraOn & 2)
-#define DISPLAYS(mask) (gDisplayMask & (mask))
+#define COCKPIT_PLAYER(player)  (player)
+#define SPY_CAMERA              (gSpyCameraOn & 2)
+#define DISPLAYS(mask)          (gDisplayMask & (mask))
 #define PRESSED(driver, button) ((driver)->buttons & (button))
 #endif
 
@@ -120,98 +120,98 @@ extern s32        gSpecialInfoBufferLineNumber;
 #define TICKS_PER_FIELD  20.02002f
 #define TICKS_PER_SECOND 1200.0f
 
-extern s64          gHiResGameTickCounterAtStart;
-extern s64          gHiResSimuTickCounterLastFrame;
-extern s32          gGameTickLastFrameDuration;
-extern s32          gSimuTickLastFrameDuration;
-extern s32          gMemoSimuTickLastFrameDuration;
-extern s32          gMemoSimuTick;
-extern s32          gGameTimeout;
-extern s32          gTimeBeforeEnd;
-extern s32          gRaceResultsSimTimeout;
-extern s32          gNbLoadedActors;
-extern s32          gNb1PlayerOnlyActors;
-extern s32          gNbActiveColliders;
-extern s32          gNb1PlayerOnlyParticleFountain;
-extern s32          gNbParticleFountain;
-extern s32          gNb1PlayerOnlyParticleInfo;
-extern s32          gNbParticleInfo;
-extern s32          gNb1PlayerOnlyStaticActor;
-extern s32          gNbStaticActor;
-extern Camera      *xpMirrorCameras[2];
-extern s32          gNumPlayerView;
-extern s32          gNumPlayers;
-extern s32          gNumCarsInRace;
-extern s32          gNewEasterEggFlags;
-extern s32          gSaveEasterEggFlags;
-extern s32          gSimuFrameIndex;
-extern s32          gForceSlowMotion;
-extern s32          doRenderingThisFrame;
-extern s32          gSkipSimulation;
-extern u8           gSlowMotionOn;
-extern u8           gFastForwardOn;
-extern s32          gSequenceCounters[8];
-extern s32          gPrimitiveCounters[8];
-extern u8           gCurReplayMenuSelStatus;
-extern u8           gCurReplayMenuSelection;
-extern s32          gPauseMenu_SaveLastPadValues[2];
-extern u8           gWaitingToExitPauseMenu;
-extern s8           gCurPauseMenuTravelSoundID;
-extern s8           gCurPauseMenuSelStatus;
-extern s8           gCurPauseMenuSelection;
-extern s8           gCurPauseMenu_ActiveMenuID;
-extern s8           gGamePauser;
-extern u8           gOutOfReplayBuffer;
-extern u8           gWaitingForController;
-extern u8           gDoRestart;
-extern u8           gDoReplay;
-extern u8           gDrawingBackView[2];
-extern u8           gDrawingMirror[2];
-extern u8           gSplitScreen;
-extern u8           gSkipSecondViewPort;
-extern CarActor    *gCarList[8];
-extern CarActor    *gLocalPlayers[2];
-extern s32          gPrevEndStatus;
-extern u8           gShowIntro;
-extern char        *stringOut;
+extern s64 gHiResGameTickCounterAtStart;
+extern s64 gHiResSimuTickCounterLastFrame;
+extern s32 gGameTickLastFrameDuration;
+extern s32 gSimuTickLastFrameDuration;
+extern s32 gMemoSimuTickLastFrameDuration;
+extern s32 gMemoSimuTick;
+extern s32 gGameTimeout;
+extern s32 gTimeBeforeEnd;
+extern s32 gRaceResultsSimTimeout;
+extern s32 gNbLoadedActors;
+extern s32 gNb1PlayerOnlyActors;
+extern s32 gNbActiveColliders;
+extern s32 gNb1PlayerOnlyParticleFountain;
+extern s32 gNbParticleFountain;
+extern s32 gNb1PlayerOnlyParticleInfo;
+extern s32 gNbParticleInfo;
+extern s32 gNb1PlayerOnlyStaticActor;
+extern s32 gNbStaticActor;
+extern Camera *xpMirrorCameras[2];
+extern s32 gNumPlayerView;
+extern s32 gNumPlayers;
+extern s32 gNumCarsInRace;
+extern s32 gNewEasterEggFlags;
+extern s32 gSaveEasterEggFlags;
+extern s32 gSimuFrameIndex;
+extern s32 gForceSlowMotion;
+extern s32 doRenderingThisFrame;
+extern s32 gSkipSimulation;
+extern u8 gSlowMotionOn;
+extern u8 gFastForwardOn;
+extern s32 gSequenceCounters[8];
+extern s32 gPrimitiveCounters[8];
+extern u8 gCurReplayMenuSelStatus;
+extern u8 gCurReplayMenuSelection;
+extern s32 gPauseMenu_SaveLastPadValues[2];
+extern u8 gWaitingToExitPauseMenu;
+extern s8 gCurPauseMenuTravelSoundID;
+extern s8 gCurPauseMenuSelStatus;
+extern s8 gCurPauseMenuSelection;
+extern s8 gCurPauseMenu_ActiveMenuID;
+extern s8 gGamePauser;
+extern u8 gOutOfReplayBuffer;
+extern u8 gWaitingForController;
+extern u8 gDoRestart;
+extern u8 gDoReplay;
+extern u8 gDrawingBackView[2];
+extern u8 gDrawingMirror[2];
+extern u8 gSplitScreen;
+extern u8 gSkipSecondViewPort;
+extern CarActor *gCarList[8];
+extern CarActor *gLocalPlayers[2];
+extern s32 gPrevEndStatus;
+extern u8 gShowIntro;
+extern char *stringOut;
 #ifdef VERSION_RELEASE
-extern char        *gTextChecking;
-extern char        *gTextNoCard;
-extern char        *gTextUnformatted;
-extern char        *gTextNoSpace;
-extern char        *gTextLoaded;
-extern char        *gTextNotFound;
-extern char        *gTextCorrupt;
-extern char        *gTextContinue;
-extern char        *gTextRetry;
-extern char        *gEnglishChecking;
-extern char        *gEnglishNoCard;
-extern char        *gEnglishUnformatted;
-extern char        *gEnglishNoSpace;
-extern char        *gEnglishLoaded;
-extern char        *gEnglishNotFound;
-extern char        *gEnglishCorrupt;
-extern char        *gEnglishContinue;
-extern char        *gEnglishRetry;
-extern char        *gStateFileName;
-extern char        *currentMess;
-extern void        *gStateFile;
-extern s32          gStateFileSize;
-extern u32          gCpuLoadMonitoring[20];
+extern char *gTextChecking;
+extern char *gTextNoCard;
+extern char *gTextUnformatted;
+extern char *gTextNoSpace;
+extern char *gTextLoaded;
+extern char *gTextNotFound;
+extern char *gTextCorrupt;
+extern char *gTextContinue;
+extern char *gTextRetry;
+extern char *gEnglishChecking;
+extern char *gEnglishNoCard;
+extern char *gEnglishUnformatted;
+extern char *gEnglishNoSpace;
+extern char *gEnglishLoaded;
+extern char *gEnglishNotFound;
+extern char *gEnglishCorrupt;
+extern char *gEnglishContinue;
+extern char *gEnglishRetry;
+extern char *gStateFileName;
+extern char *currentMess;
+extern void *gStateFile;
+extern s32 gStateFileSize;
+extern u32 gCpuLoadMonitoring[20];
 #endif
 
-extern CameraTarget        gCameraTarget[];
-extern Camera             *gpPlayerCamera[2];
-extern UserKeys            gUserKeysArray[2];
-extern u8                  gSpyCameraOn;
-extern void               *gCurBackgroundPic;
-extern s16                 gOdev;
-extern u32                 gDisplayMask;
-extern GlowDefList         gGlowDefsThisFrame;
-extern GlowDefList        *gCurrentGlowDefsThisFrame;
-extern f32                *FA_spCurrentFadeMgr_g;
-extern VA_MemoryMgr        VA_gsVMemoryMgr;
-extern VA_MemoryMgr        VA_gspZMemoryMgr[2];
+extern CameraTarget gCameraTarget[];
+extern Camera *gpPlayerCamera[2];
+extern UserKeys gUserKeysArray[2];
+extern u8 gSpyCameraOn;
+extern void *gCurBackgroundPic;
+extern s16 gOdev;
+extern u32 gDisplayMask;
+extern GlowDefList gGlowDefsThisFrame;
+extern GlowDefList *gCurrentGlowDefsThisFrame;
+extern f32 *FA_spCurrentFadeMgr_g;
+extern VA_MemoryMgr VA_gsVMemoryMgr;
+extern VA_MemoryMgr VA_gspZMemoryMgr[2];
 
 s32 printf(const char *format, ...);
 void *Mem_cpy(void *dst, const void *src, s32 size);
@@ -345,7 +345,8 @@ static inline f32 TicksToSeconds(s32 ticks)
     return ticks / TICKS_PER_SECOND;
 }
 
-#define CLAMP_FRAME(ticks) ((ticks) < 10 ? 10 : (ticks) > 40 ? 40 : (ticks))
+#define CLAMP_FRAME(ticks) ((ticks) < 10 ? 10 : (ticks) > 40 ? 40 \
+                                                             : (ticks))
 
 static inline void DS_SetXYOffset(s32 ofx, s32 ofy)
 {
@@ -490,14 +491,14 @@ static inline void TM_vUpdateTime(s32 ticks)
 }
 
 #ifdef VERSION_RELEASE
-#define TEXT_RETRY gTextRetry
+#define TEXT_RETRY    gTextRetry
 #define TEXT_CONTINUE gTextContinue
 #else
-#define TEXT_RETRY "Retry"
+#define TEXT_RETRY    "Retry"
 #define TEXT_CONTINUE "Continue"
-#define MSG_CORRUPT "Corrupt Rumble Racing save data was found on Memory card (8MB)(PS2) in MEMORY CARD slot 1. " \
-                    "To overwrite the corrupt save data, simply choose to save game data from within Rumble Racing."
-#define MSG_CHECKING "Checking for Memory card (8MB)(PS2)..."
+#define MSG_CORRUPT   "Corrupt Rumble Racing save data was found on Memory card (8MB)(PS2) in MEMORY CARD slot 1. " \
+                      "To overwrite the corrupt save data, simply choose to save game data from within Rumble Racing."
+#define MSG_CHECKING  "Checking for Memory card (8MB)(PS2)..."
 #endif
 
 STATIC void RB_vSetGenericViewportStates(Camera *camera)
@@ -663,11 +664,7 @@ STATIC void RB_vGameLoopHandleTime(void)
                     doRenderingThisFrame = 1;
                 }
                 if (!gSkipSimulation) {
-                    if (gGameStatus == 4 && gOutOfReplayBuffer == 1
-                        && (gNumPlayers <= 0
-                            || (gLocalPlayers[0]->driver->buttons && !gLocalPlayers[0]->driver->lastButtons)
-                            || (gLocalPlayers[1] && gLocalPlayers[1]->driver->buttons
-                                && !gLocalPlayers[1]->driver->lastButtons))) {
+                    if (gGameStatus == 4 && gOutOfReplayBuffer == 1 && (gNumPlayers <= 0 || (gLocalPlayers[0]->driver->buttons && !gLocalPlayers[0]->driver->lastButtons) || (gLocalPlayers[1] && gLocalPlayers[1]->driver->buttons && !gLocalPlayers[1]->driver->lastButtons))) {
                         gOutOfReplayBuffer = 2;
                         gGameStatus = 13;
                         gCurReplayMenuSelection = 0;
@@ -1077,8 +1074,7 @@ STATIC void RB_vGameLoopHandlePause(void)
         gSpyCameraOn &= ~1;
     }
 #endif
-    if (gGamePauser >= 0 && gCurPauseMenu_ActiveMenuID < 0 && !gWaitingForController && !gOutOfReplayBuffer
-        && gRaceResultsSimTimeout < 72000) {
+    if (gGamePauser >= 0 && gCurPauseMenu_ActiveMenuID < 0 && !gWaitingForController && !gOutOfReplayBuffer && gRaceResultsSimTimeout < 72000) {
         gGamePauser = -1;
         gSimuTick = gMemoSimuTick;
         gSimuTickLastFrameDuration = gMemoSimuTickLastFrameDuration;
@@ -1219,8 +1215,7 @@ STATIC void RB_vGameLoopHandleSimulation(void)
         gSkipSecondViewPort = 1;
     }
     if (gNumPlayerView == 1) {
-        if (!gLocalPlayers[0] || !RB_LooksBack(0)
-            || gGlobalsBuffer->replay || gLocalPlayers[0]->finishTime || gGamePauser >= 0) {
+        if (!gLocalPlayers[0] || !RB_LooksBack(0) || gGlobalsBuffer->replay || gLocalPlayers[0]->finishTime || gGamePauser >= 0) {
             gSkipSecondViewPort = 1;
         }
     }
@@ -1254,8 +1249,7 @@ STATIC void RB_vGameLoopHandleSimulation(void)
     } else {
         for (i = 0; i < gNumPlayers; i++) {
             VM_vSetCurrentViewport(i);
-            if (RB_LooksBack(i) && !gGlobalsBuffer->replay
-                && !gLocalPlayers[i]->finishTime && gGamePauser < 0) {
+            if (RB_LooksBack(i) && !gGlobalsBuffer->replay && !gLocalPlayers[i]->finishTime && gGamePauser < 0) {
                 Mem_cpy(xpMirrorCameras[i], gpPlayerCamera[i], sizeof(Camera));
                 VM_vSetCurrentViewportAssociatedCamera(xpMirrorCameras[i]);
                 RB_vUpdateMirrorCamera(i, i);
@@ -1406,7 +1400,7 @@ STATIC void RB_SwapAllBuffers(void)
 }
 
 #ifndef VERSION_RELEASE
-#define PRINT_ROW(format, matrix, i)                                                         \
+#define PRINT_ROW(format, matrix, i) \
     sprintf(lines[n++], format, *(s32 *)&(matrix).row[i].x, *(s32 *)&(matrix).row[i].y, \
             *(s32 *)&(matrix).row[i].z, *(s32 *)&(matrix).row[i].w)
 #endif

@@ -17,8 +17,8 @@ typedef struct {
 } FA_Color;
 
 typedef struct {
-    s32      unk_00;
-    u8       unk_04[0xC];
+    s32 unk_00;
+    u8 unk_04[0xC];
     FA_Color color;
 } FA_FadeMgr;
 

@@ -15,43 +15,43 @@
 
 #pragma enumsalwaysint off
 typedef enum {
-    SHADOW_NONE   = 0,
+    SHADOW_NONE = 0,
     SHADOW_MOVING = 1,
-    SHADOW_STILL  = 2
+    SHADOW_STILL = 2
 } BYTE_ENUM ShadowKind;
 #pragma enumsalwaysint reset
 
 typedef struct {
-    u8   packets[2][0x12C0];
-    s32  packetSize;
-    s32  index;
-    u8   unk_2588[8];
+    u8 packets[2][0x12C0];
+    s32 packetSize;
+    s32 index;
+    u8 unk_2588[8];
     Vec4 center;
-    f32  radius;
-    u8   clipping;
-    u8   unk_25A5[3];
-    f32  alpha;
-    u8   unk_25AC[4];
+    f32 radius;
+    u8 clipping;
+    u8 unk_25A5[3];
+    f32 alpha;
+    u8 unk_25AC[4];
     Vec4 halfSize;
     Vec4 scaledHalfSize;
-    f32  objectRadius;
-    f32  scaledRadius;
-    u8   texture;
+    f32 objectRadius;
+    f32 scaledRadius;
+    u8 texture;
     ShadowKind kind;
-    u8   unk_25DA[2];
-    s32  frame;
+    u8 unk_25DA[2];
+    s32 frame;
 } SS_ShadowBuffer;
 ASSERT_SIZE(SS_ShadowBuffer, 0x25E0);
 
 typedef struct {
-    TrkCell       *cells[80];
-    Vec4           minStart;
-    Vec4           maxStart;
-    Vec4           scale;
+    TrkCell *cells[80];
+    Vec4 minStart;
+    Vec4 maxStart;
+    Vec4 scale;
     ShadowPolygon *polygons;
-    s32            numPolygons;
-    s32            frame;
-    u8             unk_17C[4];
+    s32 numPolygons;
+    s32 frame;
+    u8 unk_17C[4];
 } SS_SimpleShadowMgr;
 ASSERT_SIZE(SS_SimpleShadowMgr, 0x180);
 

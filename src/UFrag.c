@@ -23,7 +23,7 @@
 typedef struct {
     u8 unk_00[0x10];
     struct {
-        u8   unk_000[0x670];
+        u8 unk_000[0x670];
         Vec4 vertices[FRAG_VERTICES];
     } fragments[1];
 } FragSource;
@@ -40,29 +40,29 @@ typedef struct {
 } FragPiece;
 
 typedef struct {
-    Vec4  velocity;
-    f32   ground;
+    Vec4 velocity;
+    f32 ground;
     TrkPoly *poly;
-    u8    unk_18[8];
+    u8 unk_18[8];
 } FragMotion;
 
 typedef struct {
     FragVertex *vertices;
-    Vec4      (*rotations)[3];
+    Vec4 (*rotations)[3];
 } FragBuffer;
 
 typedef struct FragSystem {
     struct FragSystem *next;
-    s32         flags;
-    Object3D   *model;
-    s32         numVertices;
-    Vec4        position;
-    FragBuffer  buffers[2];
-    FragPiece   pieces[FRAG_PIECES];
+    s32 flags;
+    Object3D *model;
+    s32 numVertices;
+    Vec4 position;
+    FragBuffer buffers[2];
+    FragPiece pieces[FRAG_PIECES];
     FragMotion *motions;
-    f32         gravity;
-    f32         drag;
-    u8          unk_FC[4];
+    f32 gravity;
+    f32 drag;
+    u8 unk_FC[4];
 } FragSystem;
 ASSERT_SIZE(FragSystem, 0x100);
 
@@ -70,8 +70,8 @@ ASSERT_SIZE(FragSystem, 0x100);
 
 extern FragSystem *gFragList;
 extern void *gpCurrentCamera;
-extern s32   gCurrRenderBuffer;
-extern s32   gFrameIndex;
+extern s32 gCurrRenderBuffer;
+extern s32 gFrameIndex;
 
 void Object3D_AddFragmentsToDisplayList(void *camera, Vec4 *position, void *env, Object3D_Fragments *fragments,
                                         FragVertex *vertices, Vec4 (*rotations)[3]);
@@ -111,8 +111,8 @@ FragSystem *Frag_Create(FragInit *init)
     CopyQuad(&system->position, &init->object->matrix.row[3]);
     system->model = init->object->model;
     system->numVertices = numVertices;
-    system->buffers[0].rotations = (Vec4 (*)[3])(system->buffers[0].vertices + system->numVertices);
-    system->buffers[1].rotations = (Vec4 (*)[3])(system->buffers[1].vertices + system->numVertices);
+    system->buffers[0].rotations = (Vec4(*)[3])(system->buffers[0].vertices + system->numVertices);
+    system->buffers[1].rotations = (Vec4(*)[3])(system->buffers[1].vertices + system->numVertices);
     system->flags = init->flags;
     mat44flt_ExtractEulerAngles(&init->object->matrix, &x, &y, &z);
     for (i = 0; i < FRAG_PIECES; i++) {
@@ -169,7 +169,7 @@ STATIC void Frag_Destroy(void *system)
 STATIC void Frag_Simulate(FragSystem *system, f32 dt)
 {
     s32 i;
-    Vec4 (*rotations)[3];
+    Vec4(*rotations)[3];
     FragVertex *vertices;
     FragMotion *motion;
     s32 remaining;

@@ -18,10 +18,10 @@ typedef struct VA_Node {
 typedef struct {
     VA_Node *free;
     VA_Node *used;
-    s32      available;
-    VA_Node  nodes[64];
+    s32 available;
+    VA_Node nodes[64];
     VA_Node *unusedBlocks;
-    s32      base;
+    s32 base;
 } VA_MemoryMgr;
 ASSERT_SIZE(VA_MemoryMgr, 0x414);
 

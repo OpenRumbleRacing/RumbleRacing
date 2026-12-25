@@ -17,13 +17,13 @@
 #include "vu0extra.h"
 
 typedef struct {
-    u8          unk_000[0x10];
-    Object   object;
-    Object3D   *object3D;
-    u8          unk_0A4[0xC];
+    u8 unk_000[0x10];
+    Object object;
+    Object3D *object3D;
+    u8 unk_0A4[0xC];
     LightingEnv lightEnv;
-    u8          unk_150[0x10];
-    f32         angle;
+    u8 unk_150[0x10];
+    f32 angle;
 } AR_ArrowMgr;
 ASSERT_SIZE(AR_ArrowMgr, 0x170);
 
@@ -34,9 +34,9 @@ extern CarActor *gCarList[8];
 extern CarActor *gLocalPlayers[2];
 
 void *Mem_cpy(void *dst, const void *src, s32 size);
-void  mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
-void  Object_Init(void *object, Object3D *model, s32 flags);
-void  Object_vAddObjectToDisplayList(void *object, void *camera);
+void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
+void Object_Init(void *object, Object3D *model, s32 flags);
+void Object_vAddObjectToDisplayList(void *object, void *camera);
 
 STATIC void AR_vAddArrowToCurrentViewport(s32 team, Object *object)
 {
@@ -55,7 +55,8 @@ STATIC void AR_vAddArrowToCurrentViewport(s32 team, Object *object)
         Mat_Load(&camera->worldToScreen);
         Vec_TransformLoaded(&screen, &object->center);
         size = 1.0f + 2.0f * (screen.w - 4.0f) / 26.0f;
-        size = size < 1.0f ? 1.0f : size > 3.0f ? 3.0f : size;
+        size = size < 1.0f ? 1.0f : size > 3.0f ? 3.0f
+                                                : size;
         scale.x = size;
         scale.y = size;
         scale.z = size;

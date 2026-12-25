@@ -20,21 +20,21 @@
 #define PN_HEIGHT 32
 
 typedef struct {
-    s32  vram;
-    s32  clutVram;
-    s32  psm;
-    s32  tbw;
-    s32  tw;
-    s32  th;
-    u8   unk_18[8];
+    s32 vram;
+    s32 clutVram;
+    s32 psm;
+    s32 tbw;
+    s32 tw;
+    s32 th;
+    u8 unk_18[8];
     Vec4 color;
 } PN_Name;
 ASSERT_SIZE(PN_Name, 0x30);
 
 typedef struct {
     PN_Name names[2];
-    s32     current;
-    u8      unk_64[0xC];
+    s32 current;
+    u8 unk_64[0xC];
 } PN_PlayerNameTextureMgr;
 ASSERT_SIZE(PN_PlayerNameTextureMgr, 0x70);
 
@@ -63,15 +63,15 @@ typedef struct {
 } VA_ZMemoryMgr;
 
 extern PN_PlayerNameTextureMgr *PN_gspCurrentPlayerNameTextureMgr;
-extern u8            FO_gtCLUTs[3][0x40];
-extern u8            VA_gsVMemoryMgr[0x410];
+extern u8 FO_gtCLUTs[3][0x40];
+extern u8 VA_gsVMemoryMgr[0x410];
 extern VA_ZMemoryMgr VA_gspZMemoryMgr[2];
-extern s32           gNumPlayers;
-extern CarActor     *gLocalPlayers[2];
+extern s32 gNumPlayers;
+extern CarActor *gLocalPlayers[2];
 
 void FO_vReleaseFontTextureMemory(void *font);
-s32  VA_iTextureAllocZ(s16 width, s16 height);
-s32  VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
+s32 VA_iTextureAllocZ(s16 width, s16 height);
+s32 VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
 void VA_vMemoryMgrFree(void *mgr, s32 data);
 void TX_vClearVRAMTextureZone(TX_TextureGroup *group, u32 id);
 void *Mem_set(void *dst, s32 value, s32 size);

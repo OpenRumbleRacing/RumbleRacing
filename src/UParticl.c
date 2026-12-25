@@ -28,7 +28,7 @@
 #include "utrkinfo.h"
 
 void *Mem_cpy(void *dst, const void *src, s32 size);
-void  ParticleFountain_UnPause(s32 id);
+void ParticleFountain_UnPause(s32 id);
 
 static ParticleTextureSource gParticleTextureSource[29] = {
     { 0x40, 0x3E0, 1, 1 },
@@ -101,19 +101,19 @@ ASSERT_SIZE(ParticleFountain, 0x50);
 #endif
 
 #define FOUNTAIN_GROUND_RELATIVE 1
-#define FOUNTAIN_ONE_PLAYER    2
-#define FOUNTAIN_PAUSED        4
-#define FOUNTAIN_FINISH_LINE   8
+#define FOUNTAIN_ONE_PLAYER      2
+#define FOUNTAIN_PAUSED          4
+#define FOUNTAIN_FINISH_LINE     8
 
 typedef struct {
     Particle base;
-    Mat44    matrix;
-    s32      flags;
-    f32      torqueX;
-    f32      torqueY;
-    f32      torqueZ;
+    Mat44 matrix;
+    s32 flags;
+    f32 torqueX;
+    f32 torqueY;
+    f32 torqueZ;
 #ifdef VERSION_RELEASE
-    u8       unk_D0[0x40];
+    u8 unk_D0[0x40];
 #endif
 } RotatingParticle;
 #ifdef VERSION_RELEASE
@@ -123,12 +123,12 @@ ASSERT_SIZE(RotatingParticle, 0xD0);
 #endif
 
 typedef struct {
-    Particle  base;
+    Particle base;
     Object3D *model;
 #ifdef VERSION_RELEASE
-    u8        unk_84[0x3C];
+    u8 unk_84[0x3C];
 #else
-    u8        unk_84[0xC];
+    u8 unk_84[0xC];
 #endif
 } O3DParticle;
 #ifdef VERSION_RELEASE
@@ -148,15 +148,15 @@ extern void *gpDebugSphere;
 
 typedef struct {
     ParticleSystem *system;
-    f32             depth;
+    f32 depth;
 } ParticleSystemListEntry;
 
 #define MAX_LISTED_SYSTEMS 500
 
 typedef struct {
-    ParticleSystemListEntry  entries[MAX_LISTED_SYSTEMS];
+    ParticleSystemListEntry entries[MAX_LISTED_SYSTEMS];
     ParticleSystemListEntry *sorted[MAX_LISTED_SYSTEMS];
-    s32                      count;
+    s32 count;
 } ParticleSystemList;
 
 static ParticleFountain *gspParticleFountainList;
@@ -167,7 +167,7 @@ typedef struct {
     f32 x;
     f32 y;
     f32 z;
-    u8  unk_10[0x10];
+    u8 unk_10[0x10];
 } TrackPoint;
 ASSERT_SIZE(TrackPoint, 0x20);
 
@@ -181,7 +181,7 @@ extern u8 gSplitScreen;
 #define LENGTH(x) (0.0009765625f * (64.0f * (x)))
 
 typedef struct {
-    u8  unk_00[0x14];
+    u8 unk_00[0x14];
     s32 kind;
     s32 texture;
     s32 flags;
@@ -201,7 +201,7 @@ typedef struct {
 
 typedef struct {
     s32 id;
-    u8  unk_04[4];
+    u8 unk_04[4];
     f32 x, y, z;
     s32 kinds[2];
     s32 bursts[2];
@@ -228,7 +228,7 @@ void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
 
 typedef union {
     u128 quad;
-    u64  dwords[2];
+    u64 dwords[2];
 } GifData;
 
 static inline ParticleInfo *ParticleInfo_Get(s32 kind)
@@ -273,21 +273,21 @@ static inline void ParticleInfo_Patch(s32 kind, Vec4 *color, Vec4 *endColor, Vec
 }
 
 typedef struct {
-    s32       count;
+    s32 count;
     Particle *particles;
 } ParticleSequence;
 
 extern Camera *gpCurrentCamera;
-extern s32     gFrameIndex;
-extern u32     gCpuLoadMonitoring[20];
+extern s32 gFrameIndex;
+extern u32 gCpuLoadMonitoring[20];
 
 void *Camera_SelectCamera(Camera *camera);
 void *SFXUtil_GifPacket_Start(void);
-void  SFXUtil_GifPacket_End(void);
-void  SFXUtil_GifPacket_AddQuad(ScreenPoint *points, s32 *order, u8 r, u8 g, u8 b, u8 a);
-void  SFXUtil_GifPacket_DefineTextureAndDrawMode(u128 tex0, s32 mode);
-s32   Object3D_boAddObjectToDisplayList(Object3D *model, Camera *camera, Mat44 *matrix);
-s32   UAudio_AddTravelSound(u16 sound, Vec4 *position, f32 a, f32 b);
+void SFXUtil_GifPacket_End(void);
+void SFXUtil_GifPacket_AddQuad(ScreenPoint *points, s32 *order, u8 r, u8 g, u8 b, u8 a);
+void SFXUtil_GifPacket_DefineTextureAndDrawMode(u128 tex0, s32 mode);
+s32 Object3D_boAddObjectToDisplayList(Object3D *model, Camera *camera, Mat44 *matrix);
+s32 UAudio_AddTravelSound(u16 sound, Vec4 *position, f32 a, f32 b);
 
 #ifdef __MWERKS__
 static inline void Vec_Bounce(void *v, const void *n, const f32 *bounce)
@@ -380,7 +380,10 @@ static inline void Vec_StepColor(void *out, const void *color, const void *speed
 
 static inline f32 Misc_BitsToFloat(s32 value)
 {
-    union { u32 u; f32 f; } bits;
+    union {
+        u32 u;
+        f32 f;
+    } bits;
 
     bits.u = ((u32)value << 9 >> 9) | 0x3F800000;
     return bits.f - 1.0f;
@@ -460,30 +463,30 @@ static inline void ParticleSystem_ResetCenter(ParticleSystem *system)
     }
 }
 
-#define ParticleSystem_SETUP_TRANSFORMATION(system, out)                                                    \
-    {                                                                                                       \
-        if ((system)->flags & PARTICLE_LOCAL) {                                                             \
-            if ((system)->parent) {                                                                         \
-                if ((system)->flags & PARTICLE_LOCAL_MATRIX) {                                              \
-                    Mat_Load(&(system)->matrix);                                                            \
-                    Mat_MulLoaded(&(out), (system)->parent);                                                \
-                    Camera_SetupTransformation(NULL, &(out));                                               \
-                } else if ((system)->flags & PARTICLE_LOCAL_POSITION) {                                     \
-                    CopyQuad(&(out).row[0], &(system)->matrix.row[0]);                                      \
-                    CopyQuad(&(out).row[1], &(system)->matrix.row[1]);                                      \
-                    CopyQuad(&(out).row[2], &(system)->matrix.row[2]);                                      \
-                    Vec_Add(&(out).row[3], &(system)->matrix.row[3], &(system)->parent->row[3]);            \
-                    (out).row[3].w = 1.0f;                                                                  \
-                    Camera_SetupTransformation(NULL, &(out));                                               \
-                } else {                                                                                    \
-                    Camera_SetupTransformation(NULL, &(system)->matrix);                                    \
-                }                                                                                           \
-            } else {                                                                                        \
-                Camera_SetupTransformation(NULL, &(system)->matrix);                                        \
-            }                                                                                               \
-        } else {                                                                                            \
-            Camera_SetupTransformation(NULL, NULL);                                                         \
-        }                                                                                                   \
+#define ParticleSystem_SETUP_TRANSFORMATION(system, out) \
+    { \
+        if ((system)->flags & PARTICLE_LOCAL) { \
+            if ((system)->parent) { \
+                if ((system)->flags & PARTICLE_LOCAL_MATRIX) { \
+                    Mat_Load(&(system)->matrix); \
+                    Mat_MulLoaded(&(out), (system)->parent); \
+                    Camera_SetupTransformation(NULL, &(out)); \
+                } else if ((system)->flags & PARTICLE_LOCAL_POSITION) { \
+                    CopyQuad(&(out).row[0], &(system)->matrix.row[0]); \
+                    CopyQuad(&(out).row[1], &(system)->matrix.row[1]); \
+                    CopyQuad(&(out).row[2], &(system)->matrix.row[2]); \
+                    Vec_Add(&(out).row[3], &(system)->matrix.row[3], &(system)->parent->row[3]); \
+                    (out).row[3].w = 1.0f; \
+                    Camera_SetupTransformation(NULL, &(out)); \
+                } else { \
+                    Camera_SetupTransformation(NULL, &(system)->matrix); \
+                } \
+            } else { \
+                Camera_SetupTransformation(NULL, &(system)->matrix); \
+            } \
+        } else { \
+            Camera_SetupTransformation(NULL, NULL); \
+        } \
     }
 
 static inline ParticleInfo *ParticleSystem_GetInfo(ParticleSystem *system, s32 kind)
@@ -1632,20 +1635,20 @@ STATIC void Particle_UpdateARGB(Particle *particle, const Vec4 *speed, const Vec
 
     Vec_StepColor(limits, color, speed, end, dt);
     flags = particle->flags;
-#define STEP(c)                                     \
-    if (*(s32 *)&speed->c < 0) {                    \
-        color->c = limits[0].c;                     \
-    } else if (*(s32 *)&speed->c != 0) {            \
-        color->c = limits[1].c;                     \
+#define STEP(c) \
+    if (*(s32 *)&speed->c < 0) { \
+        color->c = limits[0].c; \
+    } else if (*(s32 *)&speed->c != 0) { \
+        color->c = limits[1].c; \
     }
     STEP(x)
     STEP(y)
     STEP(z)
     STEP(w)
 #undef STEP
-#define TEST(c, flag)                               \
-    if (*(s32 *)&color->c == *(s32 *)&end->c) {     \
-        flags |= flag;                              \
+#define TEST(c, flag) \
+    if (*(s32 *)&color->c == *(s32 *)&end->c) { \
+        flags |= flag; \
     }
     TEST(x, P_FADED_R)
     TEST(y, P_FADED_G)
@@ -1665,23 +1668,23 @@ STATIC void Particle_TemperatureRampARGB(Particle *particle, const Vec4 *speed, 
     color = &particle->color;
     flags = particle->flags;
     Vec_Scale(&delta, speed, dt);
-#define STEP(c, flag)                               \
-    if (delta.c > 0.0f) {                           \
-        value = color->c + delta.c;                 \
-        if (value >= end->c) {                      \
-            color->c = end->c;                      \
-            flags |= flag;                          \
-        } else {                                    \
-            color->c = value;                       \
-        }                                           \
-    } else if (delta.c < 0.0f) {                    \
-        value = color->c + delta.c;                 \
-        if (value <= end->c) {                      \
-            color->c = end->c;                      \
-            flags |= flag;                          \
-        } else {                                    \
-            color->c = value;                       \
-        }                                           \
+#define STEP(c, flag) \
+    if (delta.c > 0.0f) { \
+        value = color->c + delta.c; \
+        if (value >= end->c) { \
+            color->c = end->c; \
+            flags |= flag; \
+        } else { \
+            color->c = value; \
+        } \
+    } else if (delta.c < 0.0f) { \
+        value = color->c + delta.c; \
+        if (value <= end->c) { \
+            color->c = end->c; \
+            flags |= flag; \
+        } else { \
+            color->c = value; \
+        } \
     }
     STEP(w, P_FADED_A)
     if (!(flags & P_FADED_B)) {
@@ -2005,15 +2008,15 @@ STATIC void ParticleSystem_RenderSimple(ParticleSystem *system, VM_Viewport *vie
     index = system->first;
     batch = SIMPLE_AT(system, index);
     count = 0;
-#define SEND_BATCH()                                                    \
-    if (flags & PI_SPRITE) {                                            \
-        sprites.count = count;                                          \
-        sprites.particles = batch;                                      \
-        mgr->format->addDataSequence((VP_DataSequence *)&sprites);      \
-    } else {                                                            \
-        points.count = count;                                           \
-        points.particles = batch;                                       \
-        mgr->format->addDataSequence((VP_DataSequence *)&points);       \
+#define SEND_BATCH() \
+    if (flags & PI_SPRITE) { \
+        sprites.count = count; \
+        sprites.particles = batch; \
+        mgr->format->addDataSequence((VP_DataSequence *)&sprites); \
+    } else { \
+        points.count = count; \
+        points.particles = batch; \
+        mgr->format->addDataSequence((VP_DataSequence *)&points); \
     }
     for (i = 0; i < system->count; i++) {
         if (index >= system->capacity) {

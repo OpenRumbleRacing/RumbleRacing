@@ -14,35 +14,35 @@
 #include "vu0.h"
 
 typedef struct {
-    u8     unk_00[4];
-    s32    flags;
-    u8     unk_08[0x38];
+    u8 unk_00[4];
+    s32 flags;
+    u8 unk_08[0x38];
     Mat44 *target;
-    u8     unk_44[0x40];
-    s32    maxBolts;
+    u8 unk_44[0x40];
+    s32 maxBolts;
 } Lightning;
 
 #define SYSTEM_DESTROY 0x80000000
 
 typedef struct Thief {
-    struct Thief   *next;
-    s32             flags;
-    u8              unk_08[0x38];
-    Vec4            position;
-    f32             radius;
-    u32             innerColor;
-    u32             outerColor;
-    f32             sparkTimer;
-    f32             beamTimer;
-    u8              unk_64[8];
+    struct Thief *next;
+    s32 flags;
+    u8 unk_08[0x38];
+    Vec4 position;
+    f32 radius;
+    u32 innerColor;
+    u32 outerColor;
+    f32 sparkTimer;
+    f32 beamTimer;
+    u8 unk_64[8];
     PhysicalObject *victim;
-    Lightning      *sparks;
-    Lightning      *beam;
-    Lightning      *unk_78;
+    Lightning *sparks;
+    Lightning *beam;
+    Lightning *unk_78;
 } Thief;
 
 extern Thief *gThiefList;
-extern Vec4   gvec4flt_zero;
+extern Vec4 gvec4flt_zero;
 
 void Lightning_Strike(Lightning *system, Vec4 *from, Vec4 *to);
 

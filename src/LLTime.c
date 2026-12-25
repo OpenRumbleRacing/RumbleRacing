@@ -11,8 +11,8 @@
 typedef struct {
     s64 last;
     s64 first;
-    u8  running;
-    u8  unk_11[7];
+    u8 running;
+    u8 unk_11[7];
 } TI_Counter;
 
 typedef struct {

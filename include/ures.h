@@ -11,16 +11,16 @@
 
 typedef struct Resource {
     void *data;
-    s32  actorID;
+    s32 actorID;
     void (*destroy)(struct Resource *);
     struct Resource *next;
     struct Resource *prev;
-    s32  unk_14;
-    s32  flags;
-    s32  key1;
-    s32  key2;
-    u32  size;
-    s32  scripts[3];
+    s32 unk_14;
+    s32 flags;
+    s32 key1;
+    s32 key2;
+    u32 size;
+    s32 scripts[3];
 } Resource;
 
 typedef struct {
@@ -38,14 +38,14 @@ typedef struct {
     s32 id;
 } ResChunk;
 
-void      Resources_InitModule(void);
-s32       Resources_IsAlreadyThere(Resource *res);
-void      Resources_Del(Resource *res);
-void      Resources_CloseModule(void);
-void     *Resources_GetDataInBuffer(void *buf, u32 size, u32 tag, s32 id);
+void Resources_InitModule(void);
+s32 Resources_IsAlreadyThere(Resource *res);
+void Resources_Del(Resource *res);
+void Resources_CloseModule(void);
+void *Resources_GetDataInBuffer(void *buf, u32 size, u32 tag, s32 id);
 ResChunk *Resources_GetChunkInBuffer(void *buf, u32 size, u32 tag, s32 id);
-void      Resources_UpdateOldResourceTime(Resource *res);
-void      Resources_Add(Resource *res);
+void Resources_UpdateOldResourceTime(Resource *res);
+void Resources_Add(Resource *res);
 Resource *Resources_Get(s32 key1, s32 key2);
 #ifdef VERSION_RELEASE
 Resource *Resources_Find(s32 key1, s32 key2);

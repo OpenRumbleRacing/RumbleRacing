@@ -23,7 +23,7 @@ ORIG_release := orig/release/SLUS_201.74 config/release/symbols.txt
 ORIG  := $(or $(ORIG_$(VERSION)),$(error VERSION=$(VERSION): use proto or release))
 TOOLS := tools/mwcps2-2.4-001213/mwccps2.exe
 
-.PHONY: help symbols vu data quick permute asm list verify equiv diff match progress names threshold clean check-orig check-tools proto-only proto prototype release
+.PHONY: help symbols vu data format format-check quick permute asm list verify equiv diff match progress names threshold clean check-orig check-tools proto-only proto prototype release
 
 help:
 	@echo 'Targets:'
@@ -35,6 +35,7 @@ help:
 	@echo '  make quick [FUNC=<Name>]      the same check, faster, with diffs for a named function'
 	@echo '  make vu                       assemble the VU micro code and compare it with the image'
 	@echo '  make data                     compare the named tables and strings of src/ with the image'
+	@echo '  make format                   format src/ and include/ with .clang-format (format-check only looks)'
 	@echo '  make permute FUNC=<Name>      reorder a function for 45 s, keep the closest version'
 	@echo '  make progress prototype       run the match check and draw progress.svg / .png'
 	@echo '  make progress release         the same for the release: progress-release.svg / .png'
@@ -82,6 +83,14 @@ match: check-orig check-tools
 
 quick: check-orig check-tools
 	@$(PYTHON) tools/quick.py $(FUNC)
+
+CLANG_FORMAT ?= $(or $(shell command -v clang-format),$(lastword $(sort $(wildcard $(HOME)/.vscode/extensions/ms-vscode.cpptools*/LLVM/bin/clang-format))),clang-format)
+
+format:
+	@$(CLANG_FORMAT) -i src/*.c include/*.h
+
+format-check:
+	@$(CLANG_FORMAT) --dry-run -Werror src/*.c include/*.h && echo 'all files have the correct format'
 
 vu: check-orig
 	@$(PYTHON) tools/vu.py

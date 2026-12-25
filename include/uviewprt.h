@@ -13,14 +13,14 @@ struct Camera;
 
 typedef struct {
     f32 depth;
-    u8  flags;
+    u8 flags;
 } TK_VisEntry;
 
 #define TK_SELECTED 1
 #define TK_IN_VIEW  2
 #define TK_CLIPPED  4
 #ifdef VERSION_RELEASE
-#define TK_TOO_FAR  8
+#define TK_TOO_FAR 8
 #endif
 
 enum {
@@ -35,10 +35,10 @@ enum {
 
 typedef struct TK_TrackVisibility {
     TK_VisEntry entries[251];
-    struct DS_Batch   *batches[2][TK_BATCHES];
-    struct DS_Batch   *restoreBatch;
-    s32         count;
-    s32         bufferIndex;
+    struct DS_Batch *batches[2][TK_BATCHES];
+    struct DS_Batch *restoreBatch;
+    s32 count;
+    s32 bufferIndex;
 } TK_TrackVisibility;
 
 typedef struct {
@@ -56,12 +56,12 @@ typedef struct {
 } VM_Viewport;
 
 typedef struct {
-    void        *trackObject;
+    void *trackObject;
     VM_Viewport *spCurrent;
-    VM_Viewport  viewports[2];
-    s32          numUsed;
-    s32          numDisplayLists;
-    s32          firstDisplayList;
+    VM_Viewport viewports[2];
+    s32 numUsed;
+    s32 numDisplayLists;
+    s32 firstDisplayList;
 } VM_ViewportMgr;
 ASSERT_SIZE(VM_ViewportMgr, 0x234C);
 

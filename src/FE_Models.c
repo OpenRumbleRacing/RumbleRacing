@@ -46,52 +46,52 @@ typedef struct {
     f32 height;
 } FE_CameraBehavior;
 
-extern Camera            *gpCurrentCamera;
-extern DriverID         pDriverID[36];
-extern s32                gNumCarsInRace;
-extern s32                gSimuTickLastFrameDuration;
-extern u32                gDisplayMask;
-extern s16                gOdev;
-extern volatile f32       gScrnY_ModScale;
-extern Vec4               gFrontEndCarPosition[2];
-extern GlowDefList        gGlowDefsThisFrame;
+extern Camera *gpCurrentCamera;
+extern DriverID pDriverID[36];
+extern s32 gNumCarsInRace;
+extern s32 gSimuTickLastFrameDuration;
+extern u32 gDisplayMask;
+extern s16 gOdev;
+extern volatile f32 gScrnY_ModScale;
+extern Vec4 gFrontEndCarPosition[2];
+extern GlowDefList gGlowDefsThisFrame;
 
-extern s32                gCarsPerViewport;
-extern f32                gCameraCircleRate;
-extern Vec4               gvec4flt_1pCarFocus;
-extern Vec4               gvec4flt_2pCarFocus1;
-extern Vec4               gvec4flt_2pCarFocus2;
-extern u8                 gDropCar;
-extern f32                gDefaultCameraYaw;
-extern FE_VehicleState    gVehicleControl[2];
-extern FE_CameraBehavior  gCameraBehavior[2];
-extern LightingEnv        gFE_LightEnv2;
-extern LightingEnv        gFE_LightEnv;
+extern s32 gCarsPerViewport;
+extern f32 gCameraCircleRate;
+extern Vec4 gvec4flt_1pCarFocus;
+extern Vec4 gvec4flt_2pCarFocus1;
+extern Vec4 gvec4flt_2pCarFocus2;
+extern u8 gDropCar;
+extern f32 gDefaultCameraYaw;
+extern FE_VehicleState gVehicleControl[2];
+extern FE_CameraBehavior gCameraBehavior[2];
+extern LightingEnv gFE_LightEnv2;
+extern LightingEnv gFE_LightEnv;
 
-void     Camera_SetViewport(Camera *camera, s32 update, f32 x, f32 y, f32 w, f32 h);
-void     Camera_SetYawPitchRoll(f32 yaw, f32 pitch, f32 roll, Camera *camera, s32 update);
-void    *Camera_SelectCamera(Camera *camera);
-void     TK_vAddVisibleTrackToDisplayList(void *visibility, void *camera, void *trackObject);
+void Camera_SetViewport(Camera *camera, s32 update, f32 x, f32 y, f32 w, f32 h);
+void Camera_SetYawPitchRoll(f32 yaw, f32 pitch, f32 roll, Camera *camera, s32 update);
+void *Camera_SelectCamera(Camera *camera);
+void TK_vAddVisibleTrackToDisplayList(void *visibility, void *camera, void *trackObject);
 Vehicle *CarInit_CreateVehiclePhysicsFrontEnd(s32 player, Vec4 *position, u16 number, void *data, LightingEnv *env);
-void     TG_vFreeTextureGroupID(s32 id);
-void     VM_vSetViewportMgrAssociatedTrackObject(void *object);
-void     VM_vSetCurrentViewportAssociatedCamera(Camera *camera);
-void     VM_vPrepareViewportMgr(void);
-void     VM_vComputeAllViewportsTrackVisibility(void);
-void     VM_vAddCurrentViewportObjectsToDisplayList(void);
-void     FO_vSetCurrentViewportFromCamera(void *camera);
-void     PR_vSetCurrentViewportFromCamera(void *camera);
-void     Sfx_RenderAllEffects(VM_Viewport *viewport);
-void     Sfx_RenderAllEffectsAfterRoadLayers(VM_Viewport *viewport);
-void     Object_Init(VehicleObject *object, void *model, s32 flags);
-void     Object_vAddObjectToDisplayList(VehicleObject *object, Camera *camera);
-void     mat44flt_EulerAngles(Mat44 *matrix, f32 a, f32 b, f32 c);
-void     ColGlow_RenderAllGlowInCurrentList(VM_Viewport *viewport);
+void TG_vFreeTextureGroupID(s32 id);
+void VM_vSetViewportMgrAssociatedTrackObject(void *object);
+void VM_vSetCurrentViewportAssociatedCamera(Camera *camera);
+void VM_vPrepareViewportMgr(void);
+void VM_vComputeAllViewportsTrackVisibility(void);
+void VM_vAddCurrentViewportObjectsToDisplayList(void);
+void FO_vSetCurrentViewportFromCamera(void *camera);
+void PR_vSetCurrentViewportFromCamera(void *camera);
+void Sfx_RenderAllEffects(VM_Viewport *viewport);
+void Sfx_RenderAllEffectsAfterRoadLayers(VM_Viewport *viewport);
+void Object_Init(VehicleObject *object, void *model, s32 flags);
+void Object_vAddObjectToDisplayList(VehicleObject *object, Camera *camera);
+void mat44flt_EulerAngles(Mat44 *matrix, f32 a, f32 b, f32 c);
+void ColGlow_RenderAllGlowInCurrentList(VM_Viewport *viewport);
 
 #ifdef VERSION_RELEASE
 extern u32 gCpuLoadMonitoring[20];
 
-void     UAudio_ResendCarData(s32 player);
+void UAudio_ResendCarData(s32 player);
 #endif
 
 #define FE_VEHICLE(player) ((Vehicle *)pFEndData->vehicles[player])
@@ -147,24 +147,24 @@ static inline void Vec_AddScaled3By(f32 s, void *d, const void *b, const void *a
 }
 #endif
 
-#define FE_SIN(angle) MA_fpSinTable_g[FloatToInt(angle) & 0x3FFF]
+#define FE_SIN(angle)   MA_fpSinTable_g[FloatToInt(angle) & 0x3FFF]
 #define FE_YAW_TO_ANGLE ANGLE_UNITS
 #define FE_FRAME_TIME   0.0166f
 
-#define SET_VEC3(v, a, b, c) ((v).x = (a), (v).y = (b), (v).z = (c))
+#define SET_VEC3(v, a, b, c)    ((v).x = (a), (v).y = (b), (v).z = (c))
 #define SET_VEC4(v, a, b, c, d) ((v).x = (a), (v).y = (b), (v).z = (c), (v).w = (d))
 
-#define FE_MOVE_CAMERA(player, axis, amount)                                                            \
-    Vec_AddScaled3By(amount, &pFEndData->camera[player]->world.row[3],                                    \
-                   &pFEndData->camera[player]->world.row[axis],                                         \
-                   &pFEndData->camera[player]->world.row[3])
+#define FE_MOVE_CAMERA(player, axis, amount) \
+    Vec_AddScaled3By(amount, &pFEndData->camera[player]->world.row[3], \
+                     &pFEndData->camera[player]->world.row[axis], \
+                     &pFEndData->camera[player]->world.row[3])
 
-#define FE_PLACE_CARS(x0, z0, x1, z1)                                       \
-    (gFrontEndCarPosition[0].x = (x0), gFrontEndCarPosition[0].z = (z0),    \
+#define FE_PLACE_CARS(x0, z0, x1, z1) \
+    (gFrontEndCarPosition[0].x = (x0), gFrontEndCarPosition[0].z = (z0), \
      gFrontEndCarPosition[1].x = (x1), gFrontEndCarPosition[1].z = (z1))
 
-#define FE_SetViewportScissor(camera)                                                                   \
-    DS_SetScissor((camera)->viewX, (camera)->viewX + (camera)->viewW - 1.0f, (camera)->viewY / 2.0f,    \
+#define FE_SetViewportScissor(camera) \
+    DS_SetScissor((camera)->viewX, (camera)->viewX + (camera)->viewW - 1.0f, (camera)->viewY / 2.0f, \
                   (camera)->viewY / 2.0f + (camera)->halfViewH - 1.0f)
 
 static inline void FE_SinCos(f32 yaw, f32 *s, f32 *c)

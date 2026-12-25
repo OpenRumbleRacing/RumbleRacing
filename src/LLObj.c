@@ -15,7 +15,7 @@ typedef struct {
 } OL_CLUTCacheEntry;
 
 typedef struct {
-    u8  used[0x40];
+    u8 used[0x40];
     OL_CLUTCacheEntry entries[0x40];
     s32 count;
     s32 unk_444[3];
@@ -30,9 +30,9 @@ extern Mat44 gmat44fltIdentity;
 f32 floorf(f32 x);
 
 typedef struct {
-    u8   unk_00[0xC];
-    f32  depthOffset;
-    s32  color[4];
+    u8 unk_00[0xC];
+    f32 depthOffset;
+    s32 color[4];
     Vec4 offset;
     Vec4 eye;
 } OL_EnvParams;
@@ -70,8 +70,7 @@ OL_Object *OL_spParseObjectFromStream(u8 *stream, TG_TextureGroupManager *mgr)
     OL_FileHeader *header = (OL_FileHeader *)(base + 0x10);
 
     stream = base + 0x18;
-    object = (OL_Object *)(mem = (u8 *)Circular_MemAllocFunc(header->numElements * sizeof(OL_Element) + sizeof(OL_Object)
-                                      + (header->numElements - 1) * sizeof(OL_Element *), 2, 0x10));
+    object = (OL_Object *)(mem = (u8 *)Circular_MemAllocFunc(header->numElements * sizeof(OL_Element) + sizeof(OL_Object) + (header->numElements - 1) * sizeof(OL_Element *), 2, 0x10));
     object->extra = NULL;
     object->stream = base;
     object->header = header;

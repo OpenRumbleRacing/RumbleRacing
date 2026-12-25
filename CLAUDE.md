@@ -77,6 +77,7 @@ make equiv [FUNC=<Name>]       # behavioural check via clang; NOT a match check
 make diff FUNC=<Name>          # compile its translation unit and diff
 make vu                        # src/*.dsm (VU micro code) vs the image, byte for byte
 make data                      # named tables and strings vs the image; `make match` does not check these
+make format                    # clang-format on src/*.c and include/*.h, rules in .clang-format; `make format-check` only looks
 tools/addfuncs.py BATCH        # insert functions into src/ in link order
 tools/gen_src.py               # refresh the STUB()/GLOBAL() entries for what is not written
 ```

@@ -22,17 +22,17 @@
 
 typedef struct {
     ActorDef base;
-    Camera  *camera;
-    f32      radius;
+    Camera *camera;
+    f32 radius;
 } CameraActorDef;
 
-extern Camera      *gpCurrentCamera;
+extern Camera *gpCurrentCamera;
 extern CameraTarget gCameraTarget[];
-extern f32         *MA_fpLog2Table_g;
-extern u32          gCpuLoadMonitoring[20];
+extern f32 *MA_fpLog2Table_g;
+extern u32 gCpuLoadMonitoring[20];
 
-f32  tanf(f32 x);
-s32  ActBase_BasicExeCmd(s32 cmd, Actor *actor, void *arg1, void *arg2);
+f32 tanf(f32 x);
+s32 ActBase_BasicExeCmd(s32 cmd, Actor *actor, void *arg1, void *arg2);
 void mat44flt_EulerAngles(f32 a, f32 b, f32 c, Mat44 *matrix);
 void mat44flt_Transpose33Into(f32 (*src)[4], f32 (*dst)[4]);
 void Interface_GetNearestValidTerrainInfo(TrkPoly **poly, Vec4 *position, f32 *height, Vec4 *normal);
@@ -236,7 +236,10 @@ static inline f32 UnsignedToFloat(u32 x)
 
 static inline s32 FloatBits(f32 x)
 {
-    union { f32 f; s32 i; } u;
+    union {
+        f32 f;
+        s32 i;
+    } u;
 
     u.f = x;
     return u.i;
@@ -928,7 +931,7 @@ void Camera_UpdateClippingPlanesWithScaleFactor(Camera *camera, Vec4 *invScale)
         Mat_Load(&toObject);
         Vec_RotateSixLoaded(camera->planes, planes);
     } else {
-        mat44flt_Transpose33Into((f32 (*)[4])&camera->object, (f32 (*)[4])&rotation);
+        mat44flt_Transpose33Into((f32(*)[4]) & camera->object, (f32(*)[4]) & rotation);
         Mat_Load(&camera->world);
         Mat_MulLoaded(&rotation, &rotation);
         Mat_Load(&rotation);

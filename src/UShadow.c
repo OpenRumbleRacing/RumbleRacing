@@ -26,44 +26,44 @@ extern u8 VA_gsVMemoryMgr[0x410];
 void VA_vMemoryMgrFree(void *mgr, void *data);
 
 typedef struct {
-    u8             clut[256][4];
-    TrkCell    *cells[20];
-    u8             unk_450[0x28];
-    s32            vram;
-    Camera        *camera;
-    s32            unk_480;
+    u8 clut[256][4];
+    TrkCell *cells[20];
+    u8 unk_450[0x28];
+    s32 vram;
+    Camera *camera;
+    s32 unk_480;
     ShadowPolygon *polygons;
-    s32            maxPolygons;
-    s32            numPolygons;
-    Vec4           min;
-    Vec4           max;
-    Vec4           minStart;
-    Vec4           maxStart;
-    Vec4           scale;
-    Vec4           center;
-    f32            radius;
-    u8             clipping;
-    u8             unk_4F5[3];
-    f32            alpha;
-    f32            alphaScale;
-    s32            width;
-    s32            height;
-    u8             inScratchpad;
-    u8             unk_509[3];
-    f32            groundOffset;
-    s32            displayList;
-    u8             unk_514[0xC];
+    s32 maxPolygons;
+    s32 numPolygons;
+    Vec4 min;
+    Vec4 max;
+    Vec4 minStart;
+    Vec4 maxStart;
+    Vec4 scale;
+    Vec4 center;
+    f32 radius;
+    u8 clipping;
+    u8 unk_4F5[3];
+    f32 alpha;
+    f32 alphaScale;
+    s32 width;
+    s32 height;
+    u8 inScratchpad;
+    u8 unk_509[3];
+    f32 groundOffset;
+    s32 displayList;
+    u8 unk_514[0xC];
 } SH_ShadowMgr;
 ASSERT_SIZE(SH_ShadowMgr, 0x520);
 
-extern SH_ShadowMgr       *SH_gspCurrentShadowMgr;
-extern s32                 SH_gipShadowSizes[4][2];
-extern s32                 gSequenceCounters[8];
-extern s32                 gPrimitiveCounters[8];
-extern s32                 gFrameIndex;
-extern s16                 gOdev;
+extern SH_ShadowMgr *SH_gspCurrentShadowMgr;
+extern s32 SH_gipShadowSizes[4][2];
+extern s32 gSequenceCounters[8];
+extern s32 gPrimitiveCounters[8];
+extern s32 gFrameIndex;
+extern s16 gOdev;
 
-s32  VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
+s32 VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
 
 void OL_vUpdateCounters(OL_Element *element);
 
@@ -74,10 +74,10 @@ void Camera_SetAspectRatio(Camera *camera, f32 x, f32 y, s32 update);
 #define SH_FRAME_BLOCK (gFrameIndex & 1 ? 0x700 : 0)
 
 #define GS_FRAME(page, width, psm, mask) ((s64)(page) | (s64)(width) << 16 | (s64)(psm) << 24 | (s64)(mask) << 32)
-#define GS_TEX0(block, width, psm, tw, th, tcc, clut, load)                                                         \
-    ((s64)(clut) << 37 |                                                                                            \
-     ((s64)(th) << 30 | ((s64)(tw) << 26 | ((s64)(width) << 14 | (s64)(psm) << 20 | (s64)(block))) |                 \
-      (s64)(tcc) << 34) |                                                                                            \
+#define GS_TEX0(block, width, psm, tw, th, tcc, clut, load) \
+    ((s64)(clut) << 37 | \
+     ((s64)(th) << 30 | ((s64)(tw) << 26 | ((s64)(width) << 14 | (s64)(psm) << 20 | (s64)(block))) | \
+      (s64)(tcc) << 34) | \
      (s64)(load) << 61)
 
 static inline void SH_SetFrame(s32 block, s32 width, s32 psm, u32 mask)
@@ -94,21 +94,21 @@ static inline void SH_SetFrame(s32 block, s32 width, s32 psm, u32 mask)
 }
 
 #define SH_CentreXYOffset(width, height) \
-{ \
-    s32 x; \
-    s32 y; \
-    DS_Context *context; \
-    y = 0x800 - (height) / 2; \
-    x = 0x800 - (width) / 2; \
-    y <<= 4; \
-    x <<= 4; \
-    context = DS_gspCurrentDisplayState->contexts; \
-    context->xyoffset = (s64)x | (s64)y << 32; \
-    context->changed |= DS_CTX_XYOFFSET; \
-    context++; \
-    context->xyoffset = (s64)x | (s64)y << 32; \
-    context->changed |= DS_CTX_XYOFFSET; \
-}
+    { \
+        s32 x; \
+        s32 y; \
+        DS_Context *context; \
+        y = 0x800 - (height) / 2; \
+        x = 0x800 - (width) / 2; \
+        y <<= 4; \
+        x <<= 4; \
+        context = DS_gspCurrentDisplayState->contexts; \
+        context->xyoffset = (s64)x | (s64)y << 32; \
+        context->changed |= DS_CTX_XYOFFSET; \
+        context++; \
+        context->xyoffset = (s64)x | (s64)y << 32; \
+        context->changed |= DS_CTX_XYOFFSET; \
+    }
 
 static inline void SH_SetXYOffset(s32 ofx, s32 ofy, s32 half)
 {
@@ -245,8 +245,14 @@ STATIC void SH_vSetShadowSize(s32 width, s32 height)
     Camera_SetAspectRatio(mgr->camera, mgr->width / mgr->height, 1.0f, 0);
 }
 
-static inline f32 SH_Near(VM_Viewport *v) { return v->lodDistances[0]; }
-static inline f32 SH_Far(VM_Viewport *v) { return v->lodDistances[1]; }
+static inline f32 SH_Near(VM_Viewport *v)
+{
+    return v->lodDistances[0];
+}
+static inline f32 SH_Far(VM_Viewport *v)
+{
+    return v->lodDistances[1];
+}
 
 STATIC void SH_vSetShadowSizeFromLOD(Camera *camera, Vec4 *position)
 {

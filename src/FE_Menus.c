@@ -5,6 +5,13 @@
  * Each screen function draws the menu, reads the controller, and sets the selected options in
  * the front end data. This file also saves the game data to the memory card and loads the data
  * from the card.
+ *
+ * Note: The length of the text in this file can change the machine code that the
+ * compiler makes. The compiler loads some constants in a different order, and then
+ * one or two functions do not match. This occurs also when you change only a
+ * comment, an empty line or the length of the path of the file. After each change,
+ * do the match check for the two versions. If a function that you did not change
+ * does not match, make this note longer or shorter before you change the code.
  */
 
 #include "types.h"
@@ -22,73 +29,73 @@
 #define __abs(x) ((x) < 0 ? -(x) : (x))
 #endif
 
-int   sprintf(char *out, const char *fmt, ...);
+int sprintf(char *out, const char *fmt, ...);
 char *strcpy(char *dst, const char *src);
 char *strcat(char *dst, const char *src);
-s32   strcmp(const char *a, const char *b);
-s32   strcasecmp(const char *a, const char *b);
-u32   strlen(const char *s);
+s32 strcmp(const char *a, const char *b);
+s32 strcasecmp(const char *a, const char *b);
+u32 strlen(const char *s);
 char *FE_FindTextRes(s32 id);
-void  FE_DrawString(s32 r, s32 g, s32 b, const char *str, s32 x, s32 y, s32 justify);
-void  FE_DrawInt32(s32 r, s32 g, s32 b, s32 value, s32 x, s32 y, s32 justify);
-void  FE_DrawTime(s32 r, s32 g, s32 b, s32 x, s32 y, s32 time);
-void  FE_FillRect(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 alpha);
-void  FE_FrameRect(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 width, s32 alpha);
-void  FE_DrawLine(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 width, s32 alpha);
-void  FE_DecorateFrame(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 style);
-s32   FE_DrawStringBox(s32 r, s32 g, s32 b, const char *str, s32 x0, s32 y0, s32 x1, s32 y1, s32 justify);
-void  FE_SelectFont(s32 font);
-void  FE_SetFontDropShadow(f32 distance, f32 opacity);
-void  FE_SetFontGlow(f32 glow);
-void  FE_SetFontOpacity(f32 opacity);
-void  FE_SetImageOpacity(f32 opacity);
-u8    FE_CheckInput(s32 buttons, s32 player, s32 repeat);
+void FE_DrawString(s32 r, s32 g, s32 b, const char *str, s32 x, s32 y, s32 justify);
+void FE_DrawInt32(s32 r, s32 g, s32 b, s32 value, s32 x, s32 y, s32 justify);
+void FE_DrawTime(s32 r, s32 g, s32 b, s32 x, s32 y, s32 time);
+void FE_FillRect(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 alpha);
+void FE_FrameRect(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 width, s32 alpha);
+void FE_DrawLine(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 width, s32 alpha);
+void FE_DecorateFrame(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 style);
+s32 FE_DrawStringBox(s32 r, s32 g, s32 b, const char *str, s32 x0, s32 y0, s32 x1, s32 y1, s32 justify);
+void FE_SelectFont(s32 font);
+void FE_SetFontDropShadow(f32 distance, f32 opacity);
+void FE_SetFontGlow(f32 glow);
+void FE_SetFontOpacity(f32 opacity);
+void FE_SetImageOpacity(f32 opacity);
+u8 FE_CheckInput(s32 buttons, s32 player, s32 repeat);
 #ifdef VERSION_RELEASE
-void  UAudio_AddCockpitSound(s16 sound, s8 channel);
-void  UAudio_StopCockpitSound(s32 sound);
+void UAudio_AddCockpitSound(s16 sound, s8 channel);
+void UAudio_StopCockpitSound(s32 sound);
 #else
-void  UAudio_AddCockpitSound(s32 sound, s32 channel);
+void UAudio_AddCockpitSound(s32 sound, s32 channel);
 #endif
-void  UAudio_DelTravelSound(s32 sound);
-void  FE_RenderHelp(s32 a, const char *str, s32 x0, s32 y0, s32 x1, s32 y1, s32 b);
-void  FE_GrabInputs(void);
-void  FE_ReleaseInputs(void);
-u8    FE_SetupBackground(s32 id);
-void  FE_RenderBackground(s32 arg);
-void  FE_FindPulse(s32 *r, s32 *g, s32 *b, s8 on);
-s32   FE_RenderQuestion(s32 a, s32 y, const char *str, s8 *answer, s32 player);
-void  FE_RenderImage(s32 slot, f32 x0, f32 y0, f32 x1, f32 y1, f32 z);
-s32   FE_SetupTXFImage(s32 x, s32 y, s32 group, s32 slot, s32 w, s32 h, s32 drawW, s32 drawH);
+void UAudio_DelTravelSound(s32 sound);
+void FE_RenderHelp(s32 a, const char *str, s32 x0, s32 y0, s32 x1, s32 y1, s32 b);
+void FE_GrabInputs(void);
+void FE_ReleaseInputs(void);
+u8 FE_SetupBackground(s32 id);
+void FE_RenderBackground(s32 arg);
+void FE_FindPulse(s32 *r, s32 *g, s32 *b, s8 on);
+s32 FE_RenderQuestion(s32 a, s32 y, const char *str, s8 *answer, s32 player);
+void FE_RenderImage(s32 slot, f32 x0, f32 y0, f32 x1, f32 y1, f32 z);
+s32 FE_SetupTXFImage(s32 x, s32 y, s32 group, s32 slot, s32 w, s32 h, s32 drawW, s32 drawH);
 char *FE_GetChampName(const char *name);
 #ifdef VERSION_RELEASE
-void  FE_ClearRecords(s32 table, s32 arg);
+void FE_ClearRecords(s32 table, s32 arg);
 #else
-void  FE_ClearRecords(s32 table);
+void FE_ClearRecords(s32 table);
 #endif
-s32   Input_GetPadType(s32 port);
-void  FO_vSetCurrentSpacingScaleFactor(f32 scale);
-void  FO_vSetCurrentScaleFactor(f32 x, f32 y);
-void  FE_PollCarLoading(s32 arg);
-s32   Stream_IsMusicActive(void);
-void  Stream_StartMusic(s32 arg);
-void  UAudio_StopStreamingMusic(s32 arg);
-void  UAudio_SetMusicVolume(u8 v);
-void  UAudio_SetSfxVolume(u8 v);
-void  UAudio_SetAnnouncerVolume(u8 v);
-void  UAudio_SetEngineVolume(u8 v);
-void  UAudio_SetMode(u8 v);
-u8    UAudio_GetMusicVolume(void);
-void  UAudio_SwitchAudio(s32 on);
-void  VI_vInitModule(void);
-void  VI_vCloseModule(void);
-void  VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, void (*callback)(void), void *arg, s32 n);
+s32 Input_GetPadType(s32 port);
+void FO_vSetCurrentSpacingScaleFactor(f32 scale);
+void FO_vSetCurrentScaleFactor(f32 x, f32 y);
+void FE_PollCarLoading(s32 arg);
+s32 Stream_IsMusicActive(void);
+void Stream_StartMusic(s32 arg);
+void UAudio_StopStreamingMusic(s32 arg);
+void UAudio_SetMusicVolume(u8 v);
+void UAudio_SetSfxVolume(u8 v);
+void UAudio_SetAnnouncerVolume(u8 v);
+void UAudio_SetEngineVolume(u8 v);
+void UAudio_SetMode(u8 v);
+u8 UAudio_GetMusicVolume(void);
+void UAudio_SwitchAudio(s32 on);
+void VI_vInitModule(void);
+void VI_vCloseModule(void);
+void VI_vFadeToBlackAndStreamFullScreenVideoSequence(char *name, void (*callback)(void), void *arg, s32 n);
 
-extern s32   feCounter;
-extern s32   gSimuTickLastFrameDuration;
-extern s32   gGameTick;
-extern f32   gScrnX_ModScale;
-extern s32   gFETransitionLevel;
-extern s16   gFETransitionActive;
+extern s32 feCounter;
+extern s32 gSimuTickLastFrameDuration;
+extern s32 gGameTick;
+extern f32 gScrnX_ModScale;
+extern s32 gFETransitionLevel;
+extern s16 gFETransitionActive;
 extern char *pAwardType[3];
 extern char *pSoundMode[3];
 extern char *pVoiceFrequency[4];
@@ -101,30 +108,33 @@ extern char *pRaceType2_Single[2];
 extern char *pPowerUps[2];
 extern char *pLevelOfDifficulty[6];
 extern char *pButtonHelp[31];
-extern f32   gScrnY_ModScale;
+extern f32 gScrnY_ModScale;
 
 #define WRAP_RANGE(v, min, max) \
-    ((v) < (min) ? (max) + 1 - ((min) - (v)) : (v) >= (max) + 1 ? (min) + ((v) - ((max) + 1)) : (v))
-#define WRAP(v, n) ((v) < 0 ? (n) + (v) : (v) >= (n) ? (v) - (n) : (v))
-#define FE_SUM_SAVE(save, sum, checksum)        \
-    {                                           \
-        u8 *p = (u8 *)(save);                   \
-                                                \
-        for (i = 0; i < 0x2544; i++) {          \
-            checksum += (u16)(i * p[i]);        \
-            sum += p[i];                        \
-        }                                       \
+    ((v) < (min) ? (max) + 1 - ((min) - (v)) : (v) >= (max) + 1 ? (min) + ((v) - ((max) + 1)) \
+                                                                : (v))
+#define WRAP(v, n) ((v) < 0 ? (n) + (v) : (v) >= (n) ? (v) - (n) \
+                                                     : (v))
+#define FE_SUM_SAVE(save, sum, checksum) \
+    { \
+        u8 *p = (u8 *)(save); \
+\
+        for (i = 0; i < 0x2544; i++) { \
+            checksum += (u16)(i * p[i]); \
+            sum += p[i]; \
+        } \
     }
 
-#define CLAMP(v, max) ((v) < 0 ? 0 : (v) > (max) ? (max) : (v))
+#define CLAMP(v, max) ((v) < 0 ? 0 : (v) > (max) ? (max) \
+                                                 : (v))
 #ifdef VERSION_RELEASE
-#define FE_STEP_OPTION(option, dir, n)  \
-    v = (option) + (dir);               \
-    v = WRAP(v, n);                     \
+#define FE_STEP_OPTION(option, dir, n) \
+    v = (option) + (dir); \
+    v = WRAP(v, n); \
     (option) = v
 #else
-#define FE_STEP_OPTION(option, dir, n)  \
-    v = (option) + (dir);               \
+#define FE_STEP_OPTION(option, dir, n) \
+    v = (option) + (dir); \
     (option) = CLAMP(v, (n) - 1)
 #endif
 #ifdef VERSION_RELEASE
@@ -137,7 +147,8 @@ extern f32   gScrnY_ModScale;
 #else
 #define FE_NAME_SOUND(sound) UAudio_AddCockpitSound(sound, pan)
 #endif
-#define CUP(v) ((v) < 0 ? num + (v) : (v) >= num ? (v) - num : (v))
+#define CUP(v) ((v) < 0 ? num + (v) : (v) >= num ? (v) - num \
+                                                 : (v))
 
 void PV_boVideoSequenceCallback(void);
 
@@ -147,21 +158,21 @@ STATIC void FE_RenderMenuTag(s32 r, s32 g, s32 b, FE_MenuItem *item, char *tag, 
 STATIC void FE_RenderMenuInfo(s32 w, s32 h, const char *text);
 STATIC void FE_RenderStatBox(s32 x, s32 y, s32 w, s32 h, const char *title, const char *name1,
                              const char *name2, s32 value, f32 opacity);
-STATIC s8   FE_Handle_BasicMenuControls(FE_MenuItem *menu, s32 n);
+STATIC s8 FE_Handle_BasicMenuControls(FE_MenuItem *menu, s32 n);
 STATIC void FE_FindMenuSelection(FE_MenuItem *menu, s32 n);
 typedef struct {
     u8 min;
     u8 max;
 } FE_OptionRange;
-s32   MemCrd_MakeDir(s32 slot, s32 arg, const char *path);
-s32   MemCrd_ChangeDir(s32 slot, s32 arg, const char *path, s32 arg3);
-s32   MemCrd_DeleteFile(s32 slot, s32 arg, const char *path);
-s32   MemCrd_OpenFile(s32 slot, s32 arg, const char *path, s32 mode, s32 *file);
-u16   MemCrd_AsciiToSjis(u8 c);
+s32 MemCrd_MakeDir(s32 slot, s32 arg, const char *path);
+s32 MemCrd_ChangeDir(s32 slot, s32 arg, const char *path, s32 arg3);
+s32 MemCrd_DeleteFile(s32 slot, s32 arg, const char *path);
+s32 MemCrd_OpenFile(s32 slot, s32 arg, const char *path, s32 mode, s32 *file);
+u16 MemCrd_AsciiToSjis(u8 c);
 void *Mem_set(void *dst, s32 value, s32 size);
 void *Mem_cpy(void *dst, const void *src, s32 size);
 void *Circular_MemAllocFunc(s32 size, s32 flags, s32 align);
-void  Circular_MemFreeFunc(void *ptr);
+void Circular_MemFreeFunc(void *ptr);
 
 STATIC void FE_MemCardStoreData(void);
 typedef struct {
@@ -170,15 +181,15 @@ typedef struct {
 } MemCrd_DirSize;
 extern s32 gSimuTick;
 extern s16 gFECurrentLocale;
-s32   FE_SetupCupImage(s32 cup, s32 slot);
-void  FE_RenderTrackImage(s32 slot, s32 x, s32 y, s32 a, s32 b);
-void  FE_RenderInterfaceModel(s32 a, f32 x, f32 y, f32 scale, f32 yaw, f32 pitch, f32 roll, s32 model);
-void  FE_ConfigController(s32 player, s32 a, s32 b);
-void  Input_SetVibrationStatus(s32 port, s32 on);
-void  Input_VibrateBuzz(s32 port, s32 on);
+s32 FE_SetupCupImage(s32 cup, s32 slot);
+void FE_RenderTrackImage(s32 slot, s32 x, s32 y, s32 a, s32 b);
+void FE_RenderInterfaceModel(s32 a, f32 x, f32 y, f32 scale, f32 yaw, f32 pitch, f32 roll, s32 model);
+void FE_ConfigController(s32 player, s32 a, s32 b);
+void Input_SetVibrationStatus(s32 port, s32 on);
+void Input_VibrateBuzz(s32 port, s32 on);
 
-extern u8     pCtrlLayoutVis_Dual[3][19];
-extern char  *pCtrlActions[24];
+extern u8 pCtrlLayoutVis_Dual[3][19];
+extern char *pCtrlActions[24];
 #ifdef VERSION_RELEASE
 extern char **pCurrentCtrlActions;
 #define FE_CTRL_ACTIONS pCurrentCtrlActions
@@ -186,52 +197,54 @@ extern char **pCurrentCtrlActions;
 #define FE_CTRL_ACTIONS pCtrlActions
 #endif
 extern char letterGrid[5][9];
-void  MemCrd_Update(void);
-s32   MemCrd_SlotsLeftToScan(void);
+void MemCrd_Update(void);
+s32 MemCrd_SlotsLeftToScan(void);
 MemCrd_SlotInfo *MemCrd_GetSlotInfo(s32 port, s32 slot);
-s32   MemCrd_GetDir(s32 slot, s32 arg, const char *path, s32 arg3, s32 max, MemCrd_DirEntry *dir, s32 *count);
-s32   MemCrd_ReadFile(s32 file, void *dst, s32 size, s32 *result);
-s32   MemCrd_WriteFile(s32 file, void *src, s32 size, s32 *result, s32 arg);
-s32   MemCrd_CloseFile(s32 file);
-s32   MemCrd_Format(s32 slot, s32 arg);
-s32   MemCrd_GetNewDirClusterSize(MemCrd_DirSize *used);
-void  FE_SetupGenImage(s32 a, s32 slot, s32 w, s32 h, s32 drawW, s32 drawH);
-void  FE_GetPassword(s32 arg);
-u8    FE_VerifyPassword(char *password);
-void  FE_SetPassword(char *password);
+s32 MemCrd_GetDir(s32 slot, s32 arg, const char *path, s32 arg3, s32 max, MemCrd_DirEntry *dir, s32 *count);
+s32 MemCrd_ReadFile(s32 file, void *dst, s32 size, s32 *result);
+s32 MemCrd_WriteFile(s32 file, void *src, s32 size, s32 *result, s32 arg);
+s32 MemCrd_CloseFile(s32 file);
+s32 MemCrd_Format(s32 slot, s32 arg);
+s32 MemCrd_GetNewDirClusterSize(MemCrd_DirSize *used);
+void FE_SetupGenImage(s32 a, s32 slot, s32 w, s32 h, s32 drawW, s32 drawH);
+void FE_GetPassword(s32 arg);
+u8 FE_VerifyPassword(char *password);
+void FE_SetPassword(char *password);
 extern u8 pChampPoints[8];
 extern RaceStats gRaceStats[2];
-extern DriverID  pDriverID[36];
+extern DriverID pDriverID[36];
 extern s32 playerStatY[9];
 extern s32 statNameX, player1StatX, player2StatX;
-s32   FE_FindPlayer(s32 player);
-u8    FE_CheckLockingStatus(void);
-void  FE_RenderSplineMap(s32 group, s32 track, f32 x, f32 scale);
-void  FE_PrepareTrack(s32 a, s32 numPlayers, s32 c, f32 yaw, f32 pitch);
-void  FE_PrepareRace(s32 a);
-s16   FE_CheckEventStatus(void);
-void  FE_SimulateTrack(s32 a);
-void  FE_RenderTrack(s32 a, s32 b, s32 c);
-void  FE_RenderCarModel(s32 slot, s32 a, s32 b);
-void  FE_LoadCarResource(s32 slot, s32 car, s32 skin);
-void  PR_vSetCurrentViewportFromCamera(struct Camera *camera);
-void  DL_vClearAllDisplayLists(void);
-void  ColGlow_RenderAllGlowInCurrentList(s32 arg);
-s32   FE_GetStringWidth(const char *str);
-f32   fabsf(f32 x);
-f32   sinf(f32 x);
-f32   cosf(f32 x);
-void  FE_RoamGrid(s32 a, s32 player);
-void  FE_DecorateString(s32 font, const char *str, s32 x, s32 y);
+s32 FE_FindPlayer(s32 player);
+u8 FE_CheckLockingStatus(void);
+void FE_RenderSplineMap(s32 group, s32 track, f32 x, f32 scale);
+void FE_PrepareTrack(s32 a, s32 numPlayers, s32 c, f32 yaw, f32 pitch);
+void FE_PrepareRace(s32 a);
+s16 FE_CheckEventStatus(void);
+void FE_SimulateTrack(s32 a);
+void FE_RenderTrack(s32 a, s32 b, s32 c);
+void FE_RenderCarModel(s32 slot, s32 a, s32 b);
+void FE_LoadCarResource(s32 slot, s32 car, s32 skin);
+void PR_vSetCurrentViewportFromCamera(struct Camera *camera);
+void DL_vClearAllDisplayLists(void);
+void ColGlow_RenderAllGlowInCurrentList(s32 arg);
+s32 FE_GetStringWidth(const char *str);
+f32 fabsf(f32 x);
+f32 sinf(f32 x);
+f32 cosf(f32 x);
+void FE_RoamGrid(s32 a, s32 player);
+void FE_DecorateString(s32 font, const char *str, s32 x, s32 y);
 extern Variables *gGlobalsBuffer;
-u8    UAudio_GetSfxVolume(void);
-u8    UAudio_GetAnnouncerVolume(void);
-u8    UAudio_GetEngineVolume(void);
-u8    UAudio_GetMode(void);
-void  UAudEE_SendCommandsNow(void);
+u8 UAudio_GetSfxVolume(void);
+u8 UAudio_GetAnnouncerVolume(void);
+u8 UAudio_GetEngineVolume(void);
+u8 UAudio_GetMode(void);
+void UAudEE_SendCommandsNow(void);
 
 extern FE_TrackId pCupLayout[14][4];
-typedef struct { f32 bars[3]; } FE_ClassStats;
+typedef struct {
+    f32 bars[3];
+} FE_ClassStats;
 #ifdef VERSION_RELEASE
 extern FE_ClassStats pCarAbilities[14];
 #else
@@ -239,15 +252,15 @@ extern FE_ClassStats pCarAbilities[13];
 #endif
 extern s32 *pTrkOrder;
 extern s32 pTrkOrder_Normal[15], pTrkOrder_Stunt[3];
-u8    FE_GetCarLock(s32 car, s32 player);
-u8    FE_GetTrackLock(s32 group, s32 track);
-void  FE_GotoCar(s32 player, s32 car, s32 skin);
-void  FE_SetupCarImage(s32 picture, s32 slot);
-s32   FE_SetupTrackImage(s32 track, s32 slot);
-void  FE_RenderCarSlots(s32 player, s32 first, s32 last, s32 moving);
-void  DL_vSetCurrentDisplayList(s32 list);
-void  DL_vSetDisplayListPosition(s32 a, f32 b);
-void  DL_vCopyAndAddDataToDisplayList(void *data, s32 n);
+u8 FE_GetCarLock(s32 car, s32 player);
+u8 FE_GetTrackLock(s32 group, s32 track);
+void FE_GotoCar(s32 player, s32 car, s32 skin);
+void FE_SetupCarImage(s32 picture, s32 slot);
+s32 FE_SetupTrackImage(s32 track, s32 slot);
+void FE_RenderCarSlots(s32 player, s32 first, s32 last, s32 moving);
+void DL_vSetCurrentDisplayList(s32 list);
+void DL_vSetDisplayListPosition(s32 a, f32 b);
+void DL_vCopyAndAddDataToDisplayList(void *data, s32 n);
 
 void FE_HandleET_MainOptions(void)
 {
@@ -586,8 +599,9 @@ void FE_HandleET_RaceOptions(void)
                 options += sel;
                 range = &gRaceOptionsLookUp[numPlayers - 1][sel];
                 v = (s16)(*options + (s16)dir);
-                *options = v < range->min ? range->max + 1 - (range->min - v)
-                             : v >= range->max + 1 ? range->min + (v - (range->max + 1)) : v;
+                *options = v < range->min        ? range->max + 1 - (range->min - v)
+                           : v >= range->max + 1 ? range->min + (v - (range->max + 1))
+                                                 : v;
                 fe->changed = 1;
             }
         }
@@ -831,7 +845,8 @@ void FE_HandleET_AudioOptions(void)
                 fe->changed = 1;
             } else {
                 v = gFEData.volume[fe->sel] + dir;
-                gFEData.volume[fe->sel] = v < 0 ? 0 : v > 127 ? 127 : v;
+                gFEData.volume[fe->sel] = v < 0 ? 0 : v > 127 ? 127
+                                                              : v;
                 if (fe->sel == 2) {
                     UAudio_SetMusicVolume(gFEData.volume[fe->sel]);
                 } else {
@@ -1504,8 +1519,8 @@ void FE_MemCardHandleOperations(s32 active)
             }
         } else if (status == MEMCRD_STATUS_FAILED) {
 loadError:
-        gFEData.cardFiles = FE_SAVE_FILE_NONE;
-        gFEData.operation = FE_CARD_OP_LOAD_FAILED;
+            gFEData.cardFiles = FE_SAVE_FILE_NONE;
+            gFEData.operation = FE_CARD_OP_LOAD_FAILED;
         }
         break;
     case FE_CARD_OP_ASK_SAVE:
@@ -1531,109 +1546,109 @@ loadError:
         if (status == MEMCRD_STATUS_DONE) {
             gFEData.step--;
             if (gFEData.step) {
-            switch (gFEData.step) {
-            case 15:
-                if ((u8)MemCrd_OpenFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC/icon.sys", gFEData.cardFiles == FE_SAVE_FILE_GOOD ? 2 : 0x202, &gFEData.file)) {
-                    goto error;
-                }
-                break;
-            case 14:
-                if ((u8)MemCrd_WriteFile(gFEData.file, fe->iconSys, 0x3C4, &gFEData.fileSize, 0)) {
-                    goto error;
-                }
-                break;
-            case 13:
-                if ((u8)MemCrd_CloseFile(gFEData.file)) {
-                    goto error;
-                }
-                break;
-            case 12:
-                if ((u8)MemCrd_OpenFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC/icon1.ico", gFEData.cardFiles == FE_SAVE_FILE_GOOD ? 2 : 0x202, &gFEData.file)) {
-                    goto error;
-                }
-                break;
-            case 11:
-                if ((u8)MemCrd_WriteFile(gFEData.file, fe->iconData[0], fe->iconSize[0], &gFEData.fileSize, 0)) {
-                    goto error;
-                }
-                break;
-            case 10:
-                if ((u8)MemCrd_CloseFile(gFEData.file)) {
-                    goto error;
-                }
-                break;
-            case 9:
-                if ((u8)MemCrd_OpenFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC/icon2.ico", gFEData.cardFiles == FE_SAVE_FILE_GOOD ? 2 : 0x202, &gFEData.file)) {
-                    goto error;
-                }
-                break;
-            case 8:
-                if ((u8)MemCrd_WriteFile(gFEData.file, fe->iconData[1], fe->iconSize[1], &gFEData.fileSize, 0)) {
-                    goto error;
-                }
-                break;
-            case 7:
-                if ((u8)MemCrd_CloseFile(gFEData.file)) {
-                    goto error;
-                }
-                break;
-            case 6:
-                if ((u8)MemCrd_OpenFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC/icon3.ico", gFEData.cardFiles == FE_SAVE_FILE_GOOD ? 2 : 0x202, &gFEData.file)) {
-                    goto error;
-                }
-                break;
-            case 5:
-                if ((u8)MemCrd_WriteFile(gFEData.file, fe->iconData[2], fe->iconSize[2], &gFEData.fileSize, 0)) {
-                    goto error;
-                }
-                break;
-            case 4:
-                if ((u8)MemCrd_CloseFile(gFEData.file)) {
-                    goto error;
-                }
-                break;
-            case 3:
-                if ((u8)MemCrd_OpenFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC/BASLUS-20174RUMRAC", gFEData.cardFiles == FE_SAVE_FILE_GOOD ? 2 : 0x202, &gFEData.file)) {
-                    goto error;
-                }
-                break;
-            case 2:
-                if ((u8)MemCrd_WriteFile(gFEData.file, &gFEData.save, sizeof(FE_SaveData), &gFEData.fileSize, 0)) {
-                    goto error;
-                }
-                break;
-            case 1:
-                if ((u8)MemCrd_CloseFile(gFEData.file)) {
-                    goto error;
-                }
-                break;
-            case 0:
-            default:
-                i = gFEData.step - 16;
-                if (i > 1) {
-                    sprintf(fe->fileName, "%s/%s", "/BASLUS-20174RUMRAC", gFEData.dir[i].name);
-                    if ((u8)MemCrd_DeleteFile(gFEData.slot, 0, fe->fileName)) {
+                switch (gFEData.step) {
+                case 15:
+                    if ((u8)MemCrd_OpenFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC/icon.sys", gFEData.cardFiles == FE_SAVE_FILE_GOOD ? 2 : 0x202, &gFEData.file)) {
                         goto error;
                     }
-                } else if (i == 1) {
-                    if ((u8)MemCrd_DeleteFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC")) {
+                    break;
+                case 14:
+                    if ((u8)MemCrd_WriteFile(gFEData.file, fe->iconSys, 0x3C4, &gFEData.fileSize, 0)) {
                         goto error;
                     }
-                } else {
-                    if ((u8)MemCrd_MakeDir(gFEData.slot, 0, "/BASLUS-20174RUMRAC")) {
+                    break;
+                case 13:
+                    if ((u8)MemCrd_CloseFile(gFEData.file)) {
                         goto error;
                     }
+                    break;
+                case 12:
+                    if ((u8)MemCrd_OpenFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC/icon1.ico", gFEData.cardFiles == FE_SAVE_FILE_GOOD ? 2 : 0x202, &gFEData.file)) {
+                        goto error;
+                    }
+                    break;
+                case 11:
+                    if ((u8)MemCrd_WriteFile(gFEData.file, fe->iconData[0], fe->iconSize[0], &gFEData.fileSize, 0)) {
+                        goto error;
+                    }
+                    break;
+                case 10:
+                    if ((u8)MemCrd_CloseFile(gFEData.file)) {
+                        goto error;
+                    }
+                    break;
+                case 9:
+                    if ((u8)MemCrd_OpenFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC/icon2.ico", gFEData.cardFiles == FE_SAVE_FILE_GOOD ? 2 : 0x202, &gFEData.file)) {
+                        goto error;
+                    }
+                    break;
+                case 8:
+                    if ((u8)MemCrd_WriteFile(gFEData.file, fe->iconData[1], fe->iconSize[1], &gFEData.fileSize, 0)) {
+                        goto error;
+                    }
+                    break;
+                case 7:
+                    if ((u8)MemCrd_CloseFile(gFEData.file)) {
+                        goto error;
+                    }
+                    break;
+                case 6:
+                    if ((u8)MemCrd_OpenFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC/icon3.ico", gFEData.cardFiles == FE_SAVE_FILE_GOOD ? 2 : 0x202, &gFEData.file)) {
+                        goto error;
+                    }
+                    break;
+                case 5:
+                    if ((u8)MemCrd_WriteFile(gFEData.file, fe->iconData[2], fe->iconSize[2], &gFEData.fileSize, 0)) {
+                        goto error;
+                    }
+                    break;
+                case 4:
+                    if ((u8)MemCrd_CloseFile(gFEData.file)) {
+                        goto error;
+                    }
+                    break;
+                case 3:
+                    if ((u8)MemCrd_OpenFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC/BASLUS-20174RUMRAC", gFEData.cardFiles == FE_SAVE_FILE_GOOD ? 2 : 0x202, &gFEData.file)) {
+                        goto error;
+                    }
+                    break;
+                case 2:
+                    if ((u8)MemCrd_WriteFile(gFEData.file, &gFEData.save, sizeof(FE_SaveData), &gFEData.fileSize, 0)) {
+                        goto error;
+                    }
+                    break;
+                case 1:
+                    if ((u8)MemCrd_CloseFile(gFEData.file)) {
+                        goto error;
+                    }
+                    break;
+                case 0:
+                default:
+                    i = gFEData.step - 16;
+                    if (i > 1) {
+                        sprintf(fe->fileName, "%s/%s", "/BASLUS-20174RUMRAC", gFEData.dir[i].name);
+                        if ((u8)MemCrd_DeleteFile(gFEData.slot, 0, fe->fileName)) {
+                            goto error;
+                        }
+                    } else if (i == 1) {
+                        if ((u8)MemCrd_DeleteFile(gFEData.slot, 0, "/BASLUS-20174RUMRAC")) {
+                            goto error;
+                        }
+                    } else {
+                        if ((u8)MemCrd_MakeDir(gFEData.slot, 0, "/BASLUS-20174RUMRAC")) {
+                            goto error;
+                        }
+                    }
+                    break;
                 }
-                break;
-            }
             } else {
                 gFEData.operation = FE_CARD_OP_SAVED;
                 gFEData.cardFiles = FE_SAVE_FILE_GOOD;
             }
         } else if (status == MEMCRD_STATUS_FAILED) {
 error:
-        gFEData.cardFiles = FE_SAVE_FILE_CORRUPT;
-        gFEData.operation = FE_CARD_OP_SAVE_FAILED;
+            gFEData.cardFiles = FE_SAVE_FILE_CORRUPT;
+            gFEData.operation = FE_CARD_OP_SAVE_FAILED;
         }
         break;
     case FE_CARD_OP_CHECKING:
@@ -1759,7 +1774,8 @@ void FE_HandleET_MemoryCard(void)
         }
     }
     enabled = (u8)((((gFEData.operation == FE_CARD_OP_IDLE || gFEData.operation == FE_CARD_OP_ASK_SAVE || gFEData.operation == FE_CARD_OP_ASK_LOAD) && gFEData.dirState != FE_DIR_FORMATTING) ||
-                    !gFEData.dirState) && gFEData.cardState != FE_CARD_CHECKING);
+                    !gFEData.dirState) &&
+                   gFEData.cardState != FE_CARD_CHECKING);
     FE_RenderBackground(20000);
     FE_RenderHelp(0, &fe->memCardMenu[fe->sel].help[gFEData.askToSave && !gFEData.saveAccepted ? 19 : 0], 33, 400, 36, 474, 0);
     for (i = 0; i < 3; i++) {
@@ -1878,7 +1894,8 @@ show:
 #ifdef VERSION_RELEASE
         if (gFEData.step >= 0 && (gFEData.operation == FE_CARD_OP_SAVING || gFEData.operation == FE_CARD_OP_SAVED ||
                                   gFEData.prevOperation == FE_CARD_OP_SAVED)) {
-            i = gFEData.step < 0 ? 0 : gFEData.step > fe->numSteps ? fe->numSteps : gFEData.step;
+            i = gFEData.step < 0 ? 0 : gFEData.step > fe->numSteps ? fe->numSteps
+                                                                   : gFEData.step;
             FE_FillRect(5, 5, 5, 191, 265, 328, 276, -216);
             FE_FillRect(123, 123, 235, 190, 265, 326 - (s32)(136.0f * ((f32)i / fe->numSteps)), 274, 0);
             FE_FrameRect(240, 240, 240, 190, 265, 326, 274, 1, 0);
@@ -1956,16 +1973,16 @@ done:
 }
 
 #ifdef VERSION_RELEASE
-#define NO_RECORD    "{{{{"
-#define HALL_NAME    FE_FindTextRes(2615)
-#define HALL_OVERALL FE_FindTextRes(2617)
-#define HALL_TROPHY  FE_FindTextRes(2608)
+#define NO_RECORD     "{{{{"
+#define HALL_NAME     FE_FindTextRes(2615)
+#define HALL_OVERALL  FE_FindTextRes(2617)
+#define HALL_TROPHY   FE_FindTextRes(2608)
 #define HALL_CHAMPION (gFEData.hallTable ? 2622 : 2614)
 #else
-#define NO_RECORD    "----"
-#define HALL_NAME    "Name"
-#define HALL_OVERALL "Overall"
-#define HALL_TROPHY  "Trophy"
+#define NO_RECORD     "----"
+#define HALL_NAME     "Name"
+#define HALL_OVERALL  "Overall"
+#define HALL_TROPHY   "Trophy"
 #define HALL_CHAMPION 2614
 #endif
 
@@ -2164,7 +2181,7 @@ prev:
     FE_SetFontDropShadow(1.0f, 1.0f);
     FE_SetFontDropShadow(0.0f, 0.0f);
     if (fe->screenVar > 0 && ((gFEData.hallTable == 0 && gFEData.champs1[gFEData.hallCup][0].time) ||
-                            (gFEData.hallTable == 1 && gFEData.champs2[gFEData.hallCup][0].time))) {
+                              (gFEData.hallTable == 1 && gFEData.champs2[gFEData.hallCup][0].time))) {
         FE_SetFontOpacity(opacity);
         FE_SetImageOpacity(opacity);
         FE_FillRect(106, 108, 220, 67, 272, 241, 362, -((s32)(150.0f * opacity) + 1));
@@ -2306,7 +2323,8 @@ prev:
         fe->scrollSpeed = FloatToInt(-0.3f * gSimuTickLastFrameDuration);
     }
     n = fe->screenVar + 120;
-    fe->screenVar = n < -10000 ? -10000 : n > 10000 ? 10000 : n;
+    fe->screenVar = n < -10000 ? -10000 : n > 10000 ? 10000
+                                                    : n;
     fe->angle += FloatToInt(0.07f * gSimuTickLastFrameDuration);
 }
 
@@ -2875,7 +2893,7 @@ void FE_HandleET_SetName(void)
                 UAudio_AddCockpitSound(0x5C, -1);
             } else
 #endif
-            if (fe->prevScreen == FE_SCREEN_TRACK_SELECT || fe->prevScreen == FE_SCREEN_GAME_OPTIONS) {
+                if (fe->prevScreen == FE_SCREEN_TRACK_SELECT || fe->prevScreen == FE_SCREEN_GAME_OPTIONS) {
                 fe->next = 0;
             }
         } else if (fe->column[i] != 255) {
@@ -2911,9 +2929,9 @@ void FE_HandleET_SetName(void)
 }
 
 #ifdef VERSION_RELEASE
-void  FE_FadeMusic(s32 direction);
-void  UAudio_StartFrontEndCars(s32 count);
-void  UAudio_StopFrontEndCars(void);
+void FE_FadeMusic(s32 direction);
+void UAudio_StartFrontEndCars(s32 count);
+void UAudio_StopFrontEndCars(void);
 
 #define CAR_CLASS    ability
 #define SOUND_PLAYER -1
@@ -3359,8 +3377,7 @@ prev:
                 y = 17;
             } else if (fe->carMode[i] != FE_CAR_CHOSEN) {
                 y = 18;
-            }
-            else {
+            } else {
                 y = 14;
             }
 #else
@@ -3496,7 +3513,8 @@ prev:
                 }
                 if (y) {
                     y = fe->carSkin[i] + y;
-                    y = y < 0 ? 0 : y > 2 ? 2 : y;
+                    y = y < 0 ? 0 : y > 2 ? 2
+                                          : y;
                     if (y != fe->carSkin[i]) {
                         fe->slideDir[i] = 0;
                         fe->carSkin[i] = y;
@@ -3735,8 +3753,8 @@ void FE_HandleET_TrackSelect(void)
         }
         gFEData.teamRace = gFEData.raceType == FE_RACE_CHAMP_CYBER || gFEData.raceType == FE_RACE_2P_COOP || gFEData.raceType == FE_RACE_2P_CHAMP_COOP;
         gFEData.championship = !(gFEData.raceType == FE_RACE_SINGLE || gFEData.raceType == FE_RACE_STUNT || gFEData.raceType == FE_RACE_SHOWDOWN ||
-                            gFEData.raceType == FE_RACE_2P_SINGLE || gFEData.raceType == FE_RACE_2P_COOP || gFEData.raceType == FE_RACE_2P_STUNT ||
-                            gFEData.raceType == FE_RACE_2P_SHOWDOWN);
+                                 gFEData.raceType == FE_RACE_2P_SINGLE || gFEData.raceType == FE_RACE_2P_COOP || gFEData.raceType == FE_RACE_2P_STUNT ||
+                                 gFEData.raceType == FE_RACE_2P_SHOWDOWN);
         gFEData.stuntChallenge = gFEData.raceType == FE_RACE_STUNT || gFEData.raceType == FE_RACE_2P_STUNT;
         FE_SetupBackground(gFEData.championship ? 10 : 1);
         pTrkOrder = gFEData.stuntChallenge ? pTrkOrder_Stunt : pTrkOrder_Normal;
@@ -3749,7 +3767,8 @@ void FE_HandleET_TrackSelect(void)
                 gFEData.shownTrack[1] = gFEData.raceTrack;
             }
         }
-        num = gFEData.championship ? 13 : gFEData.stuntChallenge ? 3 : 15;
+        num = gFEData.championship ? 13 : gFEData.stuntChallenge ? 3
+                                                                 : 15;
         cup = gFEData.championship ? gFEData.cup : gFEData.shownTrack[1] + gFEData.shownTrack[0] * 2;
         fe->scroll[0].id = CUP(cup - 1);
         fe->scroll[1].id = cup;
@@ -3774,7 +3793,8 @@ void FE_HandleET_TrackSelect(void)
         fe->question = 0;
         fe->numNames = 0;
     } else {
-        num = gFEData.championship ? 13 : gFEData.stuntChallenge ? 3 : 15;
+        num = gFEData.championship ? 13 : gFEData.stuntChallenge ? 3
+                                                                 : 15;
         cup = gFEData.championship ? gFEData.cup : gFEData.shownTrack[1] + gFEData.shownTrack[0] * 2;
     }
     FE_RenderBackground(0x800);
@@ -4127,7 +4147,8 @@ prev:
         fe->scrollSpeed = FloatToInt(-0.3f * gSimuTickLastFrameDuration);
     }
     n = fe->screenVar + 120;
-    fe->screenVar = n < -10000 ? -10000 : n > 10000 ? 10000 : n;
+    fe->screenVar = n < -10000 ? -10000 : n > 10000 ? 10000
+                                                    : n;
     fe->angle += FloatToInt(0.07f * gSimuTickLastFrameDuration);
     if (fe->leaving) {
         if (fe->numNames) {
@@ -4769,17 +4790,17 @@ void FE_HandleET_ChampAwards(void)
                 FE_LoadCarResource(1, fe->car[1] = fe->awards[n].car2, fe->carSkin[1] = fe->awards[n].skin2);
             }
             if (fe->awards[n].twoPlayers == 0) {
-            for (i = 0; i < 5; i++) {
-                if (!gFEData.champs1[gFEData.cup][i].time) {
-                    break;
+                for (i = 0; i < 5; i++) {
+                    if (!gFEData.champs1[gFEData.cup][i].time) {
+                        break;
+                    }
+                    if (fe->awards[n].award < gFEData.champs1[gFEData.cup][i].award) {
+                        break;
+                    }
+                    if (fe->awards[n].time < gFEData.champs1[gFEData.cup][i].time && fe->awards[n].award == gFEData.champs1[gFEData.cup][i].award) {
+                        break;
+                    }
                 }
-                if (fe->awards[n].award < gFEData.champs1[gFEData.cup][i].award) {
-                    break;
-                }
-                if (fe->awards[n].time < gFEData.champs1[gFEData.cup][i].time && fe->awards[n].award == gFEData.champs1[gFEData.cup][i].award) {
-                    break;
-                }
-            }
                 if (i < 5) {
                     for (j = 4; j > i; j--) {
                         strcpy(gFEData.champs1[gFEData.cup][j].name, gFEData.champs1[gFEData.cup][j - 1].name);
@@ -4791,17 +4812,17 @@ void FE_HandleET_ChampAwards(void)
                     gFEData.champs1[gFEData.cup][i].time = fe->awards[n].time;
                 }
             } else if (fe->awards[n].twoPlayers == 1) {
-            for (i = 0; i < 5; i++) {
-                if (!gFEData.champs2[gFEData.cup][i].time) {
-                    break;
+                for (i = 0; i < 5; i++) {
+                    if (!gFEData.champs2[gFEData.cup][i].time) {
+                        break;
+                    }
+                    if (fe->awards[n].award < gFEData.champs2[gFEData.cup][i].award) {
+                        break;
+                    }
+                    if (fe->awards[n].time < gFEData.champs2[gFEData.cup][i].time && fe->awards[n].award == gFEData.champs2[gFEData.cup][i].award) {
+                        break;
+                    }
                 }
-                if (fe->awards[n].award < gFEData.champs2[gFEData.cup][i].award) {
-                    break;
-                }
-                if (fe->awards[n].time < gFEData.champs2[gFEData.cup][i].time && fe->awards[n].award == gFEData.champs2[gFEData.cup][i].award) {
-                    break;
-                }
-            }
                 if (i < 5) {
                     for (j = 4; j > i; j--) {
                         gFEData.champs2[gFEData.cup][j] = gFEData.champs2[gFEData.cup][j - 1];
@@ -5092,8 +5113,8 @@ setup:
 #endif
             FE_DecorateFrame(0, 0, 0, 197, 232, 312, 304, 1);
             strcpy(text, FE_FindTextRes(2103));
-                strcat(text, fe->currentPassword);
-                FE_DecorateString(2, text, 259, 353);
+            strcat(text, fe->currentPassword);
+            FE_DecorateString(2, text, 259, 353);
             break;
         case 2:
             FE_SelectFont(1);
@@ -5395,34 +5416,34 @@ STATIC void FE_RenderMenuTag(s32 r, s32 g, s32 b, FE_MenuItem *item, char *tag, 
         position.x = 0.001953125f * (14.5f + (x + 141 - fe->slideX)) * gScrnX_ModScale;
         position.y = 1.0f / 448.5f * (y + 13) * gScrnY_ModScale;
         {
-        Vec4 inner = { 1.0f, 0.75f, 0.0f, 0.0f };
-        Vec4 outer = { 1.0f, 1.0f, 1.0f, 0.0f };
+            Vec4 inner = { 1.0f, 0.75f, 0.0f, 0.0f };
+            Vec4 outer = { 1.0f, 1.0f, 1.0f, 0.0f };
 
-        outer.w = 0.12f + 0.001f * (gGameTick % 50);
-        ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 20.0f / 512.0f * gScrnX_ModScale, 12.0f / 512.0f * gScrnX_ModScale,
-                          12, 0.017453292f * (gGameTick / 8), 0);
-        position.x -= 0.01f;
-        ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 12.0f / 512.0f * gScrnX_ModScale, 10.0f / 512.0f * gScrnX_ModScale,
-                          12, 0.017453292f * (gGameTick / 8), 0);
-        if (item->type == 1) {
-            f32 size = 13.0f * (gGameTick / 20 % 50 > 25 ? 50 - gGameTick / 20 % 50 : gGameTick / 20 % 50) / 25.0f;
-            f32 grow;
+            outer.w = 0.12f + 0.001f * (gGameTick % 50);
+            ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 20.0f / 512.0f * gScrnX_ModScale, 12.0f / 512.0f * gScrnX_ModScale,
+                              12, 0.017453292f * (gGameTick / 8), 0);
+            position.x -= 0.01f;
+            ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 12.0f / 512.0f * gScrnX_ModScale, 10.0f / 512.0f * gScrnX_ModScale,
+                              12, 0.017453292f * (gGameTick / 8), 0);
+            if (item->type == 1) {
+                f32 size = 13.0f * (gGameTick / 20 % 50 > 25 ? 50 - gGameTick / 20 % 50 : gGameTick / 20 % 50) / 25.0f;
+                f32 grow;
 
-            position.x -= 0.02f;
-            outer.w *= 0.6f * (item->fade / 10000.0f);
-            ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 12.0f / 512.0f * gScrnX_ModScale, 0.1f / 512.0f * gScrnX_ModScale,
-                              12, 0.017453292f * gGameTick, 0);
-            position.x += 0.029f;
-            outer.w = 0.07f * (item->fade / 10000.0f);
-            grow = 10.0f * (item->fade / 10000.0f);
-            ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 0.001953125f * (size + grow) * gScrnX_ModScale, 0.001953125f * (size - 2.0f + grow) * gScrnX_ModScale,
-                              3, 0.0f, 0);
-            grow = 10.0f * (item->fade / 10000.0f);
-            ColGlow_AddPacked(&position, ColGlow_PackColor(&outer), ColGlow_PackColor(&inner), 0.001953125f * (size - 2.0f + grow) * gScrnX_ModScale, 0.001953125f * (size - 4.0f + grow) * gScrnX_ModScale,
-                              3, 0.0f, 0);
-        }
-        ColGlow_RenderAllGlowInCurrentList(0);
-        gCurrentGlowDefsThisFrame->count = 0;
+                position.x -= 0.02f;
+                outer.w *= 0.6f * (item->fade / 10000.0f);
+                ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 12.0f / 512.0f * gScrnX_ModScale, 0.1f / 512.0f * gScrnX_ModScale,
+                                  12, 0.017453292f * gGameTick, 0);
+                position.x += 0.029f;
+                outer.w = 0.07f * (item->fade / 10000.0f);
+                grow = 10.0f * (item->fade / 10000.0f);
+                ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 0.001953125f * (size + grow) * gScrnX_ModScale, 0.001953125f * (size - 2.0f + grow) * gScrnX_ModScale,
+                                  3, 0.0f, 0);
+                grow = 10.0f * (item->fade / 10000.0f);
+                ColGlow_AddPacked(&position, ColGlow_PackColor(&outer), ColGlow_PackColor(&inner), 0.001953125f * (size - 2.0f + grow) * gScrnX_ModScale, 0.001953125f * (size - 4.0f + grow) * gScrnX_ModScale,
+                                  3, 0.0f, 0);
+            }
+            ColGlow_RenderAllGlowInCurrentList(0);
+            gCurrentGlowDefsThisFrame->count = 0;
         }
     }
     FE_RenderImage(10, x + 139 - fe->slideX, y - 4, x + 171 - fe->slideX, y + 28, 0.0f);
@@ -5485,51 +5506,51 @@ void FE_RenderMenuHilite(f32 x, f32 y)
     position.x = 0.001953125f * (0.5f + x) * gScrnX_ModScale;
     position.y = 1.0f / 448.5f * (0.5f + y) * gScrnY_ModScale;
     {
-    Vec4 inner = { 1.0f, 0.75f, 0.0f, 0.0f };
-    Vec4 outer = { 0.35f, 0.35f, 0.4f, 0.0f };
+        Vec4 inner = { 1.0f, 0.75f, 0.0f, 0.0f };
+        Vec4 outer = { 0.35f, 0.35f, 0.4f, 0.0f };
 
-    outer.w = 0.11f + 0.001f * (gGameTick % 40);
-    time = gSimuTick / 10;
-    phase = time / 1000.0f;
-    if (time % 4000 >= 2000) {
-        swing = (1000 - time % 2000) / 1000.0f;
-    } else {
-        swing = (time % 2000 - 1000) / 1000.0f;
-    }
-    outer.w = 0.11f;
-    ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 20.0f / 512.0f * gScrnX_ModScale, 0.0f,
-                      12, 0.017453292f * gGameTick, 0);
-    outer.w = 0.05f;
-    ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 0.001953125f * (28.0f + 0.1f * (gGameTick % 40)) * gScrnX_ModScale, 0.0f,
-                      7, 0.0f, 0);
-    outer.w = 0.03f;
-    ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 0.001953125f * (28.0f + 0.1f * (gGameTick % 40)) * gScrnX_ModScale, 0.0f,
-                      7, 0.017453292f * (gGameTick / 10), 0);
-    outer.w = 0.06f + 0.06f * (1.0f - fabsf(swing));
-    ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 28.0f / 512.0f * gScrnX_ModScale, 26.0f / 512.0f * gScrnX_ModScale,
-                      3, 0.5f, 0);
-    outer.w = 0.06f + 0.06f * (1.0f - fabsf(swing));
-    ColGlow_AddPacked(&position, ColGlow_PackColor(&outer), ColGlow_PackColor(&inner), 26.0f / 512.0f * gScrnX_ModScale, 24.0f / 512.0f * gScrnX_ModScale,
-                      3, 0.5f, 0);
-    outer.w = 0.03f;
-    position.x -= 0.035f * swing * cosf(1.5707964f * phase);
-    position.y -= 0.035f * swing * sinf(1.5707964f * phase);
-    ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 17.0f / 512.0f * gScrnX_ModScale, 15.0f / 512.0f * gScrnX_ModScale,
-                      3, 0.1f, 0);
-    ColGlow_AddPacked(&position, ColGlow_PackColor(&outer), ColGlow_PackColor(&inner), 15.0f / 512.0f * gScrnX_ModScale, 13.0f / 512.0f * gScrnX_ModScale,
-                      3, 0.1f, 0);
-    position.x += 0.06f * swing * cosf(1.5707964f * phase);
-    position.y += 0.06f * swing * sinf(1.5707964f * phase);
-    ColGlow_AddPacked(&position, ColGlow_PackColor(&outer), ColGlow_PackColor(&outer), 10.0f / 512.0f * gScrnX_ModScale, 0.0f,
-                      3, 0.1f, 0);
-    position.x += 0.05f * swing * cosf(1.5707964f * phase);
-    position.y += 0.05f * swing * sinf(1.5707964f * phase);
-    ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 12.0f / 512.0f * gScrnX_ModScale, 10.0f / 512.0f * gScrnX_ModScale,
-                      3, 0.1f, 0);
-    ColGlow_AddPacked(&position, ColGlow_PackColor(&outer), ColGlow_PackColor(&inner), 10.0f / 512.0f * gScrnX_ModScale, 8.0f / 512.0f * gScrnX_ModScale,
-                      3, 0.1f, 0);
-    ColGlow_RenderAllGlowInCurrentList(0);
-    gCurrentGlowDefsThisFrame->count = 0;
+        outer.w = 0.11f + 0.001f * (gGameTick % 40);
+        time = gSimuTick / 10;
+        phase = time / 1000.0f;
+        if (time % 4000 >= 2000) {
+            swing = (1000 - time % 2000) / 1000.0f;
+        } else {
+            swing = (time % 2000 - 1000) / 1000.0f;
+        }
+        outer.w = 0.11f;
+        ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 20.0f / 512.0f * gScrnX_ModScale, 0.0f,
+                          12, 0.017453292f * gGameTick, 0);
+        outer.w = 0.05f;
+        ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 0.001953125f * (28.0f + 0.1f * (gGameTick % 40)) * gScrnX_ModScale, 0.0f,
+                          7, 0.0f, 0);
+        outer.w = 0.03f;
+        ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 0.001953125f * (28.0f + 0.1f * (gGameTick % 40)) * gScrnX_ModScale, 0.0f,
+                          7, 0.017453292f * (gGameTick / 10), 0);
+        outer.w = 0.06f + 0.06f * (1.0f - fabsf(swing));
+        ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 28.0f / 512.0f * gScrnX_ModScale, 26.0f / 512.0f * gScrnX_ModScale,
+                          3, 0.5f, 0);
+        outer.w = 0.06f + 0.06f * (1.0f - fabsf(swing));
+        ColGlow_AddPacked(&position, ColGlow_PackColor(&outer), ColGlow_PackColor(&inner), 26.0f / 512.0f * gScrnX_ModScale, 24.0f / 512.0f * gScrnX_ModScale,
+                          3, 0.5f, 0);
+        outer.w = 0.03f;
+        position.x -= 0.035f * swing * cosf(1.5707964f * phase);
+        position.y -= 0.035f * swing * sinf(1.5707964f * phase);
+        ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 17.0f / 512.0f * gScrnX_ModScale, 15.0f / 512.0f * gScrnX_ModScale,
+                          3, 0.1f, 0);
+        ColGlow_AddPacked(&position, ColGlow_PackColor(&outer), ColGlow_PackColor(&inner), 15.0f / 512.0f * gScrnX_ModScale, 13.0f / 512.0f * gScrnX_ModScale,
+                          3, 0.1f, 0);
+        position.x += 0.06f * swing * cosf(1.5707964f * phase);
+        position.y += 0.06f * swing * sinf(1.5707964f * phase);
+        ColGlow_AddPacked(&position, ColGlow_PackColor(&outer), ColGlow_PackColor(&outer), 10.0f / 512.0f * gScrnX_ModScale, 0.0f,
+                          3, 0.1f, 0);
+        position.x += 0.05f * swing * cosf(1.5707964f * phase);
+        position.y += 0.05f * swing * sinf(1.5707964f * phase);
+        ColGlow_AddPacked(&position, ColGlow_PackColor(&inner), ColGlow_PackColor(&outer), 12.0f / 512.0f * gScrnX_ModScale, 10.0f / 512.0f * gScrnX_ModScale,
+                          3, 0.1f, 0);
+        ColGlow_AddPacked(&position, ColGlow_PackColor(&outer), ColGlow_PackColor(&inner), 10.0f / 512.0f * gScrnX_ModScale, 8.0f / 512.0f * gScrnX_ModScale,
+                          3, 0.1f, 0);
+        ColGlow_RenderAllGlowInCurrentList(0);
+        gCurrentGlowDefsThisFrame->count = 0;
     }
 }
 

@@ -4,6 +4,13 @@
  * points. It also shows the power-ups that a player has or uses, and it starts their
  * animations. Other modules send the data of the race to this module. The functions of
  * UHudUtils.c draw the text and the pictures.
+ *
+ * Note: The length of the text in this file can change the machine code that the
+ * compiler makes. The compiler loads some constants in a different order, and then
+ * one or two functions do not match. This occurs also when you change only a
+ * comment, an empty line or the length of the path of the file. After each change,
+ * do the match check for the two versions. If a function that you did not change
+ * does not match, make this note longer or shorter before you change the code.
  */
 
 #include "uhudmain.h"
@@ -72,18 +79,18 @@ ASSERT_SIZE(HU_Config, 0x100);
 ASSERT_SIZE(HU_Config, 0xFC);
 #endif
 
-#define HU_ITEM_POWERUPS      0x0001
-#define HU_ITEM_CAR           0x0002
-#define HU_ITEM_POSITION      0x0004
-#define HU_ITEM_TIMES         0x0008
-#define HU_ITEM_LAPS          0x0010
-#define HU_ITEM_OPPONENT      0x0020
-#define HU_ITEM_MAP           0x0040
-#define HU_ITEM_80            0x0080
-#define HU_ITEM_100           0x0100
-#define HU_ITEM_STUNTS        0x0400
-#define HU_ITEM_CLOCK_TIMES   0x0800
-#define HU_ITEM_CLOCK_MAP     0x1000
+#define HU_ITEM_POWERUPS    0x0001
+#define HU_ITEM_CAR         0x0002
+#define HU_ITEM_POSITION    0x0004
+#define HU_ITEM_TIMES       0x0008
+#define HU_ITEM_LAPS        0x0010
+#define HU_ITEM_OPPONENT    0x0020
+#define HU_ITEM_MAP         0x0040
+#define HU_ITEM_80          0x0080
+#define HU_ITEM_100         0x0100
+#define HU_ITEM_STUNTS      0x0400
+#define HU_ITEM_CLOCK_TIMES 0x0800
+#define HU_ITEM_CLOCK_MAP   0x1000
 
 #pragma enumsalwaysint off
 typedef enum {
@@ -95,19 +102,19 @@ typedef enum {
 #pragma enumsalwaysint reset
 
 typedef struct {
-    s32             textureX;
-    s32             textureY;
-    HU_PowerUpUse   use;
-    HU_PowerUpUse   group;
-    u8              unk_0A[2];
-    f32             useTime;
-    f32             unk_10;
-    f32             keepTime;
-    f32             fillTime;
-    u8              unk_1C[4];
-    HU_Color        fillColors[2];
-    HU_Color        useColors[2];
-    HU_Color        keepColors[2];
+    s32 textureX;
+    s32 textureY;
+    HU_PowerUpUse use;
+    HU_PowerUpUse group;
+    u8 unk_0A[2];
+    f32 useTime;
+    f32 unk_10;
+    f32 keepTime;
+    f32 fillTime;
+    u8 unk_1C[4];
+    HU_Color fillColors[2];
+    HU_Color useColors[2];
+    HU_Color keepColors[2];
 } HU_PowerUpInfo;
 ASSERT_SIZE(HU_PowerUpInfo, 0x80);
 
@@ -123,43 +130,43 @@ STATIC void HU_vLaunchStopWatchSequence(HU_Viewport *vp);
 
 static HU_HUDMgr *HU_gspCurrentHUDMgr_s;
 
-extern HU_MoveInit    HU_spGearMoverMovesInit_s[15];
+extern HU_MoveInit HU_spGearMoverMovesInit_s[15];
 extern HU_PowerUpInfo HU_spPowerUpInfos_s[18];
-extern u32            HU_uipItemConfigs_s[5];
-extern HU_Config      HU_fpHudConfigs_s[6];
-extern Vec4           HU_xpSpeedNumbersUVs_s[11][2];
-extern s8             HU_epGearMoves_s[8][8][4];
+extern u32 HU_uipItemConfigs_s[5];
+extern HU_Config HU_fpHudConfigs_s[6];
+extern Vec4 HU_xpSpeedNumbersUVs_s[11][2];
+extern s8 HU_epGearMoves_s[8][8][4];
 #ifdef VERSION_RELEASE
-extern HU_MoveInit    HU_spRemovePickedUpMoverMoveInit_s[1];
+extern HU_MoveInit HU_spRemovePickedUpMoverMoveInit_s[1];
 #endif
-extern HU_MoveInit    HU_spRemovePowerUpMoverMoveInit_s[1];
-extern HU_MoveInit    HU_spPowerUpImmediateUseMoverMoveInit_s[3];
-extern HU_MoveInit    HU_spPowerUpEndOfValidityMoverMoveInit_s[1];
-extern HU_MoveInit    HU_spPowerUpEndOfDurationUseMoverMoveInit_s[1];
-extern HU_MoveInit    HU_spPowerUpWrapCounterUseMoverMoveInit_s[2];
-extern HU_MoveInit    HU_spPowerUpUseDurationMoverMoveInit_s[2];
-extern HU_MoveInit    HU_spPowerUpPickUpMoverMoveInit_s[1];
-extern HU_MoveInit    HU_spStopWatchMoverMoveInit_s[1];
-extern HU_MoveInit    HU_spChangedPickedUpPowerUpMoverMoveInit_s[1];
-extern HU_MoveInit    HU_spInUsePickUpAddEffTimeMoverMoveInit_s[1];
-extern HU_MoveInit    HU_spInUsePickUpMoverMoveInit_s[1];
-extern s32            HU_spStuntSpriteInfos_s[2][2];
+extern HU_MoveInit HU_spRemovePowerUpMoverMoveInit_s[1];
+extern HU_MoveInit HU_spPowerUpImmediateUseMoverMoveInit_s[3];
+extern HU_MoveInit HU_spPowerUpEndOfValidityMoverMoveInit_s[1];
+extern HU_MoveInit HU_spPowerUpEndOfDurationUseMoverMoveInit_s[1];
+extern HU_MoveInit HU_spPowerUpWrapCounterUseMoverMoveInit_s[2];
+extern HU_MoveInit HU_spPowerUpUseDurationMoverMoveInit_s[2];
+extern HU_MoveInit HU_spPowerUpPickUpMoverMoveInit_s[1];
+extern HU_MoveInit HU_spStopWatchMoverMoveInit_s[1];
+extern HU_MoveInit HU_spChangedPickedUpPowerUpMoverMoveInit_s[1];
+extern HU_MoveInit HU_spInUsePickUpAddEffTimeMoverMoveInit_s[1];
+extern HU_MoveInit HU_spInUsePickUpMoverMoveInit_s[1];
+extern s32 HU_spStuntSpriteInfos_s[2][2];
 
 extern CameraTarget gCameraTarget[];
-extern CarActor     *gCarList[8];
-extern CarActor     *gLocalPlayers[2];
+extern CarActor *gCarList[8];
+extern CarActor *gLocalPlayers[2];
 extern Variables *gGlobalsBuffer;
-extern s32           gNumCarsInRace;
-extern s32           gNumPlayers;
-extern s32           gSimuTick;
-extern s32           gMemoSimuTick;
-extern s8            gGamePauser;
+extern s32 gNumCarsInRace;
+extern s32 gNumPlayers;
+extern s32 gSimuTick;
+extern s32 gMemoSimuTick;
+extern s8 gGamePauser;
 
 STATIC void HU_vAddAllMoverMovesInMoveArray(HU_Mover *mover, HU_MoveInit *moves, s32 count);
 STATIC void HU_vUsePowerUpAndLaunchUseSequence(HU_Viewport *vp, s32 slot);
 
 void *Mem_cpy(void *dst, const void *src, s32 size);
-s32   Hud_GetDeltaTime(CarActor *car, char *out);
+s32 Hud_GetDeltaTime(CarActor *car, char *out);
 
 #define HU_SLOT_X(layout, scale, col, row) \
     ((layout).x + (scale) * ((f32)(col) * (layout).colX + (f32)(row) * (layout).rowX))
@@ -178,7 +185,8 @@ static inline f32 HU_GetGearScale(HU_Viewport *vp)
 
 static inline f32 HU_Clamp(f32 x, f32 min, f32 max)
 {
-    return x < min ? min : x > max ? max : x;
+    return x < min ? min : x > max ? max
+                                   : x;
 }
 
 static inline void HU_SetColor(HU_Color *color, f32 r, f32 g, f32 b, f32 a)
@@ -200,7 +208,7 @@ static inline void HU_SinCos(f32 angle, f32 *sin, f32 *cos)
     *cos = table[(a + 0x1000) & 0x3FFF];
 }
 
-#define HU_SET_NEEDLE_POINT(v, x_, y_, w_, h_, angle, length)  \
+#define HU_SET_NEEDLE_POINT(v, x_, y_, w_, h_, angle, length) \
     HU_SinCos(angle, &sin, &cos); \
     (v)->x = (x_) + (length) * -cos * (w_); \
     (v)->y = (y_) + (length) * -sin * (h_); \
@@ -970,7 +978,8 @@ STATIC void HU_vDisplayPosition(HU_Viewport *vp)
         HU_vBuildNumberOfOpponentsString(opponents, vp->numOpponents);
         HU_vAddString(HU_CONFIG(vp).position.x, HU_CONFIG(vp).position.y, HU_CONFIG(vp).position.scale,
                       position, HU_STRING_POSITION,
-                      vp->position == 1 ? HU_COLOR_GREEN_PULSE : vp->position == vp->numOpponents ? HU_COLOR_RED_PULSE : HU_COLOR_WHITE);
+                      vp->position == 1 ? HU_COLOR_GREEN_PULSE : vp->position == vp->numOpponents ? HU_COLOR_RED_PULSE
+                                                                                                  : HU_COLOR_WHITE);
         HU_vAddString(HU_CONFIG(vp).opponents.x, HU_CONFIG(vp).opponents.y, HU_CONFIG(vp).opponents.scale,
                       opponents, HU_STRING_OPPONENTS, HU_COLOR_WHITE);
         if (vp->teamMatePosition) {
@@ -979,9 +988,9 @@ STATIC void HU_vDisplayPosition(HU_Viewport *vp)
                           HU_CONFIG(vp).teamMateLabel.scale, "-", HU_STRING_TEAM_MATE_POSITION, HU_COLOR_WHITE);
             HU_vAddString(HU_CONFIG(vp).teamMate.x, HU_CONFIG(vp).teamMate.y, HU_CONFIG(vp).teamMate.scale,
                           teamMate, HU_STRING_TEAM_MATE_POSITION,
-                          vp->teamMatePosition == 1 ? HU_COLOR_GREEN_PULSE
+                          vp->teamMatePosition == 1                  ? HU_COLOR_GREEN_PULSE
                           : vp->teamMatePosition == vp->numOpponents ? HU_COLOR_RED_PULSE
-                                                                      : HU_COLOR_WHITE);
+                                                                     : HU_COLOR_WHITE);
         }
     }
 }
@@ -1404,18 +1413,18 @@ STATIC void HU_vLaunchImmediateUseSequence(HU_Viewport *vp, HU_Mover *mover, s32
     col = i % (s32)HU_fpHudConfigs_s[view].pickedUp.perRow;
     HU_spPowerUpImmediateUseMoverMoveInit_s[0].x0 =
         HU_spPowerUpImmediateUseMoverMoveInit_s[0].x1 =
-        HU_spPowerUpImmediateUseMoverMoveInit_s[1].x0 =
-        HU_spPowerUpImmediateUseMoverMoveInit_s[1].x1 =
-        HU_spPowerUpImmediateUseMoverMoveInit_s[2].x0 =
-        HU_spPowerUpImmediateUseMoverMoveInit_s[2].x1 =
-        HU_SLOT_X(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
+            HU_spPowerUpImmediateUseMoverMoveInit_s[1].x0 =
+                HU_spPowerUpImmediateUseMoverMoveInit_s[1].x1 =
+                    HU_spPowerUpImmediateUseMoverMoveInit_s[2].x0 =
+                        HU_spPowerUpImmediateUseMoverMoveInit_s[2].x1 =
+                            HU_SLOT_X(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
     HU_spPowerUpImmediateUseMoverMoveInit_s[0].y0 =
         HU_spPowerUpImmediateUseMoverMoveInit_s[0].y1 =
-        HU_spPowerUpImmediateUseMoverMoveInit_s[1].y0 =
-        HU_spPowerUpImmediateUseMoverMoveInit_s[1].y1 =
-        HU_spPowerUpImmediateUseMoverMoveInit_s[2].y0 =
-        HU_spPowerUpImmediateUseMoverMoveInit_s[2].y1 =
-        HU_SLOT_Y(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
+            HU_spPowerUpImmediateUseMoverMoveInit_s[1].y0 =
+                HU_spPowerUpImmediateUseMoverMoveInit_s[1].y1 =
+                    HU_spPowerUpImmediateUseMoverMoveInit_s[2].y0 =
+                        HU_spPowerUpImmediateUseMoverMoveInit_s[2].y1 =
+                            HU_SLOT_Y(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
     HU_vAddAllMoverMovesInMoveArray(mover, HU_spPowerUpImmediateUseMoverMoveInit_s, 3);
 }
 
@@ -1431,10 +1440,10 @@ STATIC void HU_vLaunchEndOfValiditySequence(HU_Viewport *vp, HU_Mover *mover, s3
     col = i % (s32)HU_fpHudConfigs_s[view].pickedUp.perRow;
     HU_spPowerUpEndOfValidityMoverMoveInit_s[0].x0 =
         HU_spPowerUpEndOfValidityMoverMoveInit_s[0].x1 =
-        HU_SLOT_X(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
+            HU_SLOT_X(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
     HU_spPowerUpEndOfValidityMoverMoveInit_s[0].y0 =
         HU_spPowerUpEndOfValidityMoverMoveInit_s[0].y1 =
-        HU_SLOT_Y(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
+            HU_SLOT_Y(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
     HU_vAddAllMoverMovesInMoveArray(mover, HU_spPowerUpEndOfValidityMoverMoveInit_s, 1);
 }
 
@@ -1450,10 +1459,10 @@ STATIC void HU_vLaunchEndOfDurationUseSequence(HU_Viewport *vp, HU_Mover *mover,
     col = i % (s32)HU_fpHudConfigs_s[view].inUse.perRow;
     HU_spPowerUpEndOfDurationUseMoverMoveInit_s[0].x0 =
         HU_spPowerUpEndOfDurationUseMoverMoveInit_s[0].x1 =
-        HU_SLOT_X(HU_fpHudConfigs_s[view].inUse, scale, col, row);
+            HU_SLOT_X(HU_fpHudConfigs_s[view].inUse, scale, col, row);
     HU_spPowerUpEndOfDurationUseMoverMoveInit_s[0].y0 =
         HU_spPowerUpEndOfDurationUseMoverMoveInit_s[0].y1 =
-        HU_SLOT_Y(HU_fpHudConfigs_s[view].inUse, scale, col, row);
+            HU_SLOT_Y(HU_fpHudConfigs_s[view].inUse, scale, col, row);
     HU_vAddAllMoverMovesInMoveArray(mover, HU_spPowerUpEndOfDurationUseMoverMoveInit_s, 1);
 }
 
@@ -1662,10 +1671,10 @@ STATIC void HU_vChangePickedUpPowerUpTypeAndAddMover(HU_Viewport *vp, s32 i, HU_
     col = i % (s32)HU_fpHudConfigs_s[view].pickedUp.perRow;
     HU_spChangedPickedUpPowerUpMoverMoveInit_s[0].x0 =
         HU_spChangedPickedUpPowerUpMoverMoveInit_s[0].x1 =
-        HU_SLOT_X(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
+            HU_SLOT_X(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
     HU_spChangedPickedUpPowerUpMoverMoveInit_s[0].y0 =
         HU_spChangedPickedUpPowerUpMoverMoveInit_s[0].y1 =
-        HU_SLOT_Y(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
+            HU_SLOT_Y(HU_fpHudConfigs_s[view].pickedUp, scale, col, row);
     HU_vAddAllMoverMovesInMoveArray(mover, HU_spChangedPickedUpPowerUpMoverMoveInit_s, 1);
 }
 

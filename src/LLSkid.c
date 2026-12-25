@@ -17,29 +17,29 @@
 #include "ucamera.h"
 
 typedef struct SK_Packet {
-    DS_State           states[6];
-    u8                 data[0x12C0];
-    struct SK_Packet  *next;
-    struct SK_Packet  *prev;
-    s32                dataSize;
+    DS_State states[6];
+    u8 data[0x12C0];
+    struct SK_Packet *next;
+    struct SK_Packet *prev;
+    s32 dataSize;
     struct SK_Packet **head;
 } SK_Packet;
 
 typedef struct SK_Skid {
-    SK_Packet  packets[30];
+    SK_Packet packets[30];
     struct SK_Skid *nextSkid;
     struct SK_Skid *prevSkid;
     SK_Packet *currentPacket;
-    s32        numUsed;
-    s32        first;
-    s32        next;
-    u8         unk_23FB8[8];
+    s32 numUsed;
+    s32 first;
+    s32 next;
+    u8 unk_23FB8[8];
 } SK_Skid;
 ASSERT_SIZE(SK_Skid, 0x23FC0);
 
 typedef struct {
     SK_Packet *sectionPackets[251];
-    SK_Skid   *firstSkid;
+    SK_Skid *firstSkid;
 } SK_SkidMgr;
 ASSERT_SIZE(SK_SkidMgr, 0x3F0);
 

@@ -64,15 +64,15 @@ static inline u32 *PR_WordOf(PR_PrimitiveMgr *mgr, s32 index)
     return (u32 *)((u32)mgr->spCurrentBuffer + offset);
 }
 
-#define PR_ADD_QUAD(quad)                                                        \
-    {                                                                            \
-        u32 *dest = PR_WordAt(PR_gspCurrentPrimitiveMgr->numWords);              \
-                                                                                 \
-        dest[0] = (quad).word[0];                                                \
-        dest[1] = (quad).word[1];                                                \
-        dest[2] = (quad).word[2];                                                \
-        dest[3] = (quad).word[3];                                                \
-        PR_gspCurrentPrimitiveMgr->numWords += 4;                                \
+#define PR_ADD_QUAD(quad) \
+    { \
+        u32 *dest = PR_WordAt(PR_gspCurrentPrimitiveMgr->numWords); \
+\
+        dest[0] = (quad).word[0]; \
+        dest[1] = (quad).word[1]; \
+        dest[2] = (quad).word[2]; \
+        dest[3] = (quad).word[3]; \
+        PR_gspCurrentPrimitiveMgr->numWords += 4; \
     }
 
 static inline void PR_ConvertColor(const void *color, void *d)
@@ -261,7 +261,7 @@ void PR_vGetCurrentViewport(s32 *x, s32 *y, s32 *w, s32 *h)
 void PR_vSetCurrentViewportFromCamera(Camera *camera)
 {
     PR_vSetCurrentViewport(FloatToInt(camera->viewX), FloatToInt(camera->viewY),
-                            FloatToInt(camera->viewW), FloatToInt(camera->viewH));
+                           FloatToInt(camera->viewW), FloatToInt(camera->viewH));
 }
 
 void PR_vBuildTransformationAndClippingMatrices(void)

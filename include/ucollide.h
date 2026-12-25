@@ -13,34 +13,34 @@
 
 typedef struct {
     Vec4 middle;
-    f32  minX;
-    f32  maxX;
-    f32  minY;
-    f32  maxY;
-    f32  minZ;
-    f32  maxZ;
-    f32  half[3];
-    u8   unk_34[0xC];
+    f32 minX;
+    f32 maxX;
+    f32 minY;
+    f32 maxY;
+    f32 minZ;
+    f32 maxZ;
+    f32 half[3];
+    u8 unk_34[0xC];
     Vec4 halfLength;
-    s32  longAxis;
-    u8   unk_54[0xC];
+    s32 longAxis;
+    u8 unk_54[0xC];
 } ColliderBox;
 ASSERT_SIZE(ColliderBox, 0x60);
 
 #define COLLIDER_INIT_FIELDS \
-    struct TrkPoly **poly;        \
-    ColliderBox   box;            \
-    s32           flags;          \
-    f32           objectBounce;   \
-    f32           objectFriction; \
-    f32           fenceBounce; \
-    f32           fenceLimit; \
-    f32           fenceFriction; \
-    f32           fenceTorque; \
-    f32           groundBounce; \
-    f32           groundLimit; \
-    f32           groundFriction; \
-    f32           groundTorque;
+    struct TrkPoly **poly; \
+    ColliderBox box; \
+    s32 flags; \
+    f32 objectBounce; \
+    f32 objectFriction; \
+    f32 fenceBounce; \
+    f32 fenceLimit; \
+    f32 fenceFriction; \
+    f32 fenceTorque; \
+    f32 groundBounce; \
+    f32 groundLimit; \
+    f32 groundFriction; \
+    f32 groundTorque;
 
 typedef struct {
     COLLIDER_INIT_FIELDS

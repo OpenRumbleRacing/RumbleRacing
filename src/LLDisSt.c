@@ -22,16 +22,16 @@ extern s32 DS_suipVUMatrixAddresses[8];
 extern s32 DS_suipVUEntryPoints[12][2][2];
 
 typedef struct {
-    u8   unk_000[0x4F0];
+    u8 unk_000[0x4F0];
     Vec4 planesA[6];
     Vec4 planesB[6];
 } DS_CameraPlanes;
 
-#define DS_SetVuVector(field, a, b, c, d, bit)          \
-    DS_gspCurrentDisplayState->field[0] = a;            \
-    DS_gspCurrentDisplayState->field[1] = b;            \
-    DS_gspCurrentDisplayState->field[2] = c;            \
-    DS_gspCurrentDisplayState->field[3] = d;            \
+#define DS_SetVuVector(field, a, b, c, d, bit) \
+    DS_gspCurrentDisplayState->field[0] = a; \
+    DS_gspCurrentDisplayState->field[1] = b; \
+    DS_gspCurrentDisplayState->field[2] = c; \
+    DS_gspCurrentDisplayState->field[3] = d; \
     DS_gspCurrentDisplayState->changed |= bit
 
 static inline void DS_SetTexa(u8 ta0, u8 ta1, u8 aem)
@@ -92,18 +92,18 @@ static inline void DS_SetTex1Both(s32 mxl, s32 l, f32 k)
     context->changed |= DS_CTX_TEX1;
 }
 
-#define DS_WAIT()                               \
-    if (!waited) {                              \
-        code[3] = VIF_FLUSHA;                   \
-        *out++ = *(u128 *)code;                 \
-        waited = 1;                             \
+#define DS_WAIT() \
+    if (!waited) { \
+        code[3] = VIF_FLUSHA; \
+        *out++ = *(u128 *)code; \
+        waited = 1; \
     }
 
-#define DS_UNPACK(address, count)                                           \
-    code[3] = (address) | (count) << 16 | VIF_UNPACK_V4_32;                 \
+#define DS_UNPACK(address, count) \
+    code[3] = (address) | (count) << 16 | VIF_UNPACK_V4_32; \
     *out++ = *(u128 *)code
 
-#define DS_ADD(field)  *out++ = *(u128 *)&(field)
+#define DS_ADD(field) *out++ = *(u128 *)&(field)
 
 STATIC void DS_vInitBatchSystem(void)
 {
@@ -291,7 +291,7 @@ void DS_vAddChangingStates(void)
     DS_Context *context;
     union {
         u128 quad;
-        u64  dword[2];
+        u64 dword[2];
     } gif;
 
     waited = 0;

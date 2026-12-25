@@ -20,29 +20,29 @@
 #include "ukernel.h"
 
 typedef struct {
-    u8  on;
+    u8 on;
     s32 counts[6];
 } CO_PacketCounts;
 
 typedef struct {
-    u8  on;
+    u8 on;
     s32 counts[3][3];
 } CO_ObjectCounts;
 
 typedef struct {
-    u8  mode;
+    u8 mode;
     s32 dropCount;
     u32 dropCpu;
     u32 dropDma;
 } CO_VU1Data;
 
 typedef struct {
-    u8              fps;
-    u8              polyInfo;
-    u8              polyCount;
+    u8 fps;
+    u8 polyInfo;
+    u8 polyCount;
     CO_PacketCounts packets;
     CO_ObjectCounts objects;
-    CO_VU1Data      vu1;
+    CO_VU1Data vu1;
 } CO_GenericData;
 ASSERT_SIZE(CO_GenericData, 0x58);
 
@@ -51,21 +51,21 @@ ASSERT_SIZE(CO_GenericData, 0x58);
 
 #define COUNTS_PER_MICROSECOND 294.912f
 
-extern f32               gCollectData[12];
-extern s32               gPrimitiveCounters[8];
-extern s32               gSequenceCounters[8];
-extern u8                VA_gsVMemoryMgr[0x414];
-extern u8                VA_gspZMemoryMgr[2][0x414];
+extern f32 gCollectData[12];
+extern s32 gPrimitiveCounters[8];
+extern s32 gSequenceCounters[8];
+extern u8 VA_gsVMemoryMgr[0x414];
+extern u8 VA_gspZMemoryMgr[2][0x414];
 
 s32 gDisplayMask = -1;
 
-int   sprintf(char *out, const char *fmt, ...);
-u64   strtoul(const char *string, char **rest, s32 base);
-s32   ActStat_GetActorNumber(void);
-u8    Circular_GetFragmentationState(void);
+int sprintf(char *out, const char *fmt, ...);
+u64 strtoul(const char *string, char **rest, s32 base);
+s32 ActStat_GetActorNumber(void);
+u8 Circular_GetFragmentationState(void);
 void *Fill(s32 *total);
-void  Release(void *blocks);
-s32   VA_iMemoryMgrGetAvailableMemory(void *mgr, s32 *biggest);
+void Release(void *blocks);
+s32 VA_iMemoryMgrGetAvailableMemory(void *mgr, s32 *biggest);
 
 STATIC void CO_vPOLYINFOCommandManage(void *data)
 {
@@ -80,7 +80,7 @@ STATIC void CO_vPOLYINFOCommandManage(void *data)
             poly = camera->terrain;
             if (poly) {
                 sprintf(text, "SEG:%03d CRV:%04d FLG:%04x X:%.2f Z:%.2f",
-                    poly->section, poly->segment, poly->flags, camera->world.row[3].x, camera->world.row[3].z);
+                        poly->section, poly->segment, poly->flags, camera->world.row[3].x, camera->world.row[3].z);
             }
         }
         {
@@ -146,7 +146,7 @@ STATIC void CO_vVURCNTCommandManage(void *data)
 
     if (packets->on) {
         sprintf(text, "TRI:%04d PART:%04d RECT:%04d CYL:%04d", packets->counts[1] + packets->counts[2],
-            packets->counts[3], packets->counts[4], packets->counts[5]);
+                packets->counts[3], packets->counts[4], packets->counts[5]);
         CO_vAddStringAndFrameToDisplayList(text, CONSOLE_LEFT, 0.25f, 1);
     }
 }
@@ -169,10 +169,10 @@ STATIC void CO_vOBJCNTCommandManage(void *data)
         staticActors = ActStat_GetActorNumber();
 
         sprintf(text, "SNCT:%02d,%02d,%02d  PNCT:%02d,%02d,%02d  ONCT:%02d,%02d,%02d  A:%03d  SA:%03d",
-            objects->counts[0][0], objects->counts[0][1], objects->counts[0][2],
-            objects->counts[1][0], objects->counts[1][1], objects->counts[1][2],
-            objects->counts[2][0], objects->counts[2][1], objects->counts[2][2],
-            actors, staticActors);
+                objects->counts[0][0], objects->counts[0][1], objects->counts[0][2],
+                objects->counts[1][0], objects->counts[1][1], objects->counts[1][2],
+                objects->counts[2][0], objects->counts[2][1], objects->counts[2][2],
+                actors, staticActors);
         {
             f32 x = CONSOLE_LEFT;
 
@@ -233,8 +233,9 @@ STATIC void CO_boVU1CommandManage(void *data)
         dmaTime = gTimingOfDMAtoVIF1.dmaTime;
         dma = FloatToInt(0.5f + dmaTime / COUNTS_PER_MICROSECOND);
         cpu = FloatToInt(0.5f + (gTimingOfDMAtoVIF1.frameTime > gTimingOfDMAtoVIF1.waitTime
-            ? gTimingOfDMAtoVIF1.frameTime - gTimingOfDMAtoVIF1.waitTime
-            : ~(gTimingOfDMAtoVIF1.waitTime - gTimingOfDMAtoVIF1.frameTime) + 1) / COUNTS_PER_MICROSECOND);
+                                     ? gTimingOfDMAtoVIF1.frameTime - gTimingOfDMAtoVIF1.waitTime
+                                     : ~(gTimingOfDMAtoVIF1.waitTime - gTimingOfDMAtoVIF1.frameTime) + 1) /
+                                    COUNTS_PER_MICROSECOND);
         if (cpu > 16600 || dma > 16600) {
             vu1->dropCount = 180;
             vu1->dropCpu = cpu;
@@ -247,7 +248,7 @@ STATIC void CO_boVU1CommandManage(void *data)
             drop[0] = '\0';
         }
         sprintf(text, "Cpu:%05d, Dma:%05d, Vert:%03d %s", cpu, dma,
-            total ? (dmaTime + (total >> 1)) / total : 0, drop);
+                total ? (dmaTime + (total >> 1)) / total : 0, drop);
         CO_vAddStringAndFrameToDisplayList(text, CONSOLE_LEFT, 0.29f, 1);
     }
 }

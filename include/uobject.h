@@ -13,23 +13,23 @@
 #include "ulightenv.h"
 
 typedef struct Object {
-    Mat44     matrix;
-    Vec4      center;
-    Vec4      groundNormal;
-    f32       ground;
-    f32       radius;
-    u8        unk_68[4];
-    f32       scale;
+    Mat44 matrix;
+    Vec4 center;
+    Vec4 groundNormal;
+    f32 ground;
+    f32 radius;
+    u8 unk_68[4];
+    f32 scale;
     Object3D *model;
     LightingEnv *lightEnv;
-    s32       flags;
-    void     *shadowBuffer;
-    f32       lodScale;
-    f32       lodRatio;
-    s8        lod;
-    u8        unk_89;
-    u16       groundFlags;
-    u8        unk_8C[4];
+    s32 flags;
+    void *shadowBuffer;
+    f32 lodScale;
+    f32 lodRatio;
+    s8 lod;
+    u8 unk_89;
+    u16 groundFlags;
+    u8 unk_8C[4];
 } Object;
 ASSERT_SIZE(Object, 0x90);
 

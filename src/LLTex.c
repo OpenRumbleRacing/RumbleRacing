@@ -24,7 +24,7 @@ typedef struct {
 } TX_TextureChunk;
 
 void *Mem_cpy(void *dst, void *src, u32 size);
-s32   VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
+s32 VA_iMemoryMgrAlloc(void *mgr, s32 blocks);
 
 extern u8 TX_sboPatch_Texture_Discarding;
 extern u8 VA_gsVMemoryMgr[0x410];
@@ -67,7 +67,8 @@ TX_TextureGroup *TX_spParseTextureGroupFromStream(u8 *p, s32 keep)
     header = (TX_GroupHeader *)(p + 0x10);
     p += 0x18;
     q = Circular_MemAllocFunc(header->numIds * 4 + 0x20 + header->numTextures * sizeof(TX_Texture) +
-                          header->numCluts * sizeof(TX_Clut), 2, 16);
+                                  header->numCluts * sizeof(TX_Clut),
+                              2, 16);
     group = (TX_TextureGroup *)q;
     *(TX_GroupHeader *)q = *header;
     q += sizeof(TX_TextureGroup);
@@ -166,7 +167,7 @@ TX_TextureGroup *TX_spParseTextureGroupFromStream(u8 *p, s32 keep)
         }
         if (!keep) {
             sceGsSetDefLoadImage(&image, clut->cbp, 1, clut->cpsm, 0, 0, TX_uiCLUTImageSizeLookup[clut->numColors][0],
-                          TX_uiCLUTImageSizeLookup[clut->numColors][1]);
+                                 TX_uiCLUTImageSizeLookup[clut->numColors][1]);
             FlushCache(0);
             chunk = (TX_Chunk *)p;
             sceGsExecLoadImage(&image, (u8 *)(chunk + 1) + clut->offset);

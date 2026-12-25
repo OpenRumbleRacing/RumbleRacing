@@ -13,11 +13,11 @@
 #define PAD_STATE_FINDCTP1 2
 #define PAD_STATE_STABLE   6
 
-#define PAD_ID_DIGITAL     4
-#define PAD_ID_DUALSHOCK   7
-#define PAD_MODE_CURID     1
-#define PAD_MODE_CUREXID   2
-#define PAD_MODE_TABLE     4
+#define PAD_ID_DIGITAL   4
+#define PAD_ID_DUALSHOCK 7
+#define PAD_MODE_CURID   1
+#define PAD_MODE_CUREXID 2
+#define PAD_MODE_TABLE   4
 
 #define BTN_DPAD_UP    0x1000
 #define BTN_DPAD_RIGHT 0x2000
@@ -245,8 +245,7 @@ STATIC void Input_UpdatePad(s32 port, s32 slot, PadReadData *data, ExtCtrlInfo *
         break;
     }
 
-    if (info->state == PAD_READY
-        && (padState == PAD_STATE_STABLE || padState == PAD_STATE_FINDCTP1)) {
+    if (info->state == PAD_READY && (padState == PAD_STATE_STABLE || padState == PAD_STATE_FINDCTP1)) {
         if (scePadRead(port, slot, data) && data->fail == 0) {
             u16 *buttons = &data->buttons;
             u32 raw;
@@ -368,7 +367,8 @@ void Input_VibrateWave(s32 pad, s32 strength)
         s32 motor = info->motor[1];
 
         if (motor != PAD_NO_MOTOR) {
-            strength = strength < 0 ? 0 : strength > 0xFF ? 0xFF : strength;
+            strength = strength < 0 ? 0 : strength > 0xFF ? 0xFF
+                                                          : strength;
             if (strength) {
                 info->actData[motor] = strength;
                 info->stopTick[1] = gFunkyTicks + VIBRATION_TICKS;

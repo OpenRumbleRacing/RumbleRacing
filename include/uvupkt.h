@@ -13,8 +13,8 @@
 
 typedef struct {
     u64 nloop : 15;
-    u64 eop   : 1;
-    u64 pad   : 48;
+    u64 eop : 1;
+    u64 pad : 48;
     u64 regs;
 } VP_GifTag;
 
@@ -27,27 +27,27 @@ typedef struct {
 } VP_Color;
 
 typedef struct {
-    s32          count;
-    s32          vertexSkip;
-    s32          firstVertex;
-    s32          colorSkip;
-    s32          firstColor;
-    s32          texCoordSkip;
-    s32          firstTexCoord;
-    Vec4        *vertices;
+    s32 count;
+    s32 vertexSkip;
+    s32 firstVertex;
+    s32 colorSkip;
+    s32 firstColor;
+    s32 texCoordSkip;
+    s32 firstTexCoord;
+    Vec4 *vertices;
     VP_TexCoord *texCoords;
-    VP_Color    *colors;
-    s32          unk_28;
+    VP_Color *colors;
+    s32 unk_28;
 } VP_DataSequence;
 ASSERT_SIZE(VP_DataSequence, 0x2C);
 
 typedef struct {
-    s32       count;
-    s32       vertexSkip;
-    s32       firstVertex;
-    s32       colorSkip;
-    s32       firstColor;
-    Vec4     *vertices;
+    s32 count;
+    s32 vertexSkip;
+    s32 firstVertex;
+    s32 colorSkip;
+    s32 firstColor;
+    Vec4 *vertices;
     VP_Color *colors;
 } VP_ColorSequence;
 
@@ -59,39 +59,39 @@ typedef struct {
 } VP_Format;
 
 enum {
-    VP_FORMAT_NONE          = 0,
+    VP_FORMAT_NONE = 0,
     VP_FORMAT_TEXTURED_STRIP = 1,
-    VP_FORMAT_STRIP         = 2,
-    VP_FORMAT_PARTICLE      = 3,
-    VP_FORMAT_FLAT_RECT     = 4,
+    VP_FORMAT_STRIP = 2,
+    VP_FORMAT_PARTICLE = 3,
+    VP_FORMAT_FLAT_RECT = 4,
     VP_FORMAT_FLAT_CYLINDER = 5
 };
 
 typedef struct {
-    s32       *stripCount;
+    s32 *stripCount;
     VP_GifTag *gifTag;
 } VP_PacketTags;
 
 typedef struct {
-    s32   buffer;
+    s32 buffer;
     u128 *start;
     u128 *write;
     VP_Format *format;
-    u8    formatID;
-    u8    unk_11[3];
-    s32   vuInputSize;
-    s32   vuOutputSize;
-    u8    startPacket;
-    u8    copying;
-    u8    unk_1E[2];
-    u8   *cursor;
-    s32   room;
+    u8 formatID;
+    u8 unk_11[3];
+    s32 vuInputSize;
+    s32 vuOutputSize;
+    u8 startPacket;
+    u8 copying;
+    u8 unk_1E[2];
+    u8 *cursor;
+    s32 room;
     VP_PacketTags tags;
 } VP_VUPacketMgr;
 ASSERT_SIZE(VP_VUPacketMgr, 0x30);
 
 typedef struct {
-    s32   count;
+    s32 count;
     void *particles;
 } VP_ParticleSequence;
 

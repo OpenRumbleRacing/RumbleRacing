@@ -9,13 +9,13 @@
 
 #include "llvmem.h"
 
-extern s8           VA_sgBlockInterleavingIndex[4][8];
+extern s8 VA_sgBlockInterleavingIndex[4][8];
 extern VA_MemoryMgr VA_gspZMemoryMgr[2];
 
-s32      VA_iMemoryMgrGetBiggestBlockSize(VA_MemoryMgr *mgr);
+s32 VA_iMemoryMgrGetBiggestBlockSize(VA_MemoryMgr *mgr);
 VA_Node *VA_spMemoryMgrGetUnusedBlockStruct(VA_MemoryMgr *mgr);
 VA_Node *VA_spMemoryMgrMerge(VA_MemoryMgr *mgr, VA_Node *head, VA_Node *freed);
-void     VA_vListInsertBefore(VA_Node *node, VA_Node *added);
+void VA_vListInsertBefore(VA_Node *node, VA_Node *added);
 VA_Node *VA_spListInsertSorted(VA_Node *head, VA_Node *added);
 
 static inline s32 VA_GetBiggestZBlockSize(s32 index)

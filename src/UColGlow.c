@@ -20,14 +20,14 @@
 
 typedef struct {
     u32 *packet;
-    s32  size;
+    s32 size;
 } GlowStrip;
 
 #define GLOW_SHAPES 13
 
 typedef struct {
     GlowStrip strips[GLOW_SHAPES];
-    s32       count;
+    s32 count;
 } GlowStripList;
 ASSERT_SIZE(GlowStripList, 0x6C);
 
@@ -51,8 +51,8 @@ extern DS_Batch *spGlow_StatesBatch_s;
 extern DS_Batch *spGlow_OnTopStatesBatch_s;
 extern DS_Batch *spGlow_RestoreStatesBatch_s;
 #endif
-extern u32   gGlowLoadMatrixVifPacket[4];
-extern u8    GlowStartLdMat[];
+extern u32 gGlowLoadMatrixVifPacket[4];
+extern u8 GlowStartLdMat[];
 extern Mat44 gmat44fltIdentity;
 
 STATIC void ColGlow_MakeShapes(void);

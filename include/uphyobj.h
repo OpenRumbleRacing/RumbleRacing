@@ -12,21 +12,21 @@
 #include "uvehicle.h"
 
 typedef struct PhysicalObject {
-    u8                unk_00[0xC];
-    Physics          *body;
+    u8 unk_00[0xC];
+    Physics *body;
     VehicleCollision *collision;
-    VehicleAssembly  *assembly;
-    void             *other;
-    s32               flags;
-    f32               removeTimer;
-    f32               tipTimer;
-    f32               unk_28;
-    f32               ceiling;
-    void             *unk_30;
+    VehicleAssembly *assembly;
+    void *other;
+    s32 flags;
+    f32 removeTimer;
+    f32 tipTimer;
+    f32 unk_28;
+    f32 ceiling;
+    void *unk_30;
 } PhysicalObject;
 
 #define OBJECT_MADE_TWISTER 0x00000001
-#define OBJECT_RAMMED     0x00008000
+#define OBJECT_RAMMED       0x00008000
 #ifdef VERSION_RELEASE
 #define OBJECT_TIPPED_FLAGS (OBJECT_TIPPED | OBJECT_RAMMED)
 #else
@@ -49,7 +49,7 @@ typedef struct PhysicalObject {
 #define OBJECT_IN_TWISTER 0x40000000
 
 void PhysicalObject_Destroy(PhysicalObject *self);
-u8   PhysicalObject_Simulate(PhysicalObject *self, f32 dt);
+u8 PhysicalObject_Simulate(PhysicalObject *self, f32 dt);
 void PhysicalObject_Init(PhysicalObject *self, s32 ceiling);
 void PhysicalObject_UpdateCeiling(f32 offset, f32 dt, Physics *body, VehicleCollision *collision, f32 *ceiling, s32 slowly);
 

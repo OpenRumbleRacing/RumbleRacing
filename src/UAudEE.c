@@ -25,57 +25,57 @@
 
 extern s32 gAudEnabled;
 extern s32 gAIGasOverride;
-extern s8  gCarBankIndex;
+extern s8 gCarBankIndex;
 #ifdef VERSION_RELEASE
 #define NUM_TRAVEL_SOUNDS 64
-#define SFX_VOLUME       75
-#define MUSIC_VOLUME     56
-#define ENGINE_VOLUME    64
+#define SFX_VOLUME        75
+#define MUSIC_VOLUME      56
+#define ENGINE_VOLUME     64
 
 void UAudio_AddSampleSound(s32 sound, Vec4 *position, f32 a, f32 b);
 
-extern s32  gAudSubEnabled;
-extern s32  gAudCarsSent;
-extern s32  gAudFrontEndCars;
-extern s32  gAudFrontEndCarsShown;
-extern u16  gStuntLevel[2];
-extern s32  gSavedSfxVolume;
-extern s32  gSavedEngineVolume;
-extern s32  gSndToPlayIndex;
+extern s32 gAudSubEnabled;
+extern s32 gAudCarsSent;
+extern s32 gAudFrontEndCars;
+extern s32 gAudFrontEndCarsShown;
+extern u16 gStuntLevel[2];
+extern s32 gSavedSfxVolume;
+extern s32 gSavedEngineVolume;
+extern s32 gSndToPlayIndex;
 extern Vec4 gSndToPlayPosition;
 #else
 #define NUM_TRAVEL_SOUNDS 20
-#define SFX_VOLUME       64
-#define MUSIC_VOLUME     64
-#define ENGINE_VOLUME    75
+#define SFX_VOLUME        64
+#define MUSIC_VOLUME      64
+#define ENGINE_VOLUME     75
 #endif
 
 typedef struct {
-    u8  unk_00;
-    u8  mode;
-    u8  numPlayers;
-    u8  sfxVolume;
-    u8  sfxVolumeToUse;
-    u8  musicVolume;
-    u8  musicVolumeToUse;
-    u8  movieVolume;
-    u8  announcerVolume;
-    u8  announcerVolumeToUse;
-    u8  engineVolume;
-    u8  engineVolumeToUse;
+    u8 unk_00;
+    u8 mode;
+    u8 numPlayers;
+    u8 sfxVolume;
+    u8 sfxVolumeToUse;
+    u8 musicVolume;
+    u8 musicVolumeToUse;
+    u8 movieVolume;
+    u8 announcerVolume;
+    u8 announcerVolumeToUse;
+    u8 engineVolume;
+    u8 engineVolumeToUse;
     s32 time;
 } AudioMainInfo;
 
 extern AudioMainInfo gAudMainInfo;
 
 typedef struct AudioNode {
-    s32               unk_00;
-    u16               unk_04;
+    s32 unk_00;
+    u16 unk_04;
 #ifdef VERSION_RELEASE
-    u8                id;
-    u8                active;
+    u8 id;
+    u8 active;
 #else
-    u16               id;
+    u16 id;
 #endif
     struct AudioNode *next;
     struct AudioNode *prev;
@@ -84,17 +84,17 @@ typedef struct AudioNode {
 typedef struct {
     AudioNode *head;
     AudioNode *tail;
-    s32        count;
+    s32 count;
 } AudioList;
 
 STATIC void *UAudio_GetCommandPtr(s32 command);
 STATIC void UAudio_SwitchOffWork(s32 command);
 STATIC void UAudio_AddCmdPlayCockpit(s32 sound, s32 player, s32 c);
 STATIC void UAudio_AddCmdPlaySample(s32 sound, Vec4 *position, f32 a, f32 b);
-void  UAudio_SetAmbientStream(s32 id, Actor *actor);
+void UAudio_SetAmbientStream(s32 id, Actor *actor);
 STATIC s32 UAudio_ProcessPacket(void);
-void  UAudio_SendCommands(void);
-void  UAudio_SubCloseModule(void);
+void UAudio_SendCommands(void);
+void UAudio_SubCloseModule(void);
 STATIC void UAudEE_CloseEngines(void);
 #ifdef VERSION_RELEASE
 void UAudEE_SendCommandsNow(void);
@@ -102,20 +102,20 @@ void UAudEE_SendCommandsNow(void);
 STATIC void UAudEE_SendCommandsNow(void);
 #endif
 STATIC void UAudio_VerifyTravelSoundsCleared(void);
-STATIC void  UAudio_StreamingSoundDone(void);
+STATIC void UAudio_StreamingSoundDone(void);
 STATIC void AmbientSoundWork(s8 kind, s16 sound, Vec4 *position, f32 a, f32 b, s32 id);
 
 extern Actor *volatile pAmbientStreamActor;
-extern s32            ambientStreamActorID;
-extern s32            ambientStreamNumber;
-extern s32            gMovieAudioState;
+extern s32 ambientStreamActorID;
+extern s32 ambientStreamNumber;
+extern s32 gMovieAudioState;
 
 STATIC void UAudEE_SetVolume(s32 channel, s32 volume);
 STATIC StreamAudioChunk *UAudio_GetNextMovieAudioChunk(s32 arg);
 STATIC void UAudio_SetAmbientStreamInfo(s32 command);
 
 extern AudioList gAmbUsedList;
-extern s32       gMusicState;
+extern s32 gMusicState;
 
 void UAudio_DelTravelSound(s32 id);
 void *Mem_cpy(void *dst, const void *src, s32 size);
@@ -128,15 +128,15 @@ typedef struct {
 } CarLoadEntry;
 
 typedef struct {
-    u8           count;
-    s8           started;
-    u8           unk_02[2];
+    u8 count;
+    s8 started;
+    u8 unk_02[2];
     CarLoadEntry cars[15];
 } CarLoadHeader;
 
 extern CarLoadHeader gCarLoadHeader;
-extern DriverID      pDriverID[36];
-extern u8            gInFrontEnd;
+extern DriverID pDriverID[36];
+extern u8 gInFrontEnd;
 
 typedef struct {
     u8 car;
@@ -151,64 +151,64 @@ extern volatile EngineBankInfo gEngineBankInfo;
 
 typedef struct {
     u16 version;
-    u8  unk_02;
-    u8  engine;
-    u8  unk_04[4];
+    u8 unk_02;
+    u8 engine;
+    u8 unk_04[4];
     s32 offset;
     s32 headerSize;
     s32 bodySize;
 } EngineBank;
 
 s32 UAudioDMA_SendData(s32 command, void *data, s32 size, s32 inInterrupt);
-s8  UAudMain_GetNextCarBankIndex(void);
+s8 UAudMain_GetNextCarBankIndex(void);
 
 enum {
-    AUDIO_CMD_START_MUSIC       = 0x01,
-    AUDIO_CMD_STOP_STREAM       = 0x02,
-    AUDIO_CMD_PLAY_SAMPLE       = 0x03,
-    AUDIO_CMD_SWITCH_ON         = 0x04,
-    AUDIO_CMD_SWITCH_OFF        = 0x05,
-    AUDIO_CMD_STOP_MUSIC        = 0x09,
-    AUDIO_CMD_SET_VOLUME        = 0x0A,
-    AUDIO_CMD_START_MOVIE       = 0x0B,
-    AUDIO_CMD_STOP_MOVIE        = 0x0E,
-    AUDIO_CMD_CLOSE_ENGINES     = 0x0F,
-    AUDIO_CMD_SUB_INIT          = 0x10,
-    AUDIO_CMD_SUB_CLOSE         = 0x11,
-    AUDIO_CMD_PLAY_COCKPIT      = 0x13,
-    AUDIO_CMD_SET_AMBIENT       = 0x14,
-    AUDIO_CMD_UPDATE_AMBIENT    = 0x15,
-    AUDIO_CMD_STREAM_PLAYER     = 0x16,
-    AUDIO_CMD_INIT_STREAM       = 0x17,
-    AUDIO_CMD_PLAY_STREAM       = 0x18,
+    AUDIO_CMD_START_MUSIC = 0x01,
+    AUDIO_CMD_STOP_STREAM = 0x02,
+    AUDIO_CMD_PLAY_SAMPLE = 0x03,
+    AUDIO_CMD_SWITCH_ON = 0x04,
+    AUDIO_CMD_SWITCH_OFF = 0x05,
+    AUDIO_CMD_STOP_MUSIC = 0x09,
+    AUDIO_CMD_SET_VOLUME = 0x0A,
+    AUDIO_CMD_START_MOVIE = 0x0B,
+    AUDIO_CMD_STOP_MOVIE = 0x0E,
+    AUDIO_CMD_CLOSE_ENGINES = 0x0F,
+    AUDIO_CMD_SUB_INIT = 0x10,
+    AUDIO_CMD_SUB_CLOSE = 0x11,
+    AUDIO_CMD_PLAY_COCKPIT = 0x13,
+    AUDIO_CMD_SET_AMBIENT = 0x14,
+    AUDIO_CMD_UPDATE_AMBIENT = 0x15,
+    AUDIO_CMD_STREAM_PLAYER = 0x16,
+    AUDIO_CMD_INIT_STREAM = 0x17,
+    AUDIO_CMD_PLAY_STREAM = 0x18,
     AUDIO_CMD_SWITCH_OFF_NORMAL = 0x19,
-    AUDIO_CMD_COLLISION         = 0x1A,
-    AUDIO_CMD_TWISTER           = 0x1B,
-    AUDIO_CMD_TRAVEL            = 0x1C,
-    AUDIO_CMD_FRONT_END_CARS    = 0x1F,
-    AUDIO_CMD_20                = 0x20,
-    AUDIO_CMD_COCKPIT_SOUND     = 0x21
+    AUDIO_CMD_COLLISION = 0x1A,
+    AUDIO_CMD_TWISTER = 0x1B,
+    AUDIO_CMD_TRAVEL = 0x1C,
+    AUDIO_CMD_FRONT_END_CARS = 0x1F,
+    AUDIO_CMD_20 = 0x20,
+    AUDIO_CMD_COCKPIT_SOUND = 0x21
 };
 
 enum {
-    AUDIO_MSG_STREAM_DONE       = 0x02,
-    AUDIO_MSG_MUSIC_READ        = 0x06,
-    AUDIO_MSG_MUSIC_STOPPED     = 0x07,
-    AUDIO_MSG_VOICE_OVER_READ   = 0x08,
-    AUDIO_MSG_MOVIE_READ        = 0x0C,
-    AUDIO_MSG_MOVIE_STOPPED     = 0x0D
+    AUDIO_MSG_STREAM_DONE = 0x02,
+    AUDIO_MSG_MUSIC_READ = 0x06,
+    AUDIO_MSG_MUSIC_STOPPED = 0x07,
+    AUDIO_MSG_VOICE_OVER_READ = 0x08,
+    AUDIO_MSG_MOVIE_READ = 0x0C,
+    AUDIO_MSG_MOVIE_STOPPED = 0x0D
 };
 
 enum {
-    AUDIO_CHANNEL_SFX       = 1,
-    AUDIO_CHANNEL_MUSIC     = 2,
-    AUDIO_CHANNEL_MOVIE     = 3,
+    AUDIO_CHANNEL_SFX = 1,
+    AUDIO_CHANNEL_MUSIC = 2,
+    AUDIO_CHANNEL_MOVIE = 3,
     AUDIO_CHANNEL_ANNOUNCER = 4,
-    AUDIO_CHANNEL_ENGINE    = 5
+    AUDIO_CHANNEL_ENGINE = 5
 };
 
 enum {
-    AUDIO_TRAVEL_ADD    = 0,
+    AUDIO_TRAVEL_ADD = 0,
     AUDIO_TRAVEL_CHANGE = 1,
     AUDIO_TRAVEL_DELETE = 2
 };
@@ -219,8 +219,8 @@ typedef struct {
 } AudioCommand;
 
 typedef struct {
-    u8  command;
-    u8  unk_01;
+    u8 command;
+    u8 unk_01;
     s16 sound;
     s32 unk_04;
     s32 position[3];
@@ -229,53 +229,53 @@ typedef struct {
 } SampleCommand;
 
 typedef struct {
-    u8  command;
-    s8  player;
+    u8 command;
+    s8 player;
     s16 sound;
     s32 unk_04;
 } CockpitCommand;
 
 typedef struct {
-    u8  command;
-    u8  channel;
-    u8  volume;
+    u8 command;
+    u8 channel;
+    u8 volume;
 } VolumeCommand;
 
 typedef struct {
-    u8  command;
+    u8 command;
     s32 stream;
 } InitStreamCommand;
 
 typedef struct {
-    u8  command;
-    u8  unk_01;
+    u8 command;
+    u8 unk_01;
     s16 sound;
     s32 position[3];
     s32 speed;
 } CollisionCommand;
 
 typedef struct {
-    u8  command;
-    u8  on;
+    u8 command;
+    u8 on;
     s32 position[3];
 } TwisterCommand;
 
 typedef struct {
-    u8  command;
+    u8 command;
     s32 stream;
     s32 actorID;
     s32 position[3];
 } AmbientStreamCommand;
 
 typedef struct {
-    u8  command;
+    u8 command;
     s32 stream;
     s32 player;
 } StreamPlayerCommand;
 
 typedef struct {
-    u8  command;
-    s8  kind;
+    u8 command;
+    s8 kind;
     s16 sound;
     s32 id;
     s32 position[3];
@@ -285,15 +285,15 @@ typedef struct {
 
 #ifdef VERSION_RELEASE
 typedef struct {
-    u8  command;
-    u8  numPlayers;
+    u8 command;
+    u8 numPlayers;
 } FrontEndCarsCommand;
 
 typedef struct {
-    u8  command;
-    u8  on;
+    u8 command;
+    u8 on;
     s16 sound;
-    s8  player;
+    s8 player;
 } CockpitSoundCommand;
 
 typedef struct {
@@ -304,62 +304,62 @@ typedef struct {
 } SubInitCar;
 
 typedef struct {
-    u8         command;
-    u8         locale;
-    u8         track;
-    u8         numCars;
-    u8         numPlayers;
-    u8         unk_05;
+    u8 command;
+    u8 locale;
+    u8 track;
+    u8 numCars;
+    u8 numPlayers;
+    u8 unk_05;
     SubInitCar cars[14];
 } SubInitCommand;
 
 typedef struct {
-    u8  active;
-    u8  cockpit;
-    s8  gear;
-    u8  throttle;
+    u8 active;
+    u8 cockpit;
+    s8 gear;
+    u8 throttle;
     s32 position[3];
     s16 speed;
     u16 stuntLevel;
     s32 engineSpeed;
     s32 altitude;
     s32 spinSpeed;
-    u8  slipAlong;
-    s8  surface;
-    u8  first;
-    u8  rocket;
+    u8 slipAlong;
+    s8 surface;
+    u8 first;
+    u8 rocket;
     s32 distance;
     u16 number;
-    u8  slipAcross;
-    u8  slip;
+    u8 slipAcross;
+    u8 slip;
     s32 id;
     s32 maxEngineSpeed;
     s32 idleEngineSpeed;
     s32 powerups;
-    u8  engineSound;
-    s8  fenceKind;
-    u8  unk_3E[2];
+    u8 engineSound;
+    s8 fenceKind;
+    u8 unk_3E[2];
 } AudioCar;
 #else
 typedef struct {
-    u8  active;
-    u8  cockpit;
-    s8  gear;
-    u8  throttle;
+    u8 active;
+    u8 cockpit;
+    s8 gear;
+    u8 throttle;
     s32 position[3];
     s32 speed;
     s32 engineSpeed;
-    u8  slip;
-    s8  surface;
-    u8  first;
-    u8  rocket;
+    u8 slip;
+    s8 surface;
+    u8 first;
+    u8 rocket;
     s32 distance;
     u16 number;
     s32 id;
     s32 maxEngineSpeed;
     s32 idleEngineSpeed;
     s32 powerups;
-    u8  unk_34[0xC];
+    u8 unk_34[0xC];
 } AudioCar;
 #endif
 #define AUDIO_CAR_ON_FENCE 0x80000
@@ -369,27 +369,27 @@ typedef struct {
     s32 position[3];
     s32 velocity[3];
     s32 axes[3][3];
-    s8  terrain;
-    u8  active;
-    u8  unk_3E[2];
+    s8 terrain;
+    u8 active;
+    u8 unk_3E[2];
 } AudioMicrophone;
 ASSERT_SIZE(AudioMicrophone, 0x40);
 
 typedef struct {
-    volatile s32    count;
-    AudioMainInfo   mainInfo;
-    u8              hasCars;
-    u8              unk_15[0x2B];
-    AudioCommand    commands[40];
-    AudioCar        cars[8];
+    volatile s32 count;
+    AudioMainInfo mainInfo;
+    u8 hasCars;
+    u8 unk_15[0x2B];
+    AudioCommand commands[40];
+    AudioCar cars[8];
     AudioMicrophone microphones[2];
 } AudioCommandBuffer;
 ASSERT_SIZE(AudioCommandBuffer, 0xCC0);
 
 typedef struct {
-    s32          count;
+    s32 count;
     AudioMainInfo info;
-    u8           unk_14[0x2C];
+    u8 unk_14[0x2C];
     AudioCommand messages[1];
 } AudioResponse;
 
@@ -398,26 +398,26 @@ extern volatile s32 gCurAudCmd;
 extern volatile s32 gCommandsSent;
 extern volatile s32 gResponseHere;
 extern volatile s32 gAudCmdReadyToSend;
-extern AudioPacket  gRemoteDMAHeader;
-extern AudioPacket  gAudDMA[8];
-extern AudioList    gAmbFreeList;
-extern AudioNode    gAmbientSounds[NUM_TRAVEL_SOUNDS];
-extern s32          gSimuTick;
-extern s32          gNumCarsInRace;
-extern CarActor    *gCarList[8];
+extern AudioPacket gRemoteDMAHeader;
+extern AudioPacket gAudDMA[8];
+extern AudioList gAmbFreeList;
+extern AudioNode gAmbientSounds[NUM_TRAVEL_SOUNDS];
+extern s32 gSimuTick;
+extern s32 gNumCarsInRace;
+extern CarActor *gCarList[8];
 
 void *Mem_set(void *dst, s32 value, s32 size);
-s32   SifMgr_LoadIRXModule(const char *name);
-s32   AICamera_CockpitCamera(s32 player, void *vehicle);
+s32 SifMgr_LoadIRXModule(const char *name);
+s32 AICamera_CockpitCamera(s32 player, void *vehicle);
 STATIC void UAudEE_InitEngineInfo(void);
-void  UAudio_SetMode(u32 mode);
-void  UAudio_SetSfxVolume(s32 volume);
-void  UAudio_SetMusicVolume(s32 volume);
-void  UAudio_SetMovieVolume(s32 volume);
-void  UAudio_SetAnnouncerVolume(s32 volume);
-void  UAudio_SetEngineVolume(s32 volume);
-void  UAudio_StopStreamingMovieAudio(s32 unused);
-void  UAudio_StopActiveStream(void);
+void UAudio_SetMode(u32 mode);
+void UAudio_SetSfxVolume(s32 volume);
+void UAudio_SetMusicVolume(s32 volume);
+void UAudio_SetMovieVolume(s32 volume);
+void UAudio_SetAnnouncerVolume(s32 volume);
+void UAudio_SetEngineVolume(s32 volume);
+void UAudio_StopStreamingMovieAudio(s32 unused);
+void UAudio_StopActiveStream(void);
 STATIC StreamAudioChunk *UAudio_GetNextMusicChunk(s32 unused);
 STATIC void UAudEE_UpdateCars(void);
 #ifdef VERSION_RELEASE
@@ -1021,7 +1021,8 @@ void UAudio_Twister(Vec4 *position, s32 on)
 #ifdef VERSION_RELEASE
 void UAudio_SetStuntLevel(s32 player, s32 level)
 {
-    gStuntLevel[player] = level < 0 ? 0 : level > 0x10000 ? 0x10000 : level;
+    gStuntLevel[player] = level < 0 ? 0 : level > 0x10000 ? 0x10000
+                                                          : level;
 }
 
 void UAudio_SendCommand20(void)
@@ -1084,7 +1085,8 @@ void UAudio_RestoreSfxAndEngines(void)
 
 void UAudio_SetSfxVolume(s32 volume)
 {
-    gAudMainInfo.sfxVolume = volume < 0 ? 0 : volume > 127 ? 127 : volume;
+    gAudMainInfo.sfxVolume = volume < 0 ? 0 : volume > 127 ? 127
+                                                           : volume;
     UAudEE_SetVolume(AUDIO_CHANNEL_SFX, gAudMainInfo.sfxVolume);
 }
 
@@ -1095,7 +1097,8 @@ s32 UAudio_GetSfxVolume(void)
 
 void UAudio_SetMusicVolume(s32 volume)
 {
-    gAudMainInfo.musicVolume = volume < 0 ? 0 : volume > 127 ? 127 : volume;
+    gAudMainInfo.musicVolume = volume < 0 ? 0 : volume > 127 ? 127
+                                                             : volume;
     UAudEE_SetVolume(AUDIO_CHANNEL_MUSIC, gAudMainInfo.musicVolume);
 }
 
@@ -1111,7 +1114,8 @@ s32 UAudio_GetMusicVolumeToUse(void)
 
 void UAudio_SetMovieVolume(s32 volume)
 {
-    gAudMainInfo.movieVolume = volume < 0 ? 0 : volume > 127 ? 127 : volume;
+    gAudMainInfo.movieVolume = volume < 0 ? 0 : volume > 127 ? 127
+                                                             : volume;
     UAudEE_SetVolume(AUDIO_CHANNEL_MOVIE, gAudMainInfo.movieVolume);
 }
 
@@ -1124,7 +1128,8 @@ s32 UAudio_GetMovieVolume(void)
 
 void UAudio_SetAnnouncerVolume(s32 volume)
 {
-    gAudMainInfo.announcerVolume = volume < 0 ? 0 : volume > 127 ? 127 : volume;
+    gAudMainInfo.announcerVolume = volume < 0 ? 0 : volume > 127 ? 127
+                                                                 : volume;
     UAudEE_SetVolume(AUDIO_CHANNEL_ANNOUNCER, gAudMainInfo.announcerVolume);
 }
 
@@ -1140,7 +1145,8 @@ s32 UAudio_GetAnnouncerVolumeToUse(void)
 
 void UAudio_SetEngineVolume(s32 volume)
 {
-    gAudMainInfo.engineVolume = volume < 0 ? 0 : volume > 127 ? 127 : volume;
+    gAudMainInfo.engineVolume = volume < 0 ? 0 : volume > 127 ? 127
+                                                              : volume;
     UAudEE_SetVolume(AUDIO_CHANNEL_ENGINE, gAudMainInfo.engineVolume);
 }
 
@@ -1415,10 +1421,8 @@ STATIC void UAudEE_UpdateCars(void)
         } else {
             out->cockpit = AICamera_CockpitCamera(player, vehicle);
         }
-        out->slipAlong = FloatToInt(64.0f * (vehicle->suspension.slipAlong.x + vehicle->suspension.slipAlong.y
-                                             + vehicle->suspension.slipAlong.z + vehicle->suspension.slipAlong.w));
-        out->slipAcross = FloatToInt(128.0f * (vehicle->suspension.slipAcross[0] + vehicle->suspension.slipAcross[1]
-                                               + vehicle->suspension.slipAcross[2] + vehicle->suspension.slipAcross[3]));
+        out->slipAlong = FloatToInt(64.0f * (vehicle->suspension.slipAlong.x + vehicle->suspension.slipAlong.y + vehicle->suspension.slipAlong.z + vehicle->suspension.slipAlong.w));
+        out->slipAcross = FloatToInt(128.0f * (vehicle->suspension.slipAcross[0] + vehicle->suspension.slipAcross[1] + vehicle->suspension.slipAcross[2] + vehicle->suspension.slipAcross[3]));
         out->slip = FloatToInt(255.0f * vehicle->suspension.meanSlip);
         if (vehicle->suspension.wheelsOnGround == 0) {
             out->surface = -1;
@@ -1441,8 +1445,7 @@ STATIC void UAudEE_UpdateCars(void)
             out->id = car->id;
             out->maxEngineSpeed = FloatToInt(256.0f * (vehicle->control.engine.data->maxSpeed / 60.0f));
             out->idleEngineSpeed = FloatToInt(256.0f * (vehicle->control.engine.data->idleSpeed / 60.0f));
-            out->rocket = gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_THOR
-                || gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_LAND_SHARK;
+            out->rocket = gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_THOR || gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_LAND_SHARK;
         }
         out->engineSound = 0;
         out->powerups = vehicle->powerups;
@@ -1521,13 +1524,8 @@ STATIC void UAudEE_UpdateFrontEndCars(void)
             out->stuntLevel = 0;
             out->altitude = 0;
             out->spinSpeed = 0;
-            out->slipAlong = FloatToInt(64.0f * (vehicles[i]->suspension.slipAlong.x + vehicles[i]->suspension.slipAlong.y
-                                                 + vehicles[i]->suspension.slipAlong.z
-                                                 + vehicles[i]->suspension.slipAlong.w));
-            out->slipAcross = FloatToInt(128.0f * (vehicles[i]->suspension.slipAcross[0]
-                                                   + vehicles[i]->suspension.slipAcross[1]
-                                                   + vehicles[i]->suspension.slipAcross[2]
-                                                   + vehicles[i]->suspension.slipAcross[3]));
+            out->slipAlong = FloatToInt(64.0f * (vehicles[i]->suspension.slipAlong.x + vehicles[i]->suspension.slipAlong.y + vehicles[i]->suspension.slipAlong.z + vehicles[i]->suspension.slipAlong.w));
+            out->slipAcross = FloatToInt(128.0f * (vehicles[i]->suspension.slipAcross[0] + vehicles[i]->suspension.slipAcross[1] + vehicles[i]->suspension.slipAcross[2] + vehicles[i]->suspension.slipAcross[3]));
             out->slip = FloatToInt(255.0f * vehicles[i]->suspension.meanSlip);
             if (vehicles[i]->suspension.wheelsOnGround == 0) {
                 out->surface = -1;
@@ -1546,8 +1544,7 @@ STATIC void UAudEE_UpdateFrontEndCars(void)
             out->engineSound = pDriverID[carType].engineSound;
             out->maxEngineSpeed = FloatToInt(256.0f * (vehicles[i]->control.engine.data->maxSpeed / 60.0f));
             out->idleEngineSpeed = FloatToInt(256.0f * (vehicles[i]->control.engine.data->idleSpeed / 60.0f));
-            out->rocket = gCarSetup.cars[vehicles[i]->car->selection].carType == CAR_TYPE_THOR
-                || gCarSetup.cars[vehicles[i]->car->selection].carType == CAR_TYPE_LAND_SHARK;
+            out->rocket = gCarSetup.cars[vehicles[i]->car->selection].carType == CAR_TYPE_THOR || gCarSetup.cars[vehicles[i]->car->selection].carType == CAR_TYPE_LAND_SHARK;
         }
     }
     gAudCarsSent = 1;
@@ -1646,8 +1643,7 @@ STATIC void UAudEE_UpdateCars(void)
             out->id = car->id;
             out->maxEngineSpeed = FloatToInt(256.0f * (vehicle->control.engine.data->maxSpeed / 60.0f));
             out->idleEngineSpeed = FloatToInt(256.0f * (vehicle->control.engine.data->idleSpeed / 60.0f));
-            out->rocket = gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_THOR
-                || gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_LAND_SHARK;
+            out->rocket = gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_THOR || gCarSetup.cars[vehicle->car->selection].carType == CAR_TYPE_LAND_SHARK;
         }
         out->powerups = vehicle->powerups;
     }

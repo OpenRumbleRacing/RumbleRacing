@@ -19,9 +19,9 @@ void vFlatCylinder_EndCurrentVUPacket(void);
 
 #define VP_MIN(a, b) ((a) <= (b) ? (a) : (b))
 
-#define VP_GET_ROOM(room, mgr, size)           \
-    room = ((size) - (mgr)->vuInputSize) / 2;  \
-    room2 = (0xDF - (mgr)->vuOutputSize) / 2;  \
+#define VP_GET_ROOM(room, mgr, size) \
+    room = ((size) - (mgr)->vuInputSize) / 2; \
+    room2 = (0xDF - (mgr)->vuOutputSize) / 2; \
     room = room <= room2 ? room : room2
 
 static inline s32 VP_GetRoom(VP_VUPacketMgr *mgr, s32 size)
@@ -37,11 +37,11 @@ static inline u8 VP_IsPending(VP_VUPacketMgr *mgr)
     return mgr->vuInputSize || mgr->vuOutputSize;
 }
 
-#define VP_UNPACK(num, addr, code)    ((num) << 16 | (u32)(addr) | (code))
+#define VP_UNPACK(num, addr, code) ((num) << 16 | (u32)(addr) | (code))
 
-#define VP_ADD_CODE(code)               \
-    out = mgr->write++;                 \
-    ZERO_QUAD(*out);                    \
+#define VP_ADD_CODE(code) \
+    out = mgr->write++; \
+    ZERO_QUAD(*out); \
     ((u32 *)out)[3] = code
 
 #ifdef VERSION_RELEASE
@@ -102,22 +102,22 @@ static inline u128 *VP_At(u128 *p, s32 n)
 }
 
 typedef struct {
-    s32   count;
-    s32   flags;
+    s32 count;
+    s32 flags;
     u128 *points;
     u128 *colors;
 } VP_CylinderSequence;
 
-#define VP_GET_STRIP_ROOM(room, mgr, size)     \
+#define VP_GET_STRIP_ROOM(room, mgr, size) \
     room = VP_MIN(((size) - (mgr)->vuInputSize) / 3, (0xDF - (mgr)->vuOutputSize) / 3); \
     room &= ~3
 
 #ifdef VERSION_RELEASE
-#define VP_GET_RECT_ROOM(room, mgr, size)      \
+#define VP_GET_RECT_ROOM(room, mgr, size) \
     room = VP_MIN(((size) - (mgr)->vuInputSize) / 3, (0xDF - (mgr)->vuOutputSize) / 12)
 #else
-#define VP_GET_RECT_ROOM(room, mgr, size)      \
-    room = ((size) - (mgr)->vuInputSize) / 3;  \
+#define VP_GET_RECT_ROOM(room, mgr, size) \
+    room = ((size) - (mgr)->vuInputSize) / 3; \
     room2 = (0xDF - (mgr)->vuOutputSize) / 12; \
     room = room <= room2 ? room : room2
 #endif
@@ -128,29 +128,29 @@ typedef struct {
 #define VP_PHYSICAL(p) ((void *)(p))
 #endif
 
-#define VP_SEND_BUFFER(dest)                                    \
-    size = mgr->write - mgr->start;                         \
-    dest = (void *)mgr->cursor;                                     \
-    if (!dest) {                                            \
+#define VP_SEND_BUFFER(dest) \
+    size = mgr->write - mgr->start; \
+    dest = (void *)mgr->cursor; \
+    if (!dest) { \
         dest = VP_PHYSICAL(DL_xpLockDisplayListBuffer(size)); \
-        DL_vUnlockAndAddDataToDisplayList(size);            \
-    } else {                                                \
-        mgr->cursor = (u8 *)dest + size * 16;                     \
-        mgr->room -= size;                                  \
-    }                                                       \
-    if (mgr->copying) {                                     \
-        while (!(D_STAT & D_STAT_FROM_SPR)) {               \
-        }                                                   \
-        mgr->copying = 0;                                   \
-    }                                                       \
-    FlushCache(0);                                          \
-    D8_QWC = size;                                          \
-    D8_MADR = (u32)dest;                                    \
-    D8_SADR = (u32)mgr->start;                              \
-    D_CTRL.release = 0;                                     \
-    D_STAT = D_STAT_FROM_SPR;                               \
-    D8_CHCR = CHCR_STR;                                     \
-    mgr->copying = 1;                                       \
+        DL_vUnlockAndAddDataToDisplayList(size); \
+    } else { \
+        mgr->cursor = (u8 *)dest + size * 16; \
+        mgr->room -= size; \
+    } \
+    if (mgr->copying) { \
+        while (!(D_STAT & D_STAT_FROM_SPR)) { \
+        } \
+        mgr->copying = 0; \
+    } \
+    FlushCache(0); \
+    D8_QWC = size; \
+    D8_MADR = (u32)dest; \
+    D8_SADR = (u32)mgr->start; \
+    D_CTRL.release = 0; \
+    D_STAT = D_STAT_FROM_SPR; \
+    D8_CHCR = CHCR_STR; \
+    mgr->copying = 1; \
     VP_SelectBuffer(mgr, 1 - mgr->buffer)
 
 #ifdef __MWERKS__

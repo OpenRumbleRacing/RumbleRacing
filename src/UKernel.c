@@ -10,23 +10,23 @@
 #include "ucirc.h"
 #include "umempool.h"
 
-#define ACTOR_POOL_COUNT  0x100
-#define SMALL_ACTOR_SIZE  0x190
-#define BIG_ACTOR_SIZE    0x210
+#define ACTOR_POOL_COUNT 0x100
+#define SMALL_ACTOR_SIZE 0x190
+#define BIG_ACTOR_SIZE   0x210
 
-#define RESEND_SLOTS      32
-#define RESEND_MASK_FULL  0xFFFF
-#define RESEND_TIME       600
+#define RESEND_SLOTS     32
+#define RESEND_MASK_FULL 0xFFFF
+#define RESEND_TIME      600
 
-#define TAG_ACT  0x74414354
-#define TAG_RSL  0x6152534C
+#define TAG_ACT 0x74414354
+#define TAG_RSL 0x6152534C
 
 typedef struct {
-    u8     type;
-    u8     arg;
-    s16    time;
+    u8 type;
+    u8 arg;
+    s16 time;
     Actor *actor;
-    s32    actorID;
+    s32 actorID;
 } MailToResend;
 ASSERT_SIZE(MailToResend, 0xC);
 
@@ -38,9 +38,9 @@ static s32 gGeneratedID;
 static Actor *gLastActorInList;
 static Actor *gFirstActorInList;
 
-extern u8    gSplitScreen;
+extern u8 gSplitScreen;
 extern void *gRPNstrings;
-extern s32   gLocalPlayers[2];
+extern s32 gLocalPlayers[2];
 
 extern s32 gNbActiveColliders;
 extern s32 gNb1PlayerOnlyActors;
@@ -171,7 +171,8 @@ void Kernel_AllObjectProcessGenericMail(void)
                         msg.number = 0;
                         msg.unk_06 = 0;
                         msg.unk_08 = 0;
-                        msg.life = arg > 1 ? arg : (life = actor->life + 1) <= 0 ? 0 : life;
+                        msg.life = arg > 1 ? arg : (life = actor->life + 1) <= 0 ? 0
+                                                                                 : life;
                         if (msg.life > 0) {
                             actor->cmd(ACTOR_CMD_SETLIFE, actor, msgp, NULL);
                         }
@@ -311,7 +312,8 @@ void Kernel_DownloadInstance(Resource *res)
     u32 i;
 
     init.def = (ActorDef *)((u8 *)Resources_GetDataInBuffer(res->data, res->size,
-                                                            TAG_ACT, res->key2) - 4);
+                                                            TAG_ACT, res->key2) -
+                            4);
     switch (init.def->type) {
     case 0x54:
         CameraZone_DownloadInstance(res);

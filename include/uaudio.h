@@ -9,36 +9,36 @@
 #include "types.h"
 
 enum {
-    AUDIO_PACKET_FREE   = 0,
+    AUDIO_PACKET_FREE = 0,
     AUDIO_PACKET_QUEUED = 1,
-    AUDIO_PACKET_SENT   = 2,
-    AUDIO_PACKET_ACK    = 3
+    AUDIO_PACKET_SENT = 2,
+    AUDIO_PACKET_ACK = 3
 };
 
 enum {
     AUDIO_SEND_BANK_HEADER = 0,
-    AUDIO_SEND_BANK_BODY   = 1,
-    AUDIO_SEND_SHD         = 2,
-    AUDIO_SEND_MUSIC       = 3,
-    AUDIO_SEND_VOICE_OVER  = 4,
-    AUDIO_SEND_COMMANDS    = 5,
-    AUDIO_SEND_NOW         = 6,
-    AUDIO_SEND_MOVIE       = 7,
-    AUDIO_SEND_CARS        = 8,
+    AUDIO_SEND_BANK_BODY = 1,
+    AUDIO_SEND_SHD = 2,
+    AUDIO_SEND_MUSIC = 3,
+    AUDIO_SEND_VOICE_OVER = 4,
+    AUDIO_SEND_COMMANDS = 5,
+    AUDIO_SEND_NOW = 6,
+    AUDIO_SEND_MOVIE = 7,
+    AUDIO_SEND_CARS = 8,
     AUDIO_SEND_ENGINE_BANK = 9
 };
 
 typedef struct {
-    u8  unk_00[0x10];
+    u8 unk_00[0x10];
     s32 data;
     s32 size;
     s32 unk_18;
-    u8  kind;
-    u8  command;
-    u8  index;
-    u8  arg;
+    u8 kind;
+    u8 command;
+    u8 index;
+    u8 arg;
     s32 remoteAddr;
-    u8  unk_24[0x1C];
+    u8 unk_24[0x1C];
 } AudioPacket;
 ASSERT_SIZE(AudioPacket, 0x40);
 

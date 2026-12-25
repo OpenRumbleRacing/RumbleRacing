@@ -14,19 +14,19 @@ extern struct SFXGlow *gSFXGlowList;
 
 typedef struct SFXGlow {
     struct SFXGlow *next;
-    u8   unk_04[0xC];
+    u8 unk_04[0xC];
     Vec4 position;
-    s32  flags;
-    f32  outerRadius;
-    f32  innerRadius;
-    f32  innerOffset;
-    u32  color;
-    f32  alpha;
-    f32  fadeSpeed;
-    f32  growth;
+    s32 flags;
+    f32 outerRadius;
+    f32 innerRadius;
+    f32 innerOffset;
+    u32 color;
+    f32 alpha;
+    f32 fadeSpeed;
+    f32 growth;
 #ifdef VERSION_RELEASE
     Mat44 *matrix;
-    u8   unk_44[0xC];
+    u8 unk_44[0xC];
 #endif
 } SFXGlow;
 #ifdef VERSION_RELEASE

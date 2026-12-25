@@ -23,22 +23,22 @@ extern s32 gDMASlowMemUsed;
 
 extern AudioPacket gAudDMAAck[8];
 enum {
-    AUDIO_MEM_FAST       = 0,
-    AUDIO_MEM_SLOW       = 1,
-    AUDIO_MEM_MUSIC      = 2,
+    AUDIO_MEM_FAST = 0,
+    AUDIO_MEM_SLOW = 1,
+    AUDIO_MEM_MUSIC = 2,
     AUDIO_MEM_VOICE_OVER = 3,
-    AUDIO_MEM_MOVIE      = 4
+    AUDIO_MEM_MOVIE = 4
 };
 u8 gAudDMAMemType[10] = {
     AUDIO_MEM_SLOW, AUDIO_MEM_FAST, AUDIO_MEM_SLOW, AUDIO_MEM_MUSIC, AUDIO_MEM_VOICE_OVER,
     AUDIO_MEM_FAST, AUDIO_MEM_FAST, AUDIO_MEM_MOVIE, AUDIO_MEM_FAST, AUDIO_MEM_FAST
 };
 
-#define AUDIO_PACKETS       8
-#define AUDIO_BUFFER_SIZE   0x6000
-#define AUDIO_MUSIC_BUFS    10
-#define AUDIO_VOICE_BUFS    4
-#define AUDIO_MOVIE_BUFS    3
+#define AUDIO_PACKETS     8
+#define AUDIO_BUFFER_SIZE 0x6000
+#define AUDIO_MUSIC_BUFS  10
+#define AUDIO_VOICE_BUFS  4
+#define AUDIO_MOVIE_BUFS  3
 
 extern volatile s32 gAudDMAPos;
 extern volatile s32 gAudDMAHndPos;
@@ -50,16 +50,16 @@ s32 UAudioDMA_SendDataWork(s32 command, s32 data, s32 size, s32 inInterrupt, s32
 s32 SifMgr_SendData(s32 id, void *packet, s32 packetSize, s32 src, s32 dst, s32 size, s32 wait, s32 inInterrupt);
 
 extern AudioPacket gAudDMA[8];
-extern s32   gAudDMAHandlerAdded;
+extern s32 gAudDMAHandlerAdded;
 extern void *gpDMABufferInitial;
-extern s32   gAudDMAEnabled;
+extern s32 gAudDMAEnabled;
 extern volatile s32 gDMAFastMemInUse;
-extern s32   gpDMARemoteBufferAddr;
+extern s32 gpDMARemoteBufferAddr;
 
 void SifMgr_RemoveCmdHandler(s32 id);
 void SifMgr_AddCmdHandler(s32 id, void *handler, void *arg);
 void SifMgr_SetRemoteRegister(s32 reg, s32 value, s32 inInterrupt);
-s32  sceSifGetSreg(s32 reg);
+s32 sceSifGetSreg(s32 reg);
 void *Mem_AllocFunc(s32 size, s32 align);
 void UAudioDMA_Clear(void);
 void UAudioDMA_InitStreamMem(void);

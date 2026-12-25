@@ -25,16 +25,16 @@ typedef struct {
     s16 numTextures;
     s32 dataWords;
     s32 primitives[7];
-    s8  skyRotation;
-    s8  skyLayer;
-    u8  unk_26[2];
+    s8 skyRotation;
+    s8 skyLayer;
+    u8 unk_26[2];
     s32 sequences[7];
-    u8  color[4];
+    u8 color[4];
     f32 sphere[4];
     f32 radius;
     s16 vuProgram;
-    s8  displayList;
-    u8  flags;
+    s8 displayList;
+    u8 flags;
 } OL_ElementHeader;
 
 #define OL_SPECULAR         0x08
@@ -62,15 +62,15 @@ typedef struct OL_Element {
     struct OL_Element *lastSon;
     struct OL_Element *next;
     u32 *data;
-    u8  unk_2C[0x14];
+    u8 unk_2C[0x14];
 } OL_Element;
 ASSERT_SIZE(OL_Element, 0x40);
 
 typedef struct {
-    void          *stream;
+    void *stream;
     OL_FileHeader *header;
-    void          *extra;
-    OL_Element    *elements;
+    void *extra;
+    OL_Element *elements;
 } OL_Object;
 ASSERT_SIZE(OL_Object, 0x10);
 
@@ -84,10 +84,10 @@ typedef struct {
 extern OL_ObjMgr *OL_gspCurrentObjMgr;
 
 enum {
-    OL_SPHERE_INSIDE  = 0,
+    OL_SPHERE_INSIDE = 0,
     OL_SPHERE_OUTSIDE = 1,
     OL_SPHERE_CLIPPED = 2,
-    OL_SPHERE_NEAR    = 3
+    OL_SPHERE_NEAR = 3
 };
 
 typedef struct {
@@ -95,16 +95,16 @@ typedef struct {
 } OL_Frustum;
 
 typedef struct {
-    u8  unk_000[0x40];
+    u8 unk_000[0x40];
     Mat44 toView;
-    u8  unk_080[0x270];
+    u8 unk_080[0x270];
     Vec4 position;
-    u8  unk_300[0x1AC];
+    u8 unk_300[0x1AC];
     f32 nearZ;
 #ifdef VERSION_RELEASE
-    u8  unk_4B0[0x10];
+    u8 unk_4B0[0x10];
 #else
-    u8  unk_4B0[0xC];
+    u8 unk_4B0[0xC];
 #endif
     OL_Frustum frustums[3];
 } OL_View;
@@ -112,11 +112,11 @@ typedef struct {
 OL_Object *OL_spDownloadData(Resource *res);
 OL_Object *OL_spParseObjectFromStream(u8 *stream, TG_TextureGroupManager *mgr);
 void OL_vFreeObject(OL_Object *object);
-s32  OL_iReadElementsAndSonAndBuildTree(OL_Element *element, TG_TextureGroupManager *mgr,
-                                        u8 **stream, u8 **mem);
+s32 OL_iReadElementsAndSonAndBuildTree(OL_Element *element, TG_TextureGroupManager *mgr,
+                                       u8 **stream, u8 **mem);
 void OL_vForceElementAndSonsTexturing(OL_Element *element, s32 on);
 void OL_vSetElementAndSonsFlags(OL_Element *element, u32 flags, s32 set);
-s32  OL_eTestBoundingSphere(f32 *centre, f32 radius, OL_View *view, u8 frustum);
+s32 OL_eTestBoundingSphere(f32 *centre, f32 radius, OL_View *view, u8 frustum);
 void OL_vInitModule(void);
 void OL_vCloseModule(void);
 
