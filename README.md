@@ -13,9 +13,7 @@ Prototype:
 
 Release:
 
-- 1,640 of the 1,641 functions in the C files of the game agree with the release.
-- One function does not agree: `Tumbler_CreateFragmentedActors` in `src/UTumbler.c`. Its instructions are correct, but 47 of its 407 words
-  have a different position on the stack.
+- All 1,641 functions in the C files of the game have source code, and all of them agree with the original machine code.
 - The micro code for the two vector units also agrees with the original, byte for byte.
 - 137 functions of the prototype are not in the release. Most of them are for the debug console, the crash screen and the USB keyboard.
 

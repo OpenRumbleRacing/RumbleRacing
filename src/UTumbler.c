@@ -41,7 +41,6 @@ typedef struct {
 #define NO_OWNER , NULL
 #define MAX_PIECES 32
 #define TUMBLER_ALIGN 64
-#define PIECE_POSITION position
 #define BOUNCER_DEBRIS 11
 #else
 #define NUM_BOUNCERS 11
@@ -49,7 +48,6 @@ typedef struct {
 #define VOLUMES 1.0f, volume
 #define NO_OWNER
 #define TUMBLER_ALIGN 16
-#define PIECE_POSITION at
 #endif
 
 extern s32         gSimuTick;
@@ -785,13 +783,14 @@ GroundActor *Tumbler_CreateActor(Object *object, Object3D *model, Vec4 *position
 }
 
 #ifdef VERSION_RELEASE
-void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind,
-                                    Actor *owner)
+void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *position __attribute__((aligned(16))),
+                                    Vec4 *velocity, s32 kind, Actor *owner)
 {
     TumblerInit init;
     GroundActor *pieces[MAX_PIECES];
 #else
-void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind)
+void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *position __attribute__((aligned(16))),
+                                    Vec4 *velocity, s32 kind)
 {
     TumblerInit init;
 #endif
@@ -804,9 +803,6 @@ void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *posit
 #endif
     GroundActor *actor;
     s32 i;
-#ifndef VERSION_RELEASE
-    Vec4 *at = position;
-#endif
     Object3D_Slot *part;
     s32 count;
 #ifdef VERSION_RELEASE
@@ -861,7 +857,7 @@ void Tumbler_CreateFragmentedActors(Object *object, Object3D *model, Vec4 *posit
                     if (velocity) {
                         Vec_Add(&speed, velocity, &speed);
                     }
-                    actor = Tumbler_CreateActor(object, &part->object, PIECE_POSITION, &speed, piece, &init, 0);
+                    actor = Tumbler_CreateActor(object, &part->object, position, &speed, piece, &init, 0);
                     if (actor) {
                         actor->groundFlags |= GROUND_PIECE;
                         if (info->flags & BOUNCER_EXPLODES) {

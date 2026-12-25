@@ -216,6 +216,9 @@ from the map itself.
 - **Two long-lived integers that trade registers** while declaration order does nothing: a `(u32)` cast where one is passed
   (`FE_PrepareRace`), a loop variable reused for the answer, or a local declared again in the inner block.
 - **`x` and `Fraction(x)` with swapped float registers**: pass the inline a pointer (`FractionAt(&x)`).
+- **A spilled variable gets its stack slot from its declared type**, size and alignment, whatever instruction stores it. A gap
+  beside a 4-byte slot means an aligned type: `Vec4 *position __attribute__((aligned(16)))` in
+  `Tumbler_CreateFragmentedActors`. A copy that is merged with its source always gets 16 bytes.
 - **Print the register of each named value** for every variant instead of counting wrong words; it shows which declaration
   moves which register, and a few directed orders then do.
 - **The output can depend on the length of the source path and the size of the environment** (`UHud.c`, `FE_Menus.c`). Before
@@ -224,14 +227,7 @@ from the map itself.
 
 ## State
 
-Release, `make match VERSION=release`: 1,640 of 1,641. The other 137 prototype functions are not in that image. Left:
-`Tumbler_CreateFragmentedActors` (`UTumbler.c`), 47 of 407 words, all of them `$sp` offsets. The image has frame `0x1c0` with
-`model` at `0xbc`, `position` `0xb0`, `kind` `0xac`, `owner` `0xa8`, and `0xb4`/`0xb8` never touched; ours has frame `0x1b0` with
-`0xac`, `0xa8`, `0xa4`, `0xa0`. mwcc gives spill slots from the top down, parameters in order, then locals, later ones
-higher. So `position` has an 8-byte slot but is stored with `sw`. An `s64` parameter gives those very slots, with `sd` and extra
-instructions; an unused copy of a parameter makes a 16-byte slot. About 6,000 variants failed (declaration orders, copies,
-casts, constants in locals, parameter types, callee prototypes): do not search at random again, find a source form that
-makes a pointer 8 bytes wide.
+Release, `make match VERSION=release`: 1,641 of 1,641. The other 137 prototype functions are not in that image.
 
 Prototype, `make match`: 1,745 of 1,745, every function of the game's own C (`Hud_DrawLine` is not in the image and not counted). `make vu`: both
 micro code files, in both versions. `make data`: every table with a known address, in both versions. The raw-file path is `UStream.c` (blocks, chunks, decompression, queues),
