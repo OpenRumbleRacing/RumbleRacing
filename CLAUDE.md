@@ -39,7 +39,14 @@ code that changed between the builds before register tricks. The old executable 
   **its addresses are inferred, not exact**; the last column says how, and `?` means no call confirms it. If a
   function differs by one address, suspect the list first. Do not edit it: put a correction in
   `config/release/fixed.txt` (`address name (file.c)`) and run it again.
-- `vu` and `equiv` are only for the prototype. The release has the same VU0 micro code but different VU1 micro code.
+- `equiv` is only for the prototype. The release has the same VU0 micro code but different VU1 micro code
+  (`src/LLVU1_A.dsm` has both, under `#ifdef`).
+- A function that is only in the release needs a line in `fixed.txt`; so does the one behind a function that never
+  returns (`MA_vMain`), because nothing else shows where that ends. One line per address.
+- `tools/both.py` is the quick check of both versions; `tools/moves.py` tallies how field offsets move between
+  paired functions, which finds a changed layout quickly.
+- 137 prototype functions are not in the release: the debug console, the crash screen, the USB keyboard and some
+  helpers. Only 244 bytes of the image's code have no name, all in start-up and library code: do not look for them.
 - Everything below was learned on the prototype.
 
 ## Build configuration — all of this is derived, not guessed
@@ -69,6 +76,7 @@ make match [FUNC=<Name>]       # the full match check, the one to report
 make equiv [FUNC=<Name>]       # behavioural check via clang; NOT a match check
 make diff FUNC=<Name>          # compile its translation unit and diff
 make vu                        # src/*.dsm (VU micro code) vs the image, byte for byte
+make data                      # named tables and strings vs the image; `make match` does not check these
 tools/addfuncs.py BATCH        # insert functions into src/ in link order
 tools/gen_src.py               # refresh the STUB()/GLOBAL() entries for what is not written
 ```

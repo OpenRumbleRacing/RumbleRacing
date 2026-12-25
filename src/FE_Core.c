@@ -1840,7 +1840,8 @@ void FE_PrepareRace(u8 demo)
     s32 i, j, k;
     FE_Manager *fe;
     u8 open;
-    CarSelection *r;
+    s32 class2;
+    s32 racer;
     s32 strength;
     s32 maxSkin;
 
@@ -1936,13 +1937,13 @@ void FE_PrepareRace(u8 demo)
             gCarSetup.cars[i].difficulty = difficulty;
         }
         if (gFEData.championship) {
-            n = gCarSetup.cars[0].level;
-            if (numPlayers == 2 && n < gCarSetup.cars[1].level) {
-                n = gCarSetup.cars[1].level;
+            k = gCarSetup.cars[0].level;
+            if (numPlayers == 2 && k < gCarSetup.cars[1].level) {
+                k = gCarSetup.cars[1].level;
             }
             maxSkin = gFEData.cup < 3 ? 0 : gFEData.cup < 7 ? 1 : 2;
-            if (maxSkin < n) {
-                maxSkin = n;
+            if (maxSkin < k) {
+                maxSkin = k;
             }
             for (i = 0; i < 3; i++) {
                 if (pCupCars[gFEData.cup][i] != -1) {
@@ -1967,13 +1968,13 @@ again1:
                     } else {
                         gCarSetup.cars[i].carType = FE_GetCar(class, -1);
                     }
-                    n = FE_CountUnlockedCars(pDriverID[gCarSetup.cars[i].carType].class, maxSkin);
+                    k = FE_CountUnlockedCars(pDriverID[gCarSetup.cars[i].carType].class, maxSkin);
                     for (j = 0; j < i; j++) {
                         if (pDriverID[gCarSetup.cars[i].carType].class == pDriverID[gCarSetup.cars[j].carType].class) {
-                            n--;
+                            k--;
                         }
                     }
-                    if (n <= 0 || gCupCarUsed) {
+                    if (k <= 0 || gCupCarUsed) {
                         break;
                     }
                     open = FE_GetCarLock(gCarSetup.cars[i].carType, gCarSetup.cars[i].level);

@@ -1,9 +1,8 @@
-# Rumble Racing (PS2 prototype) decompilation
+# Rumble Racing (PS2) decompilation
 
-This repository contains C source code for a prototype of the PlayStation 2 game Rumble Racing.
-The date of the prototype is 7 February 2001. We made the source code from the game executable.
+This repository contains C source code for two versions of the PlayStation 2 game Rumble Racing:
+a prototype of 7 February 2001 and the US release of 21 March 2001. We made the source code from the game executables.
 The aim is source code that compiles to the original machine code, byte for byte.
-Work on the US release of 21 March 2001 has started in the same source code.
 
 ## Status
 
@@ -41,9 +40,10 @@ Install `python3`, the Python package `capstone`, and `wine`.
 4. To write the original assembly code to `asm/`, run `make asm`.
 5. To make sure that the assembly code is correct, run `make verify`.
 6. To compare the micro code with the original, run `make vu`.
+7. To compare the tables and strings with the original, run `make data`.
 
 These commands use the prototype. To use the release, add `VERSION=release` to the command, for example
-`make match VERSION=release`. The command `make vu` is only for the prototype.
+`make match VERSION=release`.
 
 `make match` does not count `Hud_DrawLine`, because this function is not in the executable.
 
@@ -65,11 +65,14 @@ The two versions use the same source files. Code that is only in the release is 
 The release has no link map. The command `make symbols VERSION=release` compares the release with the prototype
 and writes the addresses that it finds to `config/release/symbols.txt`.
 
+If the tool cannot find an address, write the address in `config/release/fixed.txt`.
+
 After each change to the source code, run `make match` for the two versions.
 
 ## Names
 
-The names of the functions and global variables come from the link map. They are the original names.
+The names of the functions and global variables come from the link map of the prototype. They are the original names.
+The release has some functions and variables that are not in the prototype. We selected those names.
 The link map does not give the names of types, structure fields, macros and local variables.
 We selected those names from the function of each item in the code. A field with the name `unk_XX` has an unknown function.
 

@@ -15,7 +15,7 @@ ORIG_release := orig/release/SLUS_201.74 config/release/symbols.txt
 ORIG  := $(or $(ORIG_$(VERSION)),$(error VERSION=$(VERSION): use proto or release))
 TOOLS := tools/mwcps2-2.4-001213/mwccps2.exe
 
-.PHONY: help symbols vu quick permute asm list verify equiv diff match progress names threshold clean check-orig check-tools proto-only
+.PHONY: help symbols vu data quick permute asm list verify equiv diff match progress names threshold clean check-orig check-tools proto-only
 
 help:
 	@echo 'Targets:'
@@ -26,6 +26,7 @@ help:
 	@echo '  make match [FUNC=<Name>]      byte-match src/ against the image, relocations applied'
 	@echo '  make quick [FUNC=<Name>]      the same check, faster, with diffs for a named function'
 	@echo '  make vu                       assemble the VU micro code and compare it with the image'
+	@echo '  make data                     compare the named tables and strings of src/ with the image'
 	@echo '  make permute FUNC=<Name>      reorder a function for 45 s, keep the closest version'
 	@echo '  make progress                 run the match check and draw progress.svg / .png'
 	@echo '  make equiv [FUNC=<Name>]      behavioural check of src/ (clang + interpreter; not a match)'
@@ -72,6 +73,9 @@ quick: check-orig check-tools
 
 vu: check-orig
 	@$(PYTHON) tools/vu.py
+
+data: check-orig check-tools
+	@$(PYTHON) tools/data.py -v
 
 permute: check-orig check-tools
 	@test -n "$(FUNC)" || { echo 'usage: make permute FUNC=Camera_Init'; exit 1; }

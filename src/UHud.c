@@ -702,14 +702,14 @@ void Hud_DrawControllerStatus(void)
                 textW = FO_fGetStringSize(text);
                 w = textW <= w ? w : textW;
                 w += 0.018f + 0.01f;
-                if (driver->number == 0) {
-                    x = 0.04f;
-                } else {
-                    x = 1.0f - w - 0.04f;
-                }
+                x = driver->number == 0 ? 0.04f : 1.0f - w - 0.04f;
                 y = 0.828f;
                 Hud_DrawRect(&kMenuColor_ThumbColor, x, y, w, 0.132f);
-                Hud_DrawRect(&kMenuColor_DarkWindow, 0.005f + x, 0.833f, w - 0.01f, 0.122f);
+                {
+                    f32 v3 = w - 0.01f;
+
+                    Hud_DrawRect(&kMenuColor_DarkWindow, 0.005f + x, 0.833f, v3, 0.122f);
+                }
                 y += 0.009f;
                 x += 0.5f * w;
                 FO_vAddStringToDisplayList(x, y, kHudText[HUD_TEXT_NO_CONTROLLER]);
@@ -1255,10 +1255,11 @@ void Hud_DrawPlayerSeparator(s32 viewport)
 {
     if (gSplitScreen && viewport == 0) {
 #ifdef VERSION_RELEASE
+        f32 left = 0.0f;
         f32 width = 0.999f;
 
         PR_vSetCurrentViewport(0, 0, 512, 448);
-        Hud_DrawRect(&kMenuColor_InnerWindow, 0.0f, 0.495f, width, 0.016f);
+        Hud_DrawRect(&kMenuColor_InnerWindow, left, 0.495f, width, 0.016f);
 #else
         PR_vSetCurrentViewport(0, 0, 512, 448);
         Hud_DrawRect(&kMenuColor_InnerWindow, 0.0f, 0.495f, 0.999f, 0.016f);
@@ -1511,6 +1512,9 @@ void Hud_Draw(s32 viewport)
 STATIC void Hud_DrawSlider(s32 x, s32 y, s32 w, s32 value)
 {
     s32 thumb;
+#ifdef VERSION_RELEASE
+    s32 range;
+#endif
 
     Hud_DrawRect(&kMenuColor_SliderColor, HUD_X(x), HUD_Y(y), HUD_X(w), HUD_Y(14.0f));
     thumb = x + (w - 15) * (value + 1) / 100;
@@ -2329,7 +2333,6 @@ STATIC void Hud_DrawPauseMenu(CarActor *car, s32 numLines)
     s32 start;
     s32 end;
     CarDriver *driver;
-    u8 *strings;
     s32 sliderY;
     s32 frequency;
     s32 mode;
@@ -2390,8 +2393,7 @@ STATIC void Hud_DrawPauseMenu(CarActor *car, s32 numLines)
             }
             sprintf(text, kHudText[HUD_TEXT_WAITING]);
         } else {
-            strings = kPauseMenuText[gCurPauseMenu_ActiveMenuID];
-            strcpy(text, kHudText[strings[item]]);
+            strcpy(text, kHudText[kPauseMenuText[gCurPauseMenu_ActiveMenuID][item]]);
         }
 
         label = text;

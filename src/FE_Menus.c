@@ -2170,17 +2170,19 @@ prev:
         FE_SetFontDropShadow(1.0f, 1.0f);
         FE_SelectFont(0);
         FE_DrawString(230, 230, 230, FE_FindTextRes(HALL_CHAMPION), 153, 275, 1);
-        {
 #ifdef VERSION_RELEASE
+        {
             f32 distance = 2.0f;
 
             FE_SetFontDropShadow(distance, 1.0f);
+        }
 #else
+        {
             f32 opacity = 1.0f;
 
             FE_SetFontDropShadow(2.0f, opacity);
-#endif
         }
+#endif
         if (gFEData.hallTable == 0) {
             if (gFEData.champs1[gFEData.hallCup][0].time) {
                 FE_SelectFont(1);
@@ -2214,6 +2216,12 @@ prev:
 
                 FE_RenderInterfaceModel(0, 3 - gFEData.champs1[gFEData.hallCup][0].award, posX, posY, 1.14f, yaw,
                                         pitch, roll);
+            }
+        } else {
+            FE_DrawString(200, 200, 200, FE_FindTextRes(2604), 348, 315, 1);
+        }
+    } else {
+        if (gFEData.champs2[gFEData.hallCup][0].time) {
 #else
     if (gFEData.hallTable == 0) {
         if (gFEData.champs1[gFEData.hallCup][0].time) {
@@ -2222,13 +2230,13 @@ prev:
                 f32 y = 380.0f;
 
                 FE_RenderInterfaceModel(0, 3 - gFEData.champs1[gFEData.hallCup][0].award, x, y, 1.14f, 0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f);
-#endif
             }
         } else {
             FE_DrawString(200, 200, 200, FE_FindTextRes(2604), 348, 315, 1);
         }
     } else {
         if (gFEData.champs2[gFEData.hallCup][0].time) {
+#endif
 #ifdef VERSION_RELEASE
             FE_RenderInterfaceModel(0, 3 - gFEData.champs2[gFEData.hallCup][0].award, 348.0f, i + 380, 1.14f,
                                     0.017453292f * (f32)(fe->angle % 360), 0.0f, 0.0f);
@@ -3126,35 +3134,39 @@ prev:
                 FE_DrawString(200, 200, 200, FE_FindTextRes(2906), 438, 356, 2);
                 FE_DrawString(200, 200, 200, FE_FindTextRes(2907), 438, 371, 2);
                 FE_SetFontGlow(0.0f);
-                {
 #ifdef VERSION_RELEASE
+                {
                     f32 distance = 0.0f;
 
                     FE_SetFontDropShadow(distance, 0.0f);
+                }
 #else
+                {
                     f32 opacity = 0.0f;
 
                     FE_SetFontDropShadow(0.0f, opacity);
-#endif
                 }
+#endif
                 y = (s32)(21.0f * pCarAbilities[CAR_CLASS].bars[0]) - 11;
                 FE_FillRect(5, 5, 5, 442, 343, y * 6 + 443, 352, -181);
                 for (j = 0; j < y; j++) {
-                    {
 #ifdef VERSION_RELEASE
+                    {
                         f32 z = 0.0f;
                         f32 x0 = j * 6 + 442;
 
                         FE_RenderImage(7, x0, 345.0f, j * 6 + 448, 351.0f, z);
+                    }
 #else
+                    {
                         f32 x0 = j * 6 + 442;
                         f32 y0 = 345.0f;
                         f32 x1 = j * 6 + 448;
                         f32 y1 = 351.0f;
 
                         FE_RenderImage(7, x0, y0, x1, y1, 0.0f);
-#endif
                     }
+#endif
                 }
                 y = (s32)(21.0f * pCarAbilities[CAR_CLASS].bars[1]) - 11;
                 FE_FillRect(5, 5, 5, 442, 358, y * 6 + 443, 367, -181);
@@ -3236,21 +3248,23 @@ prev:
                         gCurrentGlowDefsThisFrame->count = 0;
                     }
                     FE_DecorateString(1, FE_FindTextRes(4011), 385, 346);
-                    {
 #ifdef VERSION_RELEASE
+                    {
                         f32 posY = 340.0f;
 
                         FE_RenderInterfaceModel(0, 0, 385.0f, posY, 3.4f, 0.017453292f * (fe->angle % 360), 0.0f,
                                                 0.0f);
+                    }
 #else
+                    {
                         f32 posX = 385.0f;
                         f32 yaw = 0.017453292f * (fe->angle % 360);
                         f32 posY = 340.0f;
                         f32 scale = 3.4f;
 
                         FE_RenderInterfaceModel(0, 0, posX, posY, scale, yaw, 0.0f, 0.0f);
-#endif
                     }
+#endif
                 }
             }
             y = 18;
@@ -3295,20 +3309,23 @@ prev:
                 } else {
                     FE_SetImageOpacity(0.675f);
                 }
+#ifdef VERSION_RELEASE
                 {
                     f32 y0 = top + 102;
-#ifdef VERSION_RELEASE
                     f32 x1 = 116.64f;
                     f32 offset = 112.64f;
 
                     FE_RenderImage(i + 8, 4.0f, y0, x1, offset + (top + 102), 1.0f);
+                }
 #else
+                {
+                    f32 y0 = top + 102;
                     f32 y1 = 112.64f + (top + 102);
                     f32 z = 1.0f;
 
                     FE_RenderImage(i + 8, 4.0f, y0, 116.64f, y1, z);
-#endif
                 }
+#endif
                 FE_SetImageOpacity(1.0f);
             }
             FE_DecorateFrame(r / 2 + 82, g / 2 + 82, b / 2 + 92, 265, top + 26, 352, top + 81, 2);
@@ -3338,14 +3355,15 @@ prev:
             }
             else {
                 y = 14;
+            }
 #else
             y = -1;
             if (fe->carMode[i] == FE_CAR_OWN) {
                 y = 17;
             } else if (fe->carMode[i] != FE_CAR_CHOSEN) {
                 y = 18;
-#endif
             }
+#endif
             if (y != -1) {
                 FE_RenderHelp(i, pButtonHelp[y], 33, top + 200, 36, (y == 18 ? 35 : 9) + 474, 3);
             }
@@ -3382,21 +3400,23 @@ prev:
                 PR_vSetCurrentViewportFromCamera(fe->camera[i]);
                 if (FE_GetCarLock(fe->car[i], fe->carSkin[i]) == 0 && fe->slide[i] == FE_SLIDE_END) {
                     FE_DecorateString(1, FE_FindTextRes(4011), 425, top + 163);
-                    {
 #ifdef VERSION_RELEASE
+                    {
                         f32 posX = 425.0f;
                         f32 scale = 2.9f;
                         f32 posY = top + 157;
 
                         FE_RenderInterfaceModel(i, 0, posX, posY, scale, 0.017453292f * (fe->angle % 360), 0.0f,
                                                 0.0f);
+                    }
 #else
+                    {
                         f32 posY = top + 157;
                         f32 scale = 2.9f;
 
                         FE_RenderInterfaceModel(i, 0, 425.0f, posY, scale, 0.017453292f * (fe->angle % 360), 0.0f, 0.0f);
-#endif
                     }
+#endif
                 }
             } else if (fe->carMode[i] == FE_CAR_CHOSEN || fe->next == FE_SCREEN_CAR_SELECT) {
                 if (Input_GetPadType(i) > 1) {
@@ -4360,11 +4380,6 @@ void FE_HandleET_PlayerStats(void)
 
         FE_RenderImage(0, x0, playerStatY[0] - 80, player1StatX + 55, playerStatY[8] + 60, z);
     }
-    if (gFEData.numPlayers > 1) {
-        FE_RenderImage(0, player2StatX - 52, playerStatY[0] - 80, player2StatX + 55, playerStatY[8] + 60, 0.0f);
-    }
-    FE_SetAlphaModifier(1.0f, 1.0f, 1.0f, 1.0f);
-    FE_SetFontDropShadow(2.0f, 0.75f);
 #else
     FE_SetAlphaModifier(0.0f, 0.0f, 0.45f, 0.45f);
     FE_RenderImage(0, player1StatX - 52, playerStatY[0] - 100, player1StatX + 55, playerStatY[0] - 80, 0.0f);
@@ -4373,6 +4388,7 @@ void FE_HandleET_PlayerStats(void)
     }
     FE_SetAlphaModifier(0.45f, 0.45f, 0.0f, 0.0f);
     FE_RenderImage(0, player1StatX - 52, playerStatY[0] - 80, player1StatX + 55, playerStatY[8] + 60, 0.0f);
+#endif
     if (gFEData.numPlayers > 1) {
         FE_RenderImage(0, player2StatX - 52, playerStatY[0] - 80, player2StatX + 55, playerStatY[8] + 60, 0.0f);
     }
@@ -4383,7 +4399,6 @@ void FE_HandleET_PlayerStats(void)
 
         FE_SetFontDropShadow(distance, opacity);
     }
-#endif
     FE_SelectFont(1);
     FE_DrawString(200, 200, 50, gFEData.names[0].name, player1StatX, playerStatY[0] - 72, 1);
     if (gFEData.numPlayers > 1) {
@@ -4565,10 +4580,9 @@ void FE_HandleET_ChampScores(void)
     }
     FE_SelectFont(1);
     {
-        f32 opacity = 0.95f;
         f32 distance = 2.0f;
 
-        FE_SetFontDropShadow(distance, opacity);
+        FE_SetFontDropShadow(distance, 0.95f);
     }
 #else
     FE_RenderMenuHilite(82.0f, 95.0f + 24.0f * fe->mapDistance);
@@ -4816,8 +4830,8 @@ void FE_HandleET_ChampAwards(void)
     FE_SimulateTrack(1);
     FE_RenderTrack(0, 1, 1);
     FE_SelectFont(3);
-    {
 #ifdef VERSION_RELEASE
+    {
         f32 opacity = 0.9f;
 
         FE_SetFontDropShadow(2.0f, opacity);
@@ -4831,6 +4845,7 @@ void FE_HandleET_ChampAwards(void)
         FE_SetFontDropShadow(distance, 0.9f);
     }
 #else
+    {
         f32 distance = 2.0f;
         f32 opacity = 0.9f;
 
@@ -4871,24 +4886,24 @@ void FE_HandleET_ChampAwards(void)
     FE_RenderCarModel(0, 1, 0);
     FE_SetFontDropShadow(0.0f, 0.0f);
     PR_vSetCurrentViewportFromCamera(fe->camera[0]);
-    {
 #ifdef VERSION_RELEASE
-        f32 scale = 1.21f;
-        f32 yaw = 0.017453292f * (f32)(fe->angle % 360);
+    {
         f32 pitch = 0.0f;
-        f32 posY = 167.0f;
         f32 roll = 0.0f;
-        f32 posX = 107.0f;
+        f32 scale = 1.21f;
 
-        FE_RenderInterfaceModel(0, 3 - fe->awards[n].award, posX, posY, scale, yaw, pitch, roll);
+        FE_RenderInterfaceModel(0, 3 - fe->awards[n].award, 107.0f, 167.0f, scale,
+                                0.017453292f * (f32)(fe->angle % 360), pitch, roll);
+    }
 #else
+    {
         f32 posX = 107.0f;
         f32 yaw = 0.017453292f * (f32)(fe->angle % 360);
         f32 scale = 1.21f;
 
         FE_RenderInterfaceModel(0, 3 - fe->awards[n].award, posX, 167.0f, scale, yaw, 0.0f, 0.0f);
-#endif
     }
+#endif
     FE_GrabInputs();
     if (FE_CheckInput(PAD_CROSS, player, 1)) {
         if (fe->numAwards > 0) {
@@ -5054,11 +5069,30 @@ setup:
             FE_SetFontGlow(1.0f);
             FE_DrawString(230, 230, 230, FE_FindTextRes(cup + 5080), 253, 184, 1);
             FE_SetFontGlow(0.0f);
+#ifdef VERSION_RELEASE
+            {
+                f32 opacity = 0.0f;
+                f32 distance = 0.0f;
+
+                FE_SetFontDropShadow(distance, opacity);
+            }
+#else
             FE_SetFontDropShadow(0.0f, 0.0f);
+#endif
             if (fe->numSteps == 0) {
                 FE_SetupCupImage(gFEData.cup, 0);
                 fe->numSteps = 1;
             }
+#ifdef VERSION_RELEASE
+            {
+                f32 z = 0.0f;
+                f32 y0 = 232.0f;
+                f32 x1 = 312.0f;
+                f32 x0 = 197.0f;
+
+                FE_RenderImage(0, x0, y0, x1, 304.0f, z);
+            }
+#else
             {
                 f32 y0 = 232.0f;
                 f32 y1 = 304.0f;
@@ -5066,6 +5100,7 @@ setup:
 
                 FE_RenderImage(0, 197.0f, y0, 312.0f, y1, z);
             }
+#endif
             FE_DecorateFrame(0, 0, 0, 197, 232, 312, 304, 1);
             strcpy(text, FE_FindTextRes(2103));
                 strcat(text, fe->currentPassword);
@@ -5075,14 +5110,8 @@ setup:
             FE_SelectFont(1);
             {
                 f32 distance = 2.0f;
-#ifdef VERSION_RELEASE
-                f32 opacity = 0.5f;
-
-                FE_SetFontDropShadow(distance, opacity);
-#else
 
                 FE_SetFontDropShadow(distance, 0.5f);
-#endif
             }
             FE_SetFontGlow(1.0f);
             FE_DrawString(230, 230, 230, FE_FindTextRes(fe->unlocked.track + fe->unlocked.group * 10 + 5000), 253, 164, 1);
@@ -5127,7 +5156,16 @@ setup:
         }
         case 4:
             FE_SelectFont(1);
+#ifdef VERSION_RELEASE
+            {
+                f32 distance = 2.0f;
+                f32 opacity = 0.5f;
+
+                FE_SetFontDropShadow(distance, opacity);
+            }
+#else
             FE_SetFontDropShadow(2.0f, 0.5f);
+#endif
             FE_SetFontGlow(1.0f);
             FE_DrawString(230, 230, 230, pDriverID[fe->unlocked.group].name, 253, 156, 1);
             FE_SetFontGlow(0.0f);
