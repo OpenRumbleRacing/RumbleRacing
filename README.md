@@ -45,6 +45,9 @@ Install `python3`, the Python package `capstone`, and `wine`.
 These commands use the prototype. To use the release, add `VERSION=release` to the command, for example
 `make match VERSION=release`.
 
+To make a picture of the progress, run `make progress prototype` or `make progress release`.
+The pictures are `progress.svg` and `progress-release.svg`.
+
 `make match` does not count `Hud_DrawLine`, because this function is not in the executable.
 
 ## Directories

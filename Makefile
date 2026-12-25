@@ -8,6 +8,14 @@ FUNC   ?=
 
 # proto (2001-02-07) or release (2001-03-21): see tools/versions.py
 VERSION ?= proto
+# a word selects the version too: `make progress prototype`, `make progress release`
+WORDS := $(filter proto prototype release,$(MAKECMDGOALS))
+ifneq ($(WORDS),)
+ifneq ($(words $(WORDS)),1)
+$(error give one version at a time, not: $(WORDS))
+endif
+VERSION := $(WORDS:prototype=proto)
+endif
 export VERSION
 
 ORIG_proto   := orig/proto/SLUS_201.74 orig/proto/XMAP.TXT
@@ -15,7 +23,7 @@ ORIG_release := orig/release/SLUS_201.74 config/release/symbols.txt
 ORIG  := $(or $(ORIG_$(VERSION)),$(error VERSION=$(VERSION): use proto or release))
 TOOLS := tools/mwcps2-2.4-001213/mwccps2.exe
 
-.PHONY: help symbols vu data quick permute asm list verify equiv diff match progress names threshold clean check-orig check-tools proto-only
+.PHONY: help symbols vu data quick permute asm list verify equiv diff match progress names threshold clean check-orig check-tools proto-only proto prototype release
 
 help:
 	@echo 'Targets:'
@@ -28,15 +36,19 @@ help:
 	@echo '  make vu                       assemble the VU micro code and compare it with the image'
 	@echo '  make data                     compare the named tables and strings of src/ with the image'
 	@echo '  make permute FUNC=<Name>      reorder a function for 45 s, keep the closest version'
-	@echo '  make progress                 run the match check and draw progress.svg / .png'
+	@echo '  make progress prototype       run the match check and draw progress.svg / .png'
+	@echo '  make progress release         the same for the release: progress-release.svg / .png'
 	@echo '  make equiv [FUNC=<Name>]      behavioural check of src/ (clang + interpreter; not a match)'
 	@echo '  make symbols VERSION=release  find the release functions by comparison with the prototype'
 	@echo '  make names                    summary of the image and its link map'
 	@echo '  make threshold                re-derive the -sdatathreshold value'
 	@echo '  make clean                    remove build/ and asm/'
 	@echo
-	@echo 'VERSION=release selects the release for every target but equiv and threshold (now: $(VERSION))'
+	@echo 'VERSION=release, or the word release, selects the release for every target but equiv and threshold (now: $(VERSION))'
 	@echo 'Compiler flags: $(CFLAGS)'
+
+proto prototype release:
+	@$(if $(filter-out proto prototype release,$(MAKECMDGOALS)),:,echo 'usage: make progress $@  (or another target)')
 
 check-orig:
 	@for f in $(ORIG); do test -f $$f || { \
