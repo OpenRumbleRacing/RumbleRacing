@@ -96,7 +96,11 @@ STATIC s32 UAudio_ProcessPacket(void);
 void  UAudio_SendCommands(void);
 void  UAudio_SubCloseModule(void);
 STATIC void UAudEE_CloseEngines(void);
+#ifdef VERSION_RELEASE
+void UAudEE_SendCommandsNow(void);
+#else
 STATIC void UAudEE_SendCommandsNow(void);
+#endif
 STATIC void UAudio_VerifyTravelSoundsCleared(void);
 STATIC void  UAudio_StreamingSoundDone(void);
 STATIC void AmbientSoundWork(s8 kind, s16 sound, Vec4 *position, f32 a, f32 b, s32 id);
@@ -1370,7 +1374,11 @@ STATIC s8 UAudMain_GetNextCarBankIndex(void)
     return index;
 }
 
+#ifdef VERSION_RELEASE
+void UAudEE_SendCommandsNow(void)
+#else
 STATIC void UAudEE_SendCommandsNow(void)
+#endif
 {
     UAudio_ProcessPacket();
     UAudio_SendCommands();

@@ -196,9 +196,15 @@ STATIC void PN_vBlit(PN_Blit *blit)
     }
 }
 
+#ifdef VERSION_RELEASE
+#define PN_CODE(c) (u8)(c)
+#else
+#define PN_CODE(c) (c)
+#endif
+
 static inline FO_GlyphInfo *PN_Info(FO_Font *font, char c)
 {
-    return font->map[c];
+    return font->map[PN_CODE(c)];
 }
 
 STATIC void PN_vDrawNameInPlayerNameTexture(char *name, u8 *src, s32 srcWidth, s32 srcHeight, u8 *dst, s32 dstWidth,
@@ -222,12 +228,12 @@ STATIC void PN_vDrawNameInPlayerNameTexture(char *name, u8 *src, s32 srcWidth, s
 
     p = name;
     width = 0;
-    info = PN_GetFont()->map[*name];
+    info = PN_GetFont()->map[PN_CODE(*name)];
     glyph = info ? info->glyph : NULL;
     top = glyph->offsetY;
     bottom = glyph->offsetY + glyph->height;
     for (; *p; p++) {
-        info = PN_GetFont()->map[PN_ToUpper(*p)];
+        info = PN_GetFont()->map[PN_CODE(PN_ToUpper(*p))];
         glyph = info ? info->glyph : NULL;
         width += glyph->advance;
         if (glyph->offsetY < top) {

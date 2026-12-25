@@ -85,18 +85,32 @@ static inline void Vec_SetXYZ(Vec4 *v, f32 x, f32 y, f32 z)
     v->z = z;
 }
 
+#ifdef VERSION_RELEASE
+#define FE_ACTION_UNUSED 21
+#else
+#define FE_ACTION_UNUSED 22
+#endif
+
 char *pCtrlActions[23] = {
+#ifdef VERSION_RELEASE
+    "Pause", "Cameras", "Gauge Toggle", "Horn", "Power{Up 1", "Power{Up 2", "Rear{view", "Reset Vehicle", "Steering",
+#else
     "Pause", "Cameras", "Gauge Toggle", "Horn", "Power-Up 1", "Power-Up 2", "Rearview", "Reset Vehicle", "Steering",
+#endif
     "Brake", "Accelerate", "Brake/Reverse", "Shift Up", "Shift Down", "Horn/Gauges", "Mirror/Horn", "Hand Brake/Horn",
+#ifdef VERSION_RELEASE
+    "Accelerate/", "Reverse", "Stunt|", "|Use left analog stick or directional buttons to control stunts", "", "",
+#else
     "Accelerate/", "Reverse", "Stunt|", "|Use left analog stick or directional buttons to control stunts", "Not Used", "",
+#endif
 };
 #ifdef VERSION_RELEASE
 char **pCurrentCtrlActions = pCtrlActions;
 #endif
 u8 pCtrlLayoutVis_Dual[3][19] = {
-    { 0, 5, 4, 7, 3, 22, 8, 22, 8, 22, 19, 6, 1, 9, 10, 11, 22, 17, 18 },
-    { 0, 19, 6, 7, 3, 22, 8, 22, 8, 22, 5, 4, 1, 9, 10, 11, 22, 17, 18 },
-    { 0, 4, 6, 7, 3, 22, 8, 22, 8, 22, 5, 19, 1, 9, 10, 11, 22, 17, 18 },
+    { 0, 5, 4, 7, 3, 22, 8, 22, 8, 22, 19, 6, 1, 9, 10, 11, FE_ACTION_UNUSED, 17, 18 },
+    { 0, 19, 6, 7, 3, 22, 8, 22, 8, 22, 5, 4, 1, 9, 10, 11, FE_ACTION_UNUSED, 17, 18 },
+    { 0, 4, 6, 7, 3, 22, 8, 22, 8, 22, 5, 19, 1, 9, 10, 11, FE_ACTION_UNUSED, 17, 18 },
 };
 s32 pCtrlLayoutMap_Dual[3][13] = {
     { 0x1000, 0x8000, 0x2000, 0x40, 0x20, 0x80, 0x100, 0x4, 0x1, 0x8, 0x2, 0x10, 0x800 },
@@ -143,8 +157,13 @@ s16 pCupCars[13][3] = {
     { 19, -1, -1 },
     { 20, -1, -1 },
     { 21, -1, -1 },
+#ifdef VERSION_RELEASE
+    { -1, -1, -1 },
+    { -1, -1, -1 },
+#else
     { 0, 0, 0 },
     { 0, 0, 0 },
+#endif
 };
 #ifdef VERSION_RELEASE
 f32 pCupKnob[3][13] = {
@@ -159,6 +178,24 @@ f32 pCupKnob[13] = {
 #endif
 u8 pChampPoints[8] = { 10, 8, 6, 4, 3, 2, 1, 0 };
 u8 pEasterLockID[14] = { 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35 };
+#ifdef VERSION_RELEASE
+f32 pCarAbilities[14][3] = {
+    { 0.75f, 0.85f, 0.8f },
+    { 0.75f, 0.8f, 0.8f },
+    { 0.85f, 0.9f, 0.85f },
+    { 0.8f, 0.8f, 0.9f },
+    { 0.7f, 0.75f, 0.7f },
+    { 0.75f, 0.75f, 0.75f },
+    { 0.6f, 0.6f, 0.75f },
+    { 0.95f, 0.85f, 0.95f },
+    { 0.8f, 0.7f, 0.75f },
+    { 0.95f, 0.85f, 0.95f },
+    { 0.95f, 0.95f, 0.9f },
+    { 0.8f, 0.9f, 0.86f },
+    { 0.75f, 0.65f, 0.85f },
+    { 0.85f, 0.7f, 0.7f },
+};
+#else
 f32 pCarAbilities[13][3] = {
     { 0.75f, 0.78f, 0.7f },
     { 0.69f, 0.82f, 0.7f },
@@ -174,6 +211,7 @@ f32 pCarAbilities[13][3] = {
     { 0.8f, 0.9f, 0.86f },
     { 0.0f, 0.0f, 0.0f },
 };
+#endif
 #ifdef VERSION_RELEASE
 FE_RaceRecord pDefaultRaceRecords[8][2][3] = {
     {
@@ -613,7 +651,11 @@ void FE_FrontEndLoop(void)
 #ifndef VERSION_RELEASE
     CO_vClearCommandDataOBJCNT();
 #endif
-    FE_ClearScreen(0.0f, 0.0f, 0.0f);
+    {
+        f32 red = 0.0f;
+
+        FE_ClearScreen(red, 0.0f, 0.0f);
+    }
     Input_Update();
     FE_Cycle();
 #ifndef VERSION_RELEASE
@@ -1752,8 +1794,9 @@ STATIC s32 FE_GetCar(s32 class, s32 exclude)
 #ifdef VERSION_RELEASE
 s32 FE_CountUnlockedCars(s32 class, s32 skin)
 {
-    s32 n;
     s32 i;
+    s32 j;
+    s32 n;
 
     n = 0;
     for (i = 0; i < 36; i++) {
@@ -1762,11 +1805,11 @@ s32 FE_CountUnlockedCars(s32 class, s32 skin)
         }
     }
     if (gFEData.championship && !gFEData.demo) {
-        for (i = 0; i < 3; i++) {
-            if (pCupCars[gFEData.cup][i] != -1) {
-                u8 car = pCupCars[gFEData.cup][i];
+        for (j = 0; j < 3; j++) {
+            if (pCupCars[gFEData.cup][j] != -1) {
+                s32 car = pCupCars[gFEData.cup][j] & 0xFF;
 
-                if (pDriverID[car].class == class && !FE_GetCarLock(car, skin)) {
+                if (pDriverID[car].class == class && FE_GetCarLock(car, skin) == 0) {
                     n++;
                 }
             }

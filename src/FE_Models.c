@@ -398,8 +398,10 @@ void FE_PrepareTrack(s32 numViewports, s32 carsPerViewport, s32 what, f32 yaw, f
         FO_vSetCurrentScaleFactor(1.0f, gScrnY_ModScale);
         gDropCar = numViewports * carsPerViewport;
 #ifdef VERSION_RELEASE
-        if (numViewports == 1 && carsPerViewport == 1) {
-            pFEndData->vehicles[1] = NULL;
+        if (numViewports == 1) {
+            if (carsPerViewport == 1) {
+                pFEndData->vehicles[1] = NULL;
+            }
         }
 #endif
         if (pFEndData->screen == FE_SCREEN_FEATURES_UNLOCKED) {

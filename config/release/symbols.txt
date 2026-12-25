@@ -1310,13 +1310,14 @@
   00166D00 00000394 .text	RB_vGameLoopHandleDisplay	(Rumble.c)	; fixed
   001670A0 000004D8 .text	RB_vRunMainLoop	(Rumble.c)	; like 0.92
   00167580 0000013C .text	RB_vRunFrontEndLoop	(Rumble.c)	; like 0.98
-  001676C0 00000068 .text	RB_vSetUnlockedNames	(Rumble.c)	; fixed, not in the prototype
+  001676C0 00000068 .text	RB_vInitLoadingTexts	(Rumble.c)	; fixed, not in the prototype
   00167730 0000012C .text	boNoLoadingInitFunc	(Rumble.c)	; like 0.72
   00167860 00000044 .text	boNoLoadingCloseFunc	(Rumble.c)	; like 0.87
   001678B0 00000164 .text	CreateString	(Rumble.c)	; same
   00167A20 000001F8 .text	RenderDecision	(Rumble.c)	; like 0.89
   00167C20 00000470 .text	boNoLoadingLoopFunc	(Rumble.c)	; like 0.77
-  00168090 00000180 .text	MA_vMain	(Rumble.c)	; like 0.73
+  00168090 000000DC .text	MA_vMain	(Rumble.c)	; same
+  00168170 000000A0 .text	Object_InitShadows	(UObject.c)	; fixed
   00168210 00000008 .text	Object_InitModule	(UObject.c)	; same
   00168220 00000008 .text	Object_CloseModule	(UObject.c)	; same
   00168230 000000E4 .text	Object_Init	(UObject.c)	; same
@@ -1725,10 +1726,9 @@
   001AB5C0 00000028 .text	UAudio_CloseModule	(UAudEE.c)	; same
   001AB5F0 00000124 .text	UAudio_Cycle	(UAudEE.c)	; like 0.74
   001AB720 00000040 .text	UAudio_UpdateMovie	(UAudEE.c)	; same
-  001AB760 00000048 .text	UAudio_SetNumberOfPlayers	(UAudEE.c)	; fixed
   001AB760 00000048 .text	UAudio_StartFrontEndCars	(UAudEE.c)	; fixed, not in the prototype
   001AB7B0 00000008 .text	UAudio_ResendCarData	(UAudEE.c)	; fixed, not in the prototype
-  001AB7C0 00000008 .text	UAudio_ResetNumberOfPlayers	(UAudEE.c)	; fixed, not in the prototype
+  001AB7C0 00000008 .text	UAudio_StopFrontEndCars	(UAudEE.c)	; fixed, not in the prototype
   001AB7D0 0000004C .text	UAudio_AddCockpitSound	(UAudEE.c)	; call 0.55
   001AB820 00000034 .text	UAudio_StopCockpitSound	(UAudEE.c)	; fixed, not in the prototype
   001AB860 0000019C .text	UAudio_ProcessPacket	(UAudEE.c)	; same

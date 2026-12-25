@@ -2898,8 +2898,8 @@ void FE_HandleET_SetName(void)
 
 #ifdef VERSION_RELEASE
 void  FE_FadeMusic(s32 direction);
-void  UAudio_SetNumberOfPlayers(s32 count);
-void  UAudio_ResetNumberOfPlayers(void);
+void  UAudio_StartFrontEndCars(s32 count);
+void  UAudio_StopFrontEndCars(void);
 
 #define CAR_CLASS    ability
 #define SOUND_PLAYER -1
@@ -2978,7 +2978,7 @@ void FE_HandleET_CarSelect(void)
         } else {
             FE_PrepareTrack(fe->savedNumPlayers, 1, 3, 0.0f, 0.3926991f);
         }
-        UAudio_SetNumberOfPlayers(fe->savedNumPlayers);
+        UAudio_StartFrontEndCars(fe->savedNumPlayers);
 #else
             FE_PrepareTrack(fe->savedNumPlayers, 1, 0, 0.0f, 0.3926991f);
         } else {
@@ -3159,12 +3159,18 @@ prev:
                 y = (s32)(21.0f * pCarAbilities[CAR_CLASS].bars[1]) - 11;
                 FE_FillRect(5, 5, 5, 442, 358, y * 6 + 443, 367, -181);
                 for (j = 0; j < y; j++) {
-                    FE_RenderImage(7, j * 6 + 442, 360.0f, j * 6 + 448, 366.0f, 0.0f);
+#ifdef VERSION_RELEASE
+                    {
+                        f32 x0 = j * 6 + 442;
+                        f32 x1 = j * 6 + 448;
+                        f32 y1 = 366.0f;
+
+                        FE_RenderImage(7, x0, 360.0f, x1, y1, 0.0f);
+                    }
                 }
                 y = (s32)(21.0f * pCarAbilities[CAR_CLASS].bars[2]) - 11;
                 FE_FillRect(5, 5, 5, 442, 373, y * 6 + 443, 382, -181);
                 for (j = 0; j < y; j++) {
-#ifdef VERSION_RELEASE
                     {
                         f32 x0 = j * 6 + 442;
                         f32 x1 = j * 6 + 448;
@@ -3173,6 +3179,11 @@ prev:
                         FE_RenderImage(7, x0, 375.0f, x1, y1, 0.0f);
                     }
 #else
+                    FE_RenderImage(7, j * 6 + 442, 360.0f, j * 6 + 448, 366.0f, 0.0f);
+                }
+                y = (s32)(21.0f * pCarAbilities[CAR_CLASS].bars[2]) - 11;
+                FE_FillRect(5, 5, 5, 442, 373, y * 6 + 443, 382, -181);
+                for (j = 0; j < y; j++) {
                     FE_RenderImage(7, j * 6 + 442, 375.0f, j * 6 + 448, 381.0f, 0.0f);
 #endif
                 }
@@ -3288,9 +3299,9 @@ prev:
                     f32 y0 = top + 102;
 #ifdef VERSION_RELEASE
                     f32 x1 = 116.64f;
-                    f32 y1 = 112.64f + (top + 102);
+                    f32 offset = 112.64f;
 
-                    FE_RenderImage(i + 8, 4.0f, y0, x1, y1, 1.0f);
+                    FE_RenderImage(i + 8, 4.0f, y0, x1, offset + (top + 102), 1.0f);
 #else
                     f32 y1 = 112.64f + (top + 102);
                     f32 z = 1.0f;
@@ -3521,7 +3532,7 @@ prev:
                     } else {
                         fe->next = FE_SCREEN_CAR_SELECT;
 #ifdef VERSION_RELEASE
-                        UAudio_ResetNumberOfPlayers();
+                        UAudio_StopFrontEndCars();
 #endif
                     }
                 }
@@ -3565,7 +3576,7 @@ prev:
                     fe->pickingRivals = 0;
                     fe->next = FE_SCREEN_CAR_SELECT;
 #ifdef VERSION_RELEASE
-                    UAudio_ResetNumberOfPlayers();
+                    UAudio_StopFrontEndCars();
 #endif
                 } else {
                     if (fe->pickTeammate) {
@@ -3655,7 +3666,7 @@ prev:
         DL_vClearAllDisplayLists();
         if (fe->next != FE_SCREEN_CAR_SELECT) {
 #ifdef VERSION_RELEASE
-            UAudio_ResetNumberOfPlayers();
+            UAudio_StopFrontEndCars();
             FE_FadeMusic(1);
 #endif
             FE_PrepareTrack(fe->savedNumPlayers, 1, 1, 0.0f, 0.0f);

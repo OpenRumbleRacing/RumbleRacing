@@ -145,6 +145,10 @@ def split(prog, known=()):
                 size = min(b + 8, stop) - a
                 break
             b += 4
+        if not size and a in prog.callers and stop in known:    # it never returns: only the next start ends it
+            b = next(b for b in range(stop - 4, a, -4) if prog.word(b))
+            op = prog.word(b) >> 26
+            size = min(b + (8 if op in (1, 2, 3, 4, 5, 6, 7) else 4), stop) - a
         if size:
             out.append(Func(prog, a, size))
         a = a + size if size else stop

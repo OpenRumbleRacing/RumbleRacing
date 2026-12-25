@@ -91,13 +91,30 @@ void ExceptionAlert(void);
 int  sprintf(char *out, const char *fmt, ...);
 
 #define COUNTS_PER_FIELD 4920120.0f
+#ifdef VERSION_RELEASE
+#define DMA_LOW          ((f32)(0.9f * (294912000.0 / 59.94)))
+#define DMA_HIGH         ((f32)(0.98f * (294912000.0 / 59.94)))
+#else
 #define DMA_LOW          (0.8f * COUNTS_PER_FIELD)
 #define DMA_HIGH         (0.97f * COUNTS_PER_FIELD)
+#endif
 
 extern Camera gLastCamera;
 extern char       gMissionName[0x40];
 extern char     (*gSpecialInfoBuffer)[80];
 extern s32        gSpecialInfoBufferLineNumber;
+
+#ifdef VERSION_RELEASE
+#define COCKPIT_PLAYER(player) -1
+#define SPY_CAMERA 0
+#define DISPLAYS(mask) 1
+#define PRESSED(driver, button) ((driver)->buttons & (button) && !((driver)->lastButtons & (button)))
+#else
+#define COCKPIT_PLAYER(player) (player)
+#define SPY_CAMERA (gSpyCameraOn & 2)
+#define DISPLAYS(mask) (gDisplayMask & (mask))
+#define PRESSED(driver, button) ((driver)->buttons & (button))
+#endif
 
 #define TICKS_PER_COUNT  4.0690106e-06f
 #define TICKS_PER_FIELD  20.02002f
@@ -157,6 +174,31 @@ extern CarActor    *gLocalPlayers[2];
 extern s32          gPrevEndStatus;
 extern u8           gShowIntro;
 extern char        *stringOut;
+#ifdef VERSION_RELEASE
+extern char        *gTextChecking;
+extern char        *gTextNoCard;
+extern char        *gTextUnformatted;
+extern char        *gTextNoSpace;
+extern char        *gTextLoaded;
+extern char        *gTextNotFound;
+extern char        *gTextCorrupt;
+extern char        *gTextContinue;
+extern char        *gTextRetry;
+extern char        *gEnglishChecking;
+extern char        *gEnglishNoCard;
+extern char        *gEnglishUnformatted;
+extern char        *gEnglishNoSpace;
+extern char        *gEnglishLoaded;
+extern char        *gEnglishNotFound;
+extern char        *gEnglishCorrupt;
+extern char        *gEnglishContinue;
+extern char        *gEnglishRetry;
+extern char        *gStateFileName;
+extern char        *currentMess;
+extern void        *gStateFile;
+extern s32          gStateFileSize;
+extern u32          gCpuLoadMonitoring[20];
+#endif
 
 extern CameraTarget        gCameraTarget[];
 extern Camera             *gpPlayerCamera[2];
@@ -278,6 +320,18 @@ void SupAct_CloseModule(void);
 void ActStat_CloseModule(void);
 void CtrlFct_CloseModule(void);
 void HashCol_CloseModule(void);
+#ifdef VERSION_RELEASE
+void Sfx_PostLoad(void);
+void MemCrd_ScanAllSlots(void);
+void UAudEE_SendCommandsNow(void);
+void UAudio_SetMusicVolume(s32 volume);
+void UAudio_SetSfxVolume(s32 volume);
+void UAudio_SetAnnouncerVolume(s32 volume);
+void UAudio_SetEngineVolume(s32 volume);
+void UAudio_SetMode(u32 mode);
+void FE_RenderMenuHilite(f32 x, f32 y);
+void FE_FillRect(s32 r, s32 g, s32 b, s32 x0, s32 y0, s32 x1, s32 y1, s32 alpha);
+#endif
 
 static inline s32 TicksBetween(s64 to, s64 from)
 {
@@ -363,9 +417,38 @@ static inline void VM_SetLodDistances(void)
 {
     VM_Viewport *viewport = VM_gspCurrentViewportMgr->spCurrent;
     f32 distance;
+#ifdef VERSION_RELEASE
+    f32 scale;
+    f32 load;
+    u32 cpu;
+#endif
     s32 i;
 
+#ifdef VERSION_RELEASE
     distance = 0.015f * viewport->camera->distance;
+    cpu = gCpuLoadMonitoring[0x13];
+    if (cpu > 75) {
+        if (cpu > 100) {
+            cpu = 100;
+        }
+        scale = 1.0f - 0.024f * (cpu - 75);
+    } else {
+        scale = 1.0f;
+    }
+    load = gTimingOfDMAtoVIF1.load;
+    if (load > 0.0f) {
+        if (load > 1.0f) {
+            load = 1.0f;
+        }
+        load = 1.0f - 0.6f * load;
+        if (load < scale) {
+            scale = load;
+        }
+    }
+    distance *= scale;
+#else
+    distance = 0.015f * viewport->camera->distance;
+#endif
     viewport->lodDistances[0] = distance;
     viewport->invLodDistance = 1.0f / distance;
     for (i = 1; i < 3; i++) {
@@ -406,9 +489,16 @@ static inline void TM_vUpdateTime(s32 ticks)
     TM_spCurrentTrackMapMgr_g->time += ticks;
 }
 
+#ifdef VERSION_RELEASE
+#define TEXT_RETRY gTextRetry
+#define TEXT_CONTINUE gTextContinue
+#else
+#define TEXT_RETRY "Retry"
+#define TEXT_CONTINUE "Continue"
 #define MSG_CORRUPT "Corrupt Rumble Racing save data was found on Memory card (8MB)(PS2) in MEMORY CARD slot 1. " \
                     "To overwrite the corrupt save data, simply choose to save game data from within Rumble Racing."
 #define MSG_CHECKING "Checking for Memory card (8MB)(PS2)..."
+#endif
 
 STATIC void RB_vSetGenericViewportStates(Camera *camera)
 {
@@ -590,6 +680,9 @@ STATIC void RB_vGameLoopHandleTime(void)
                         if (gLocalPlayers[1]) {
                             gLocalPlayers[1]->driver->lastButtons = gLocalPlayers[1]->driver->buttons;
                         }
+#ifdef VERSION_RELEASE
+                        ActCar_RestoreFinishTimes();
+#else
                         for (j = 0; j < gNumCarsInRace; j++) {
                             FE_Standing *standing = &gFEData.standings[gCarList[j]->selection];
 
@@ -597,6 +690,7 @@ STATIC void RB_vGameLoopHandleTime(void)
                             gCarList[j]->bestLap = standing->bestLap * 12;
                         }
                         ActCar_UpdateCarList(0);
+#endif
                     }
                     ticks = Replay_PlayBackReplayInput();
                     if (ticks >= 0) {
@@ -608,9 +702,19 @@ STATIC void RB_vGameLoopHandleTime(void)
                         gSimuTickLastFrameDuration = ticks;
                     } else if (ticks == -1) {
                         gGameStatus = 11;
+#ifdef VERSION_RELEASE
+                    } else if (!gOutOfReplayBuffer) {
+                        if (gGameStatus != 13) {
+                            gOutOfReplayBuffer = 1;
+                        } else {
+                            gOutOfReplayBuffer = 2;
+                        }
+                    }
+#else
                     } else if (gGameStatus != 13 && !gOutOfReplayBuffer) {
                         gOutOfReplayBuffer = 1;
                     }
+#endif
                 }
             } else if (gNumPlayers > 0) {
                 gSkipSimulation = 0;
@@ -647,6 +751,7 @@ STATIC void RB_vInitModules(char *track, s32 frontEnd)
     gFastForwardOn = 0;
     gForceSlowMotion = 0;
     gSimuFrameIndex = 0;
+#ifndef VERSION_RELEASE
     gSpyCameraOn = 0;
     gNbActiveColliders = 0;
     gNbLoadedActors = 0;
@@ -657,6 +762,7 @@ STATIC void RB_vInitModules(char *track, s32 frontEnd)
     gNbParticleInfo = 0;
     gNb1PlayerOnlyStaticActor = 0;
     gNbStaticActor = 0;
+#endif
     doRenderingThisFrame = 1;
     if (frontEnd) {
         Circular_InitModule();
@@ -849,7 +955,11 @@ STATIC void RB_vCloseModules(s32 frontEnd)
         MF_vCloseModule();
         Circular_CloseModule();
     } else {
+#ifdef VERSION_RELEASE
+        HU_vCloseModule();
+#else
         HU_vInitModule();
+#endif
         Input_StopAllVibration();
         switch (gGameStatus) {
         case 6:
@@ -884,6 +994,9 @@ STATIC void RB_vCloseModules(s32 frontEnd)
         AICamera_CloseModule();
         ColGlow_CloseModule();
         UAudio_SwitchAudio(0);
+#ifdef VERSION_RELEASE
+        UAudio_RestoreSfxAndEngines();
+#endif
         ActBase_CloseModule();
         Kernel_CloseModule();
         Stream_FlushChannel();
@@ -946,11 +1059,14 @@ STATIC void RB_vLoadTrack(void)
 
 STATIC void RB_vGameLoopHandlePause(void)
 {
+#ifndef VERSION_RELEASE
     static s32 pad;
+#endif
     s32 i;
     s32 j;
     s32 k;
 
+#ifndef VERSION_RELEASE
     pad = Input_ReadControlPad(0);
     if ((pad & 0xF) == 0xF) {
         if (!(gSpyCameraOn & 1)) {
@@ -960,6 +1076,7 @@ STATIC void RB_vGameLoopHandlePause(void)
     } else {
         gSpyCameraOn &= ~1;
     }
+#endif
     if (gGamePauser >= 0 && gCurPauseMenu_ActiveMenuID < 0 && !gWaitingForController && !gOutOfReplayBuffer
         && gRaceResultsSimTimeout < 72000) {
         gGamePauser = -1;
@@ -968,7 +1085,14 @@ STATIC void RB_vGameLoopHandlePause(void)
         UAudio_SwitchAudio(1);
         for (j = 0; j < gNumPlayers; j++) {
             if (gLocalPlayers[j]) {
+#ifdef VERSION_RELEASE
+                gLocalPlayers[j]->driver->buttons =
+                    gPauseMenu_SaveLastPadValues[j] | (gUserKeysArray[gLocalPlayers[j]->driver->number].camera | PAD_START);
+                gLocalPlayers[j]->driver->savedButtons |=
+                    gUserKeysArray[gLocalPlayers[j]->driver->number].camera | PAD_START;
+#else
                 gLocalPlayers[j]->driver->buttons = gPauseMenu_SaveLastPadValues[j];
+#endif
             }
         }
     } else {
@@ -980,7 +1104,9 @@ STATIC void RB_vGameLoopHandlePause(void)
                     gGameStatus = 11;
                 } else {
                     Input_StopAllVibration();
+#ifndef VERSION_RELEASE
                     UAudio_SwitchOffNormalAudio();
+#endif
                     gGameStatus = 13;
                     gCurReplayMenuSelStatus = 0;
                     gCurReplayMenuSelection = 1;
@@ -996,12 +1122,18 @@ STATIC void RB_vGameLoopHandlePause(void)
         for (i = 0; i < gNumPlayers; i++) {
             if (!scePadGetState(i, 0)) {
                 gWaitingForController |= 1 << i;
+#ifdef VERSION_RELEASE
+                if (gGamePauser < 0 && gGameStatus != 13) {
+                    goto pause;
+                }
+#else
                 if (gGamePauser < 0) {
                     if (gNumPlayers == 2) {
                         i = 1 - i;
                     }
                     goto pause;
                 }
+#endif
             } else {
                 gWaitingForController &= ~(1 << i);
             }
@@ -1009,12 +1141,12 @@ STATIC void RB_vGameLoopHandlePause(void)
         if (gGameStatus == 4 && gGamePauser < 0) {
             if (!gNumPlayers) {
                 if (Input_ReadControlPad(0) || Input_ReadControlPad(1)) {
-                    UAudio_AddCockpitSound(0x22, 0);
+                    UAudio_AddCockpitSound(0x22, COCKPIT_PLAYER(0));
                     gGameStatus = 5;
                 }
             } else {
                 for (i = 0; i < gNumPlayers; i++) {
-                    if (gLocalPlayers[i] && (gLocalPlayers[i]->driver->buttons & PAD_START)) {
+                    if (gLocalPlayers[i] && PRESSED(gLocalPlayers[i]->driver, PAD_START)) {
 pause:
                         Input_StopAllVibration();
                         UAudio_SwitchOffNormalAudio();
@@ -1032,7 +1164,7 @@ pause:
                         gMemoSimuTick = gSimuTick;
                         gMemoSimuTickLastFrameDuration = gSimuTickLastFrameDuration;
                         if (!gWaitingForController) {
-                            UAudio_AddCockpitSound(0x22, gLocalPlayers[i]->driver->number);
+                            UAudio_AddCockpitSound(0x22, COCKPIT_PLAYER(gLocalPlayers[i]->driver->number));
                         }
                         break;
                     }
@@ -1074,8 +1206,10 @@ STATIC void RB_vGameLoopHandleSimulation(void)
     f32 dt;
     s32 i;
 
+#ifndef VERSION_RELEASE
     CO_vClearCommandDataOBJCNT();
     CO_vClearCommandDataVURCNT();
+#endif
     for (i = 0; i < 2; i++) {
         gDrawingMirror[i] = 0;
         gDrawingBackView[i] = 0;
@@ -1091,7 +1225,7 @@ STATIC void RB_vGameLoopHandleSimulation(void)
         }
     }
     dt = TicksToSeconds(gSimuTickLastFrameDuration);
-    if (!gSkipSimulation && gGamePauser < 0 && !(gSpyCameraOn & 2)) {
+    if (!gSkipSimulation && gGamePauser < 0 && !SPY_CAMERA) {
         gSimuFrameIndex++;
         Variables_UpdateTimer(gSimuTickLastFrameDuration);
         Kernel_AllObjectProcessGenericMail();
@@ -1134,7 +1268,7 @@ STATIC void RB_vGameLoopHandleSimulation(void)
     VM_vPrepareViewportMgr();
     VM_vComputeAllViewportsTrackVisibility();
     VM_vAddAllActorsToAllViewportsRenderList(Kernel_ReturnActorList());
-    if (!gSkipSimulation && gGamePauser < 0 && !(gSpyCameraOn & 2)) {
+    if (!gSkipSimulation && gGamePauser < 0 && !SPY_CAMERA) {
         HashCol_TestAllCollisions();
         SupAct_Simulate(gSimuTickLastFrameDuration);
         CtrlFct_Simulate(gSimuTickLastFrameDuration);
@@ -1182,25 +1316,25 @@ STATIC void RB_vGameLoopHandleRendering(void)
                       camera->viewY / 2.0f + camera->halfViewH - 1.0f);
         FO_vSetCurrentViewportFromCamera(viewport->camera);
         Camera_ClearViewport(viewport->camera);
-        if (gDisplayMask & 1) {
+        if (DISPLAYS(1)) {
             TrkInfo_DisplayPanorama(viewport, viewport->camera);
         }
-        if (gDisplayMask & 2) {
+        if (DISPLAYS(2)) {
             TK_vAddVisibleTrackToDisplayList(&viewport->visibility, viewport->camera,
                                              VM_gspCurrentViewportMgr->trackObject);
         }
-        if (gDisplayMask & 8) {
+        if (DISPLAYS(8)) {
             SK_vAddAllSkidPacketsToDisplayList(&viewport->visibility, viewport->camera);
             Sfx_RenderAllEffects(viewport);
         }
-        if (gDisplayMask & 4) {
+        if (DISPLAYS(4)) {
             VM_vAddCurrentViewportObjectsToViewportObjectsList();
             VM_vAddCurrentViewportObjectsToDisplayList();
         }
-        if (gDisplayMask & 8) {
+        if (DISPLAYS(8)) {
             Sfx_RenderAllEffectsAfterRoadLayers(viewport);
         }
-        if (gDisplayMask & 0x20) {
+        if (DISPLAYS(0x20)) {
             LT_SetCurrentViewport(i);
             LT_spCurrentLightTrailMgr_g->current->first = NULL;
             TrkInfo_DrawLightGlows(&viewport->visibility);
@@ -1230,7 +1364,7 @@ STATIC void RB_vGameLoopHandleRendering(void)
         if (!gDrawingMirror[i]) {
             gCurrentGlowDefsThisFrame->count = 0;
             SF_vUpdateSunFlare();
-            if (gDisplayMask & 0x10) {
+            if (DISPLAYS(0x10)) {
                 SF_vAddSunFlareToDisplayList();
             }
             ColGlow_RenderAllGlowInCurrentList(viewport);
@@ -1271,14 +1405,18 @@ STATIC void RB_SwapAllBuffers(void)
     VM_vSetCurrentBuffer(gFrameIndex & 1);
 }
 
+#ifndef VERSION_RELEASE
 #define PRINT_ROW(format, matrix, i)                                                         \
     sprintf(lines[n++], format, *(s32 *)&(matrix).row[i].x, *(s32 *)&(matrix).row[i].y, \
             *(s32 *)&(matrix).row[i].z, *(s32 *)&(matrix).row[i].w)
+#endif
 
 STATIC void RB_vGameLoopHandleDisplay(void)
 {
+#ifndef VERSION_RELEASE
     char lines[25][80];
     s32 n;
+#endif
     u32 start;
     u32 now;
     f32 load;
@@ -1293,10 +1431,13 @@ STATIC void RB_vGameLoopHandleDisplay(void)
     DS_vAddChangingStates();
     DS_FlushStates();
     FO_vAddAllToMainDisplayList();
+#ifndef VERSION_RELEASE
     CO_vAddAllToDisplayList();
+#endif
     Timing_RecordEnd();
     start = ReadCount();
     DL_vWaitForEndOfDrawing();
+#ifndef VERSION_RELEASE
     if (!LLVU1_ReadAndResetCollectDataCounter()) {
         n = 0;
         sprintf(lines[n++], "GIF TAG TRASHING BUG IN %s", gMissionName);
@@ -1325,6 +1466,7 @@ STATIC void RB_vGameLoopHandleDisplay(void)
         gSpecialInfoBufferLineNumber = n;
         ExceptionAlert();
     }
+#endif
     Displ_SwapScreens();
     Timing_RecordStart();
     RB_vGameLoopReadHiResCounters();
@@ -1365,15 +1507,19 @@ STATIC void RB_vGameLoopHandleDisplay(void)
         }
     }
     SF_vDownloadZBufferData();
+#ifndef VERSION_RELEASE
     gLastCamera = *VM_gspCurrentViewportMgr->viewports[0].camera;
+#endif
     DL_vDisplayAllDisplayLists();
 }
 
+#ifndef VERSION_RELEASE
 STATIC void RB_vGameLoopHandleConsole(void)
 {
     CO_vManage();
 }
 
+#endif
 STATIC void RB_vRunMainLoop(void)
 {
     Vec4 position;
@@ -1406,6 +1552,9 @@ STATIC void RB_vRunMainLoop(void)
     ST_vGenerateStars(gSplitScreen ? 1 : 0);
     VM_vSetViewportMgrAssociatedTrackObject(TrkInfo_ReturnTrackMesh());
     ActCar_PlaceCars();
+#ifdef VERSION_RELEASE
+    Sfx_PostLoad();
+#endif
     TM_vBuildTrackMapDataFromNetwork();
     PN_vBuildPlayerNameTextures();
     PN_vReleasPlayerNameFontTextureMemory();
@@ -1451,6 +1600,7 @@ STATIC void RB_vRunMainLoop(void)
         }
     }
     PhysicsTest_MakeTestObjects();
+#ifndef VERSION_RELEASE
     UAudio_SetNumberOfPlayers(gNumPlayerView);
     printf("-----------------------------\n");
     printf("Actors statement\n");
@@ -1465,6 +1615,7 @@ STATIC void RB_vRunMainLoop(void)
     printf("Regula Actor      %4ld   %4ld   %4ld    \n", gNbLoadedActors,
            gNbLoadedActors - gNb1PlayerOnlyActors, gNbActiveColliders);
     printf("-----------------------------\n");
+#endif
     if (!gSplitScreen) {
         HU_vSetViewportViewConfig(0, RB_GetViewConfig());
     } else {
@@ -1482,8 +1633,13 @@ STATIC void RB_vRunMainLoop(void)
         RB_vGameLoopHandleRendering();
         RB_vGameLoopHandleDisplay();
         RB_vGameLoopHandlePause();
+#ifndef VERSION_RELEASE
         RB_vGameLoopHandleConsole();
+#endif
     }
+#ifdef VERSION_RELEASE
+    UAudEE_SendCommandsNow();
+#endif
     DL_vWaitForEndOfDrawing();
     for (m = 0; m < gNumPlayers; m++) {
         Camera_Free(xpMirrorCameras[m]);
@@ -1496,7 +1652,9 @@ STATIC void RB_vRunFrontEndLoop(void)
     Displ_WaitVBL();
     gHiResSimuTickCounterLastFrame = TI_sReadCounter(0);
     gHiResGameTickCounterAtStart = TI_sReadCounter(1);
+#ifndef VERSION_RELEASE
     UAudio_SetNumberOfPlayers(0);
+#endif
     DL_vSetCurrentDisplayList(0);
     DL_vSetDisplayListOrdering(1);
     DL_vSetCurrentDisplayList(1);
@@ -1509,7 +1667,9 @@ STATIC void RB_vRunFrontEndLoop(void)
         RB_vGameLoopHandleTime();
         FE_FrontEndLoop();
         UAudio_Cycle();
+#ifndef VERSION_RELEASE
         CO_vManage();
+#endif
         VP_EndFrame();
     }
     FE_SwapAllBuffers();
@@ -1517,6 +1677,67 @@ STATIC void RB_vRunFrontEndLoop(void)
     Displ_SwapScreens();
 }
 
+#ifdef VERSION_RELEASE
+#pragma inline_intrinsics on
+STATIC void RB_vInitLoadingTexts(s32 language)
+{
+    gStateFileName = "MC_STATE.LSC";
+    gTextChecking = gEnglishChecking;
+    gTextNoCard = gEnglishNoCard;
+    gTextUnformatted = gEnglishUnformatted;
+    gTextNoSpace = gEnglishNoSpace;
+    gTextLoaded = gEnglishLoaded;
+    gTextNotFound = gEnglishNotFound;
+    gTextCorrupt = gEnglishCorrupt;
+    gTextContinue = gEnglishContinue;
+    gTextRetry = gEnglishRetry;
+    strcpy(gMissionName, "FE2.TRK");
+}
+
+STATIC void boNoLoadingInitFunc(void *arg)
+{
+    char name[64];
+
+    VM_vInitModule(2, 2, 0);
+    ColGlow_InitModule();
+    gCurrentGlowDefsThisFrame = &gGlowDefsThisFrame;
+    gFEData.unk_234 = 0;
+    FE_InitModule();
+    RB_vInitLoadingTexts(0);
+    strcpy(name, "\\DATA\\");
+    strcat(name, "OPENING\\");
+    strcat(name, gStateFileName);
+    gStateFile = File_ReadFile(name, &gStateFileSize);
+    if (!gStateFile) {
+        gCurBackgroundPic = NULL;
+    }
+    gCurBackgroundPic = PI_spDecodePictureAndLoadIntoVRAM(gStateFile, gStateFileSize);
+    stringOut = Circular_MemAllocFunc(300, 2, 16);
+    currentMess = gTextChecking;
+    gFEData.slot = -1;
+    gFEData.scansToWait = 2;
+    gFEData.prevOperation = FE_CARD_OP_IDLE;
+    gFEData.lastOperation = FE_CARD_OP_IDLE;
+    gFEData.operation = FE_CARD_OP_IDLE;
+    gFEData.dirState = FE_DIR_NOT_READ;
+    pFEndData->saveNow = 0;
+    pFEndData->screenVar = 1;
+    pFEndData->numSteps = 1;
+    MemCrd_ScanAllSlots();
+    gSimuTick = 0;
+}
+#pragma inline_intrinsics reset
+
+STATIC void boNoLoadingCloseFunc(void *arg)
+{
+    Circular_MemFreeFunc(gStateFile);
+    Circular_MemFreeFunc(stringOut);
+    FE_SetupBackground(-1);
+    ColGlow_CloseModule();
+    VM_vCloseModule();
+    FE_CloseModule();
+}
+#else
 #pragma inline_intrinsics on
 STATIC void boNoLoadingInitFunc(void *arg)
 {
@@ -1556,6 +1777,7 @@ STATIC void boNoLoadingCloseFunc(void *arg)
     VM_vCloseModule();
     FE_CloseModule();
 }
+#endif
 
 STATIC void CreateString(char *format, char *out, s32 a, s32 b)
 {
@@ -1599,31 +1821,164 @@ STATIC void RenderDecision(u8 *selection)
         pulse = 511 - pulse;
     }
     if (!*selection) {
+#ifdef VERSION_RELEASE
+        FE_RenderMenuHilite(182.0f, 294.0f);
+#endif
         FE_SetFontGlow(pulse / 256.0f);
+#ifdef VERSION_RELEASE
+        {
+            f32 y = 0.5f, x = 2.0f;
+
+            FE_SetFontDropShadow(x, y);
+        }
+#else
         {
             f32 x = 2.0f, y = 0.5f;
 
             FE_SetFontDropShadow(x, y);
         }
-        FE_DrawString(pulse / 2 + 128, pulse / 2 + 128, 60, "Retry", 203, 289, 1);
+#endif
+        FE_DrawString(pulse / 2 + 128, pulse / 2 + 128, 60, TEXT_RETRY, 203, 289, 1);
         FE_SetFontDropShadow(0.0f, 0.0f);
         FE_SetFontGlow(0.0f);
-        FE_DrawString(130, 130, 130, "Continue", 304, 289, 1);
+        FE_DrawString(130, 130, 130, TEXT_CONTINUE, 304, 289, 1);
     } else {
-        FE_DrawString(130, 130, 130, "Retry", 203, 289, 1);
+        FE_DrawString(130, 130, 130, TEXT_RETRY, 203, 289, 1);
+#ifdef VERSION_RELEASE
+        {
+            f32 x = 271.0f, y = 294.0f;
+
+            FE_RenderMenuHilite(x, y);
+        }
+#endif
         FE_SetFontGlow(pulse / 256.0f);
+#ifdef VERSION_RELEASE
+        {
+            f32 x = 2.0f, y = 0.5f;
+
+            FE_SetFontDropShadow(x, y);
+        }
+#else
         {
             f32 x;
 
             FE_SetFontDropShadow(x = 2.0f, 0.5f);
         }
-        FE_DrawString(pulse / 2 + 128, pulse / 2 + 128, 60, "Continue", 304, 289, 1);
+#endif
+        FE_DrawString(pulse / 2 + 128, pulse / 2 + 128, 60, TEXT_CONTINUE, 304, 289, 1);
         FE_SetFontDropShadow(0.0f, 0.0f);
         FE_SetFontGlow(0.0f);
     }
     simpleTimer++;
 }
 
+#ifdef VERSION_RELEASE
+STATIC u8 boNoLoadingLoopFunc(void *arg)
+{
+    static u8 buttonState = 1;
+
+    gSimuTickLastFrameDuration = CLAMP_FRAME(gSimuTickLastFrameDuration);
+    gSimuTick += 20;
+    FE_MemCardUpdateStatus();
+    if (gSimuTick >= 1950 && currentMess == gTextChecking) {
+        if (gFEData.dirState == FE_DIR_READ) {
+            FE_MemCardHandleOperations(0);
+            if (!pFEndData->screenVar) {
+                if (!gFEData.operation) {
+                    if (gFEData.prevOperation == FE_CARD_OP_LOAD_FAILED) {
+                        currentMess = gTextCorrupt;
+                    } else if (gFEData.prevOperation == FE_CARD_OP_LOADED) {
+                        if (!pFEndData->numSteps) {
+                            gFEData.state = 2;
+                        }
+                        currentMess = gTextLoaded;
+                    }
+                }
+            } else if (gFEData.operation == FE_CARD_OP_NO_SPACE) {
+                CreateString(gTextNoSpace, stringOut, pFEndData->slotInfo->freeClusters - 2, pFEndData->clustersNeeded);
+                currentMess = stringOut;
+            } else if (gFEData.operation == FE_CARD_OP_SAVE_NOT_FOUND) {
+                CreateString(gTextNotFound, stringOut, pFEndData->slotInfo->freeClusters - 2, pFEndData->clustersNeeded);
+                currentMess = stringOut;
+            } else if (gFEData.operation == FE_CARD_OP_SAVE_FOUND) {
+                if (pFEndData->screenVar) {
+                    gFEData.operation = FE_CARD_OP_ASK_LOAD;
+                    pFEndData->screenVar = 0;
+                }
+            }
+        } else if (gFEData.dirState == FE_DIR_ASK_FORMAT) {
+            currentMess = gTextUnformatted;
+        } else if (gFEData.dirState == FE_DIR_NOT_READ) {
+            CreateString(gTextNoCard, stringOut, pFEndData->clustersNeeded, 0);
+            currentMess = stringOut;
+        }
+    }
+    if (pFEndData->numSteps && currentMess != gTextChecking) {
+        gFEData.state = 0;
+        gFEData.slot = -1;
+        gFEData.scansToWait = 2;
+        gFEData.prevOperation = FE_CARD_OP_IDLE;
+        gFEData.lastOperation = FE_CARD_OP_IDLE;
+        gFEData.operation = FE_CARD_OP_IDLE;
+        gSimuTick = 0;
+        gFEData.dirState = FE_DIR_NOT_READ;
+        pFEndData->screenVar = 1;
+        pFEndData->numSteps = 0;
+        currentMess = gTextChecking;
+        MemCrd_ScanAllSlots();
+    }
+    FE_ClearScreen(0.0f, 0.0f, 0.0f);
+    FE_GrabInputs();
+    FE_RenderBackground(0x800);
+    if (currentMess) {
+        FE_SetFontDropShadow(1.0f, 1.0f);
+        FO_vSetCurrentSpacingScaleFactor(1.05f);
+        FE_DrawStringBox(160, 160, 5, currentMess, 104, 120, 408, 448, 1);
+        FO_vSetCurrentSpacingScaleFactor(1.0f);
+        FE_SetFontDropShadow(0.0f, 0.0f);
+        if (currentMess != gTextChecking) {
+            RenderDecision(&buttonState);
+            if (FE_CheckInput(PAD_CROSS, -1, 1)) {
+                if (buttonState) {
+                    UAudio_SendCommand20();
+                    return 0;
+                }
+                gFEData.state = 0;
+                gFEData.slot = -1;
+                gFEData.scansToWait = 2;
+                gFEData.prevOperation = FE_CARD_OP_IDLE;
+                gFEData.lastOperation = FE_CARD_OP_IDLE;
+                gFEData.operation = FE_CARD_OP_IDLE;
+                gSimuTick = 0;
+                gFEData.dirState = FE_DIR_NOT_READ;
+                pFEndData->screenVar = 1;
+                currentMess = gTextChecking;
+                UAudio_SetMusicVolume(56);
+                UAudio_SetSfxVolume(75);
+                UAudio_SetAnnouncerVolume(75);
+                UAudio_SetEngineVolume(64);
+                UAudio_SetMode(1);
+                buttonState = 1;
+                UAudio_SendCommand20();
+            } else if (FE_CheckInput(PAD_LEFT, -1, 1)) {
+                if (buttonState) {
+                    buttonState = 0;
+                    UAudio_SendCommand20();
+                }
+            } else if (FE_CheckInput(PAD_RIGHT, -1, 1)) {
+                if (!buttonState) {
+                    buttonState = 1;
+                    UAudio_SendCommand20();
+                }
+            }
+        } else {
+            FE_FillRect(0, 0, 0, 20, 390, 300, 430, 0);
+        }
+    }
+    FE_ReleaseInputs();
+    return 1;
+}
+#else
 STATIC u8 boNoLoadingLoopFunc(void *arg)
 {
     static char *currentMess = MSG_CHECKING;
@@ -1720,6 +2075,7 @@ STATIC u8 boNoLoadingLoopFunc(void *arg)
     FE_ReleaseInputs();
     return 1;
 }
+#endif
 
 #pragma inline_intrinsics on
 void MA_vMain(s32 argc, char **argv)
@@ -1825,3 +2181,27 @@ GLOBAL(s32 gGameTickLastFrameDuration);
 GLOBAL(s32 gGameTick);
 GLOBAL(u8 gRaceStats[0xB8]);
 GLOBAL(u8 gSkipSecondViewPort);
+#ifdef VERSION_RELEASE
+GLOBAL(char *gEnglishChecking);
+GLOBAL(char *gEnglishNoCard);
+GLOBAL(char *gEnglishUnformatted);
+GLOBAL(char *gEnglishNoSpace);
+GLOBAL(char *gEnglishLoaded);
+GLOBAL(char *gEnglishNotFound);
+GLOBAL(char *gEnglishCorrupt);
+GLOBAL(char *gEnglishContinue);
+GLOBAL(char *gEnglishRetry);
+GLOBAL(char *gStateFileName);
+GLOBAL(char *gTextChecking);
+GLOBAL(char *gTextNoCard);
+GLOBAL(char *gTextUnformatted);
+GLOBAL(char *gTextNoSpace);
+GLOBAL(char *gTextLoaded);
+GLOBAL(char *gTextNotFound);
+GLOBAL(char *gTextCorrupt);
+GLOBAL(char *gTextContinue);
+GLOBAL(char *gTextRetry);
+GLOBAL(char *currentMess);
+GLOBAL(void *gStateFile);
+GLOBAL(s32 gStateFileSize);
+#endif

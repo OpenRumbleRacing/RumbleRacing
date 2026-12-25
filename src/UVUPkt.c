@@ -17,10 +17,20 @@ void vParticle_EndCurrentVUPacket(void);
 void vFlatRect_EndCurrentVUPacket(void);
 void vFlatCylinder_EndCurrentVUPacket(void);
 
+#define VP_MIN(a, b) ((a) <= (b) ? (a) : (b))
+
 #define VP_GET_ROOM(room, mgr, size)           \
     room = ((size) - (mgr)->vuInputSize) / 2;  \
     room2 = (0xDF - (mgr)->vuOutputSize) / 2;  \
     room = room <= room2 ? room : room2
+
+static inline s32 VP_GetRoom(VP_VUPacketMgr *mgr, s32 size)
+{
+    s32 room = (size - mgr->vuInputSize) / 2;
+    s32 room2 = (0xDF - mgr->vuOutputSize) / 2;
+
+    return room <= room2 ? room : room2;
+}
 
 static inline u8 VP_IsPending(VP_VUPacketMgr *mgr)
 {
@@ -33,6 +43,23 @@ static inline u8 VP_IsPending(VP_VUPacketMgr *mgr)
     out = mgr->write++;                 \
     ZERO_QUAD(*out);                    \
     ((u32 *)out)[3] = code
+
+#ifdef VERSION_RELEASE
+static inline s32 VP_GetRectRoom(VP_VUPacketMgr *mgr, s32 size)
+{
+    return VP_MIN((size - mgr->vuInputSize) / 3, (0xDF - mgr->vuOutputSize) / 12);
+}
+
+static inline u32 VP_UnpackV4(s32 num, s32 addr)
+{
+    return num << 16 | (addr | 0x8000) | VIF_UNPACK_V4_32;
+}
+
+static inline u128 *VP_Next(VP_VUPacketMgr *mgr)
+{
+    return mgr->write++;
+}
+#endif
 
 static inline void VP_AddMscnt(VP_VUPacketMgr *mgr)
 {
@@ -75,8 +102,6 @@ typedef struct {
     u128 *points;
     u128 *colors;
 } VP_CylinderSequence;
-
-#define VP_MIN(a, b) ((a) <= (b) ? (a) : (b))
 
 #define VP_GET_STRIP_ROOM(room, mgr, size)     \
     room = ((size) - (mgr)->vuInputSize) / 3;  \
@@ -558,6 +583,19 @@ void vParticle_StartVUPacketFormat(void)
 
 void vParticle_AddDataSequence(void *data)
 {
+#ifdef VERSION_RELEASE
+    Particle *particle;
+    s32 i;
+    VP_VUPacketMgr *mgr;
+    s32 room2;
+    s32 n;
+    s32 size;
+    s32 count;
+    u8 startPacket;
+    u128 *out;
+    s32 room;
+    VP_ParticleSequence *sequence;
+#else
     Particle *particle;
     s32 room2;
     s32 count;
@@ -569,6 +607,7 @@ void vParticle_AddDataSequence(void *data)
     s32 n;
     s32 room;
     VP_ParticleSequence *sequence;
+#endif
 
     mgr = VP_spCurrentVUPacketMgr_g;
     startPacket = 0;
@@ -587,7 +626,7 @@ void vParticle_AddDataSequence(void *data)
     }
     do {
         if (!startPacket) {
-            VP_GET_ROOM(room, mgr, 0xDF);
+            room = VP_GetRoom(mgr, 0xDF);
             if (room <= 0) {
                 startPacket = 1;
             }
@@ -606,8 +645,8 @@ void vParticle_AddDataSequence(void *data)
             mgr->vuOutputSize = 0;
             VP_GET_ROOM(room, mgr, 0xDE);
             VP_ADD_CODE(VIF_UNPACK_V4_32 | 1 << 16 | 0x8000);
-            startPacket = 0;
             out = mgr->write++;
+            startPacket = 0;
             mgr->vuInputSize++;
             ZERO_QUAD(*out);
         }
@@ -632,7 +671,7 @@ void vParticle_AddDataSequence(void *data)
             particle = (Particle *)((u8 *)particle + SIMPLE_PARTICLE_SIZE);
         }
         count -= n;
-        mgr->vuInputSize += n * 2;
+        VP_AddUsed(mgr, n * 2);
     } while (count);
 }
 
@@ -666,22 +705,100 @@ void vFlatRect_StartVUPacketFormat(void)
 {
 }
 
+#ifdef VERSION_RELEASE
 void vFlatRect_AddDataSequence(void *data)
 {
-#ifdef VERSION_RELEASE
     s32 n;
-    VP_ParticleSequence *sequence;
-    s32 room2;
+    s32 room;
     u128 *out;
+    s32 room2;
     Particle *particle;
-    s32 count;
-    VP_VUPacketMgr *mgr;
-    u8 startPacket;
+    u128 *tag;
     s32 i;
+    u8 startPacket;
+    s32 count;
+    u8 *next;
+    VP_VUPacketMgr *mgr;
+    VP_ParticleSequence *sequence;
     u8 *dest;
-    s32 room;
     s32 size;
+
+    mgr = VP_spCurrentVUPacketMgr_g;
+    sequence = data;
+    startPacket = 0;
+    if (!sequence->count) {
+        return;
+    }
+    count = sequence->count;
+    particle = (Particle *)sequence->particles;
+    if (mgr->startPacket) {
+        mgr->startPacket = 0;
+        startPacket = 1;
+    }
+    do {
+        if (!startPacket) {
+            room = VP_GetRectRoom(mgr, 0xDF);
+            if (room <= 0) {
+                startPacket = 1;
+            }
+        }
+        if (startPacket) {
+            vFlatRect_EndCurrentVUPacket();
+            if (VP_IsPending(mgr)) {
+                VP_AddMscnt(mgr);
+            }
+            if (VP_IsPending(mgr)) {
+                VP_SEND_BUFFER(dest);
+            } else {
+                VP_SelectBuffer(mgr, mgr->buffer);
+            }
+            mgr->vuInputSize = 0;
+            mgr->vuOutputSize = 0;
+            VP_GET_RECT_ROOM(room, mgr, 0xDE);
+            VP_ADD_CODE(VIF_UNPACK_V4_32 | 1 << 16 | 0x8000);
+            tag = mgr->write++;
+            startPacket = 0;
+            mgr->vuInputSize++;
+            ZERO_QUAD(*tag);
+        }
+        if (count <= room) {
+            n = count;
+        } else {
+            n = room;
+        }
+        VP_ADD_CODE(VP_UNPACK(1, mgr->vuInputSize | 0x8000, VIF_UNPACK_V4_32));
+        out = VP_Next(mgr);
+        ((u64 *)out)[0] = (s64)n | 0x3002400000008000;
+        ((u64 *)out)[1] = 0x412;
+        mgr->vuInputSize++;
+        mgr->vuOutputSize += n * 3 * 4 + 1;
+        size = n * 3;
+        VP_ADD_CODE(VP_UnpackV4(n * 3, mgr->vuInputSize));
+        out = mgr->write;
+        mgr->write += size;
+        i = n;
+        Prefetch((u8 *)particle + SIMPLE_PARTICLE_SIZE);
+        while (i > 0) {
+            u128 position = ((u128 *)particle)[0];
+            u128 rotation = ((u128 *)particle)[1];
+            u128 color = ((u128 *)particle)[2];
+
+            next = (u8 *)particle + 2 * SIMPLE_PARTICLE_SIZE;
+            i--;
+            Prefetch(next);
+            out[0] = position;
+            out[1] = rotation;
+            out[2] = color;
+            particle = (Particle *)((u8 *)particle + SIMPLE_PARTICLE_SIZE);
+            out += 3;
+        }
+        VP_AddUsed(mgr, n * 3);
+        count -= n;
+    } while (count);
+}
 #else
+void vFlatRect_AddDataSequence(void *data)
+{
     s32 n;
     Particle *particle;
     VP_ParticleSequence *sequence;
@@ -693,7 +810,6 @@ void vFlatRect_AddDataSequence(void *data)
     s32 i;
     VP_VUPacketMgr *mgr;
     s32 room;
-#endif
 
     mgr = VP_spCurrentVUPacketMgr_g;
     startPacket = 0;
@@ -701,9 +817,7 @@ void vFlatRect_AddDataSequence(void *data)
     if (!sequence->count) {
         return;
     }
-#ifndef VERSION_RELEASE
     CO_vAddCommandDataVURCNT(4, sequence->count);
-#endif
     count = sequence->count;
     particle = (Particle *)sequence->particles;
     if (mgr->startPacket) {
@@ -723,11 +837,7 @@ void vFlatRect_AddDataSequence(void *data)
                 VP_ADD_CODE(VIF_MSCNT);
             }
             if (VP_IsPending(mgr)) {
-#ifdef VERSION_RELEASE
-                VP_SEND_BUFFER(dest);
-#else
                 VP_SEND_BUFFER(out);
-#endif
             } else {
                 VP_SelectBuffer(mgr, mgr->buffer);
             }
@@ -745,11 +855,7 @@ void vFlatRect_AddDataSequence(void *data)
         } else {
             n = room;
         }
-#ifdef VERSION_RELEASE
-        VP_ADD_CODE(VP_UNPACK(1, mgr->vuInputSize | 0x8000, VIF_UNPACK_V4_32));
-#else
         VP_AddUnpackOne(mgr);
-#endif
         out = mgr->write++;
         ((u64 *)out)[0] = (s64)n | 0x3002400000008000;
         ((u64 *)out)[1] = 0x412;
@@ -759,23 +865,6 @@ void vFlatRect_AddDataSequence(void *data)
         VP_ADD_CODE(VP_UNPACK(size, mgr->vuInputSize | 0x8000, VIF_UNPACK_V4_32));
         out = mgr->write;
         mgr->write += n * 3;
-#ifdef VERSION_RELEASE
-        i = n;
-        Prefetch((u8 *)particle + SIMPLE_PARTICLE_SIZE);
-        while (i > 0) {
-            u128 position = ((u128 *)particle)[0];
-            u128 rotation = ((u128 *)particle)[1];
-            u128 color = ((u128 *)particle)[2];
-
-            i--;
-            Prefetch((u8 *)particle + 2 * SIMPLE_PARTICLE_SIZE);
-            out[0] = position;
-            out[1] = rotation;
-            out[2] = color;
-            particle = (Particle *)((u8 *)particle + SIMPLE_PARTICLE_SIZE);
-            out += 3;
-        }
-#else
         for (i = n; i > 0; i--) {
             out[0] = ((u128 *)particle)[2];
             out[1] = ((u128 *)particle)[3];
@@ -783,15 +872,11 @@ void vFlatRect_AddDataSequence(void *data)
             out += 3;
             particle = (Particle *)((u8 *)particle + 0x70);
         }
-#endif
         count -= n;
-#ifdef VERSION_RELEASE
-        VP_AddUsed(mgr, n * 3);
-#else
         mgr->vuInputSize += n * 3;
-#endif
     } while (count);
 }
+#endif
 
 void vFlatRect_EndCurrentVUPacket(void)
 {

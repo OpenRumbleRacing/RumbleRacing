@@ -1610,11 +1610,57 @@ static inline f32 Fraction(f32 x)
 #endif
 
 #ifdef VERSION_RELEASE
+static inline f32 FractionAt(const f32 *p)
+{
+#ifdef __MWERKS__
+    register f32 r;
+    register f32 x = *p;
+
+    asm volatile {
+        cvt.w.s r, x
+        cvt.s.w r, r
+        sub.s r, x, r
+    }
+    return r;
+#else
+    return Fraction(*p);
+#endif
+}
+#define TRACK_FRACTION(x) FractionAt(&(x))
+#else
+#define TRACK_FRACTION(x) Fraction(x)
+#endif
+
+#ifdef VERSION_RELEASE
 TrkFence *(TrkInfo_CollideWithFenceFunc)(Vec4 *from, Vec4 *to, Vec4 *normal)
 #else
 TrkFence *TrkInfo_CollideWithFenceFunc(Vec4 *from, Vec4 *to, Vec4 *normal, const char *file, s32 line)
 #endif
 {
+#ifdef VERSION_RELEASE
+    TrkCell *cell;
+    s32 numLines;
+    s32 bad;
+    f32 fracX, fracZ;
+    TrkFence *fence;
+    s32 *p;
+    u16 *index;
+    TrkFence *fences;
+    s32 n;
+    char lines[25][80];
+    Vec4 *b;
+    Vec4 *vertices;
+    s32 cellX, cellZ;
+    TrkGrid *grid;
+    Vec4 *a;
+    s32 stepX, stepZ;
+    s32 endX, endZ;
+    f32 x0, z0, x1, z1;
+    s32 distX, distZ;
+    f32 error;
+    s32 steps;
+    f32 dx, dz;
+#else
     TrkGrid *grid;
     Vec4 *vertices;
     Vec4 *a;
@@ -1637,13 +1683,14 @@ TrkFence *TrkInfo_CollideWithFenceFunc(Vec4 *from, Vec4 *to, Vec4 *normal, const
     f32 x0, z0, x1, z1;
     f32 fracX, fracZ;
     char lines[25][80];
+#endif
 
     x0 = from->x;
     z0 = from->z;
-    x1 = to->x;
-    z1 = to->z;
     grid = gpTrack->grid;
+    x1 = to->x;
     vertices = grid->vertices;
+    z1 = to->z;
 #ifndef VERSION_RELEASE
     bad = 0;
     CLAMP_TO_TRACK(x0, x, 1);
@@ -1672,20 +1719,20 @@ TrkFence *TrkInfo_CollideWithFenceFunc(Vec4 *from, Vec4 *to, Vec4 *normal, const
     cellZ = FloatToInt(z0);
     endX = FloatToInt(x1);
     endZ = FloatToInt(z1);
-    distX = endX - cellX;
     distZ = endZ - cellZ;
+    distX = endX - cellX;
     steps = Abs(distX) + Abs(distZ);
     if (steps) {
-        fracX = Fraction(x0);
-        fracZ = Fraction(z0);
+        fracX = TRACK_FRACTION(x0);
+        fracZ = TRACK_FRACTION(z0);
         stepZ = grid->width;
         stepX = 1;
-        dx = x1 - x0;
         dz = z1 - z0;
+        dx = x1 - x0;
         if (dx < 0.0f) {
+            dx = -dx;
             stepX = -1;
             fracX = 1.0f - fracX;
-            dx = -dx;
         }
         if (dz < 0.0f) {
             dz = -dz;
@@ -1699,8 +1746,8 @@ TrkFence *TrkInfo_CollideWithFenceFunc(Vec4 *from, Vec4 *to, Vec4 *normal, const
     while (steps-- >= 0) {
         cell = (TrkCell *)*p;
         if (cell) {
-            index = &cell->indices[cell->numPolygons];
             n = cell->numFences;
+            index = &cell->indices[cell->numPolygons];
             while (n-- > 0) {
                 fence = &fences[*index++];
                 if (TrkInfo_IsFenceCrossed(fence, vertices, from, to)) {
@@ -1752,6 +1799,30 @@ s32 TrkInfo_IsPointOutOfWorld(Vec4 *position)
 #ifdef VERSION_RELEASE
 s32 TrkInfo_CollideWithMultipleFencesFunc(Vec4 *from, Vec4 *to, TrkFence **hits, Vec4 *normals)
 {
+#ifdef VERSION_RELEASE
+    TrkGrid *grid;
+    s32 *p;
+    Vec4 *b;
+    f32 dx, dz;
+    TrkFence *fences;
+    Vec4 *vertices;
+    s32 distX, distZ;
+    s32 endX, endZ;
+    Vec4 *a;
+    s32 isNew;
+    TrkFence *fence;
+    s32 steps;
+    f32 fracX, fracZ;
+    s32 stepX, stepZ;
+    Vec4 *normal;
+    f32 x0, z0, x1, z1;
+    s32 n;
+    u16 *index;
+    s32 count;
+    f32 error;
+    s32 cellX, cellZ;
+    TrkCell *cell;
+#else
     TrkGrid *grid;
     Vec4 *vertices;
     Vec4 *a;
@@ -1774,13 +1845,14 @@ s32 TrkInfo_CollideWithMultipleFencesFunc(Vec4 *from, Vec4 *to, TrkFence **hits,
     f32 x0, z0, x1, z1;
     f32 fracX, fracZ;
     Vec4 *normal;
+#endif
 
-    x0 = from->x;
     z0 = from->z;
-    x1 = to->x;
-    z1 = to->z;
+    x0 = from->x;
     grid = gpTrack->grid;
     vertices = grid->vertices;
+    x1 = to->x;
+    z1 = to->z;
     x0 -= grid->boxMin.x;
     x1 -= grid->boxMin.x;
     z0 -= grid->boxMin.z;
@@ -1793,21 +1865,21 @@ s32 TrkInfo_CollideWithMultipleFencesFunc(Vec4 *from, Vec4 *to, TrkFence **hits,
     distZ = endZ - cellZ;
     steps = Abs(distX) + Abs(distZ);
     if (steps) {
-        fracX = Fraction(x0);
-        fracZ = Fraction(z0);
+        fracX = TRACK_FRACTION(x0);
+        fracZ = TRACK_FRACTION(z0);
+        dz = z1 - z0;
+        dx = x1 - x0;
         stepZ = grid->width;
         stepX = 1;
-        dx = x1 - x0;
-        dz = z1 - z0;
         if (dx < 0.0f) {
+            dx = -dx;
             stepX = -1;
             fracX = 1.0f - fracX;
-            dx = -dx;
         }
         if (dz < 0.0f) {
             dz = -dz;
-            fracZ = 1.0f - fracZ;
             stepZ = -stepZ;
+            fracZ = 1.0f - fracZ;
         }
         error = (1.0f - fracX) * dz - (1.0f - fracZ) * dx;
     }
@@ -1828,8 +1900,8 @@ s32 TrkInfo_CollideWithMultipleFencesFunc(Vec4 *from, Vec4 *to, TrkFence **hits,
                     }
                     if (isNew) {
                         if (normals) {
-                            normal = &normals[count];
                             a = &vertices[fence->vertices[0]];
+                            normal = &normals[count];
                             b = &vertices[fence->vertices[1]];
                             normal->x = b->z - a->z;
                             normal->y = 0.0f;

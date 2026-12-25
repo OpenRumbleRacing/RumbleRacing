@@ -102,12 +102,14 @@ STATIC void RocketCarAssembly_Update(Vehicle *vehicle, f32 dt, VehicleAssembly *
 #define INVINCIBLE_CREATE InvincibleSFX_Create
 #define WAVE_SPEED 11.25f
 #define WAVE_RADIUS 7.1875f
+#define SCRAPE_LOAD 80
 #define ALTITUDE altitude
 #else
 #define EFFECTS_ON (CPU_LOAD < 85)
 #define INVINCIBLE_CREATE InvincibleSFX_Add
 #define WAVE_SPEED 7.5f
 #define WAVE_RADIUS 4.6875f
+#define SCRAPE_LOAD 85
 #define ALTITUDE vehicle->altitude
 #endif
 
@@ -1263,8 +1265,13 @@ void VehicleControl_Simulate(Vehicle *vehicle, f32 speed, f32 dt)
     if (vehicle->flags & OBJECT_SETTLED) {
         vehicle->rightingTorque = 1.0f;
         vehicle->powerups |= VEHICLE_RIGHTING;
+#ifdef VERSION_RELEASE
+        vehicle->flags &= ~(OBJECT_TIPPED | OBJECT_RAMMED);
+        vehicle->tipTimer = 1.0f;
+#else
         vehicle->flags &= ~OBJECT_TIPPED;
         vehicle->tipTimer = 1.0f;
+#endif
     } else if (vehicle->flags & OBJECT_RESTING && vehicle->rightingDelay == 0.0f) {
         vehicle->restingTime += dt;
         if (vehicle->restingTime >= 1.0f) {
@@ -1328,8 +1335,13 @@ void VehicleControl_Simulate(Vehicle *vehicle, f32 speed, f32 dt)
                     way.w = -vehicle->body->matrix.row[0].w;
                 }
             } else {
+#ifdef VERSION_RELEASE
+                Vec_Cross(&tmp, &vehicle->body->velocity, &vehicle->body->matrix.row[2]);
+                if (sqrtf(tmp.x * tmp.x + tmp.y * tmp.y + tmp.z * tmp.z) > 1.25f) {
+#else
                 if (vehicle->body->speed > 0.3125f) {
                     Vec_Cross(&tmp, &vehicle->body->velocity, &vehicle->body->matrix.row[2]);
+#endif
                     if (tmp.y > 0.0f) {
                         CopyQuad(&way, &vehicle->body->matrix.row[2]);
                     } else {
@@ -1357,7 +1369,11 @@ void VehicleControl_Simulate(Vehicle *vehicle, f32 speed, f32 dt)
                     Vec_Add(&way, &tmp, &way);
                 }
             }
+#ifdef VERSION_RELEASE
+            Vec_Scale(&way, &way, 4259.64844f * vehicle->rightingTorque * (vehicle->body->weight / 2513.49121f));
+#else
             Vec_Scale(&way, &way, 4259.64844f * vehicle->rightingTorque);
+#endif
             Vec_ScaleBy(&tmp, 709.941406f, &vehicle->body->spin);
             Vec_Sub(&way, &tmp, &way);
             Vec_Add(&vehicle->body->torque, &way, &vehicle->body->torque);
@@ -1547,7 +1563,11 @@ void VehicleControl_Simulate(Vehicle *vehicle, f32 speed, f32 dt)
             Vec_Mul(&step, &step, &scvec4flt_IMO);
             Mat_Load(&vehicle->body->matrix);
             Vec_RotateLoaded(&spin, &step);
+#ifdef VERSION_RELEASE
+            Vec_Add(&vehicle->body->spin, &spin, &vehicle->body->spin);
+#else
             Vec_Add3(&vehicle->body->spin, &vehicle->body->spin, &spin);
+#endif
         }
         if (vehicle->powerups & VEHICLE_STUNT && rolls) {
             vehicle->powerups |= VEHICLE_TUMBLING;
@@ -2025,9 +2045,19 @@ STATIC void VehicleSuspension_Simulate(Vehicle *vehicle, f32 dt)
             vehicle->body->maxSpeed = vehicle->control.engine.gearTopSpeed;
             Vec_Scale(&push, &vehicle->body->matrix.row[2], control->driveForce);
             if (!suspension->wheelsOnGround) {
+#ifdef VERSION_RELEASE
+                if (control->driveForce < 0.0f) {
+                    ClearQuad(&push);
+                } else {
+                    push.y = 0.0f;
+                }
+            }
+            Physics_AddForce(body, &push);
+#else
                 push.y = 0.0f;
             }
             Physics_AddForce(body, &push);
+#endif
             control->driveForce = 0.0f;
         }
     } else if (vehicle->powerups & VEHICLE_POWERUP_TURBO && vehicle->body->localVelocity.z < MPH(50.0f)
@@ -2109,7 +2139,15 @@ STATIC void VehicleSuspension_Simulate(Vehicle *vehicle, f32 dt)
     mat44flt_EulerAngles(&suspension->wheels[1], -value, suspension->wheelAngle.y, PI);
     mat44flt_EulerAngles(&suspension->wheels[0], -value, suspension->wheelAngle.x, 0.0f);
     mat44flt_EulerAngles(&suspension->wheels[3], 0.0f, suspension->wheelAngle.w, PI);
+#ifdef VERSION_RELEASE
+    {
+        f32 y = suspension->wheelAngle.z;
+
+        mat44flt_EulerAngles(&suspension->wheels[2], 0.0f, y, 0.0f);
+    }
+#else
     mat44flt_EulerAngles(&suspension->wheels[2], 0.0f, suspension->wheelAngle.z, 0.0f);
+#endif
     for (i = 0; i < 4; i++) {
         Mat_Load(&vehicle->body->matrix);
         Vec_RotateLoadedArray(3, &vehicle->suspension.worldWheels[i], &vehicle->suspension.wheels[i]);
@@ -2228,7 +2266,11 @@ STATIC void VehicleSuspension_Simulate(Vehicle *vehicle, f32 dt)
             (&travel.x)[i] = (&suspension->maxTravel.x)[i];
         }
     }
+#ifdef VERSION_RELEASE
+    if (*(s32 *)touched == 0 || vehicle->flags & OBJECT_FLOATS) {
+#else
     if (*(s32 *)touched == 0) {
+#endif
         ClearQuad(&suspension->springForces);
         CopyQuad(&suspension->travel, &suspension->maxTravel);
     } else {
@@ -2728,6 +2770,10 @@ STATIC void VehicleSuspension_Simulate(Vehicle *vehicle, f32 dt)
                     if (vehicle->powerups & VEHICLE_POWERUP_SPIN
                         || AbsFloat(vehicle->body->localVelocity.z) < MPH(40.0f)) {
                         value *= vehicle->recovery;
+#ifdef VERSION_RELEASE
+                    } else if (vehicle->powerups & VEHICLE_POWERUP_PUSHED && vehicle->recovery < 0.2f) {
+                        value *= 5.0f * vehicle->recovery;
+#endif
                     }
                 }
                 value = body->inertia.y * (value * turn) / dt;
@@ -2769,6 +2815,9 @@ turned:
             Vec_Scale(&displacement, &hit.normal, hit.depth);
             displacement.w = 0.0f;
             Vec_Add(&body->displacement, &body->displacement, &displacement);
+#ifdef VERSION_RELEASE
+            body->flags |= PHYSICS_DISPLACED;
+#endif
             turn = 10.0f;
             limit = 2.0f * vehicle->body->weight;
             for (i = 0; i < 4; i++) {
@@ -2787,17 +2836,28 @@ turned:
                             scale = limit;
                         }
                         Vec_Scale(&impulse, &normal, scale);
+#ifdef VERSION_RELEASE
+                        {
+                            Vec4 *arm = &hitArms[i];
+
+                            Physics_AddScaledTorquingForce(1.0f, body, &impulse, arm);
+                        }
+#else
                         Physics_AddScaledTorquingForce(1.0f, body, &impulse, &hitArms[i]);
+#endif
                     }
                 }
             }
-            if (hit.count > 1 && CPU_LOAD < 85) {
+            if (hit.count > 1 && CPU_LOAD < SCRAPE_LOAD) {
                 Vec_Add(&point, &hit.point, &vehicle->body->matrix.row[3]);
                 TrkInfo_GetTerrainInfoFunc(vehicle->collision->poly, &point, 0, "UVehicle.c", 5889);
                 poly = *vehicle->collision->poly;
                 if (poly) {
                     particle = Sfx_GetScrapeParticleID(poly->surface);
                     if (particle != -2 && vehicle->bottomOutEffect) {
+#ifdef VERSION_RELEASE
+                        Vec_AddScaled(&point, &vehicle->body->velocity, &point, -dt);
+#endif
                         ParticleSystem_AddBurst(vehicle->bottomOutEffect, particle, &point, 0, 10);
                     }
                 }
@@ -2937,7 +2997,15 @@ STATIC void BasicVehicleAssembly_Update(Vehicle *vehicle, f32 dt, VehicleAssembl
             }
         } else {
 still:
+#ifdef VERSION_RELEASE
+            {
+                f32 zero = 0.0f;
+
+                mat44flt_EulerAngles(&rotation, zero, zero, zero);
+            }
+#else
             mat44flt_EulerAngles(&rotation, 0.0f, 0.0f, 0.0f);
+#endif
         }
         CopyQuad(&rotation.row[3], &assembly->exhaustOffset);
         Mat_Load(&rotation);
@@ -6031,7 +6099,16 @@ void Powerup_Activate(CarActor *car, s32 kind)
         wave.blue = 0.7f;
         wave.alpha = 0.5f;
         Shockwave_Add(&wave);
+#ifdef VERSION_RELEASE
+        {
+            f32 a = 0.5f;
+            f32 boost = 1.877332f;
+
+            Vehicle_AddSpeedBoost(car->car, a, 0.0f, boost);
+        }
+#else
         Vehicle_AddSpeedBoost(car->car, 0.5f, 0.0f, 1.877332f);
+#endif
         break;
     case POWERUP_1:
         car->car->powerups |= VEHICLE_POWERUP_3;

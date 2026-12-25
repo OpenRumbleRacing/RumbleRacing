@@ -54,6 +54,11 @@ typedef struct {
 } FE_RLEData;
 
 extern u8  gFEndVRAMLoc;
+#ifdef VERSION_RELEASE
+extern u8  gFEPollingCars;
+extern u8  gFEDownloadingCar;
+extern u8  gFECarLoading;
+#endif
 extern u32 feCounter;
 
 void FE_PrepareCar(s32 slot, s32 arg);
@@ -69,6 +74,12 @@ s32   RB_LoadResource(s32 stream, s32 car);
 TX_TextureGroup *TX_spParseTextureGroupFromStream(u8 *p, s32 keep);
 void  TX_vFreeTextureGroup(TX_TextureGroup *group);
 void  TG_vFreeTextureGroupID(s32 id);
+#ifdef VERSION_RELEASE
+void  TG_vSetTextureGroupIDOffset(s32 id, s32 offset);
+void  UAudio_SetMusicVolume(s32 volume);
+s32   Stream_IsMusicActive(void);
+void  Stream_StartMusic(s32 flag);
+#endif
 void  FO_vAddStringToDisplayList(f32 x, f32 y, const char *string);
 s32   FO_iFindFontCharPosInString(FO_Font *font, FO_Packet *packet, const char *string, s32 start, s8 code,
                                   f32 *x, f32 *width, f32 *offsetX, f32 *offsetY);
@@ -106,6 +117,7 @@ typedef struct {
     f32 light;
 } FE_GridPoint;
 
+#define CAR_TEXTURE_GROUP 2
 #define FE_CAR_LOCK(car, skin)    gFEData.locks.b[(car) * 3 + (skin)]
 #define FE_TRACK_LOCK(group, n)   (gFEData.locks.b + 0x6C + (group) * 2)[n]
 #define FE_CUP_LOCK(cup)          gFEData.locks.b[0x7C + (cup) * 14]
@@ -1337,8 +1349,12 @@ void FE_RoamGrid(s32 half, s32 player)
         pFEndData->row[half] = row;
         if (dx) {
             UAudio_AddCockpitSound(71, -1);
+#ifdef VERSION_RELEASE
+        } else if (dy) {
+#else
         }
         if (dy) {
+#endif
             UAudio_AddCockpitSound(70, -1);
         }
     }
@@ -1449,6 +1465,32 @@ void FE_SetPassword(char *password)
         }
     }
 }
+
+#ifdef VERSION_RELEASE
+void FE_FadeMusic(s32 direction)
+{
+    if (direction == 1) {
+        if (gFEData.volume[2]) {
+            if (!pFEndData->musicFade) {
+                pFEndData->musicFadeTime = 0;
+                UAudio_SetMusicVolume(1);
+            }
+            if (!(u8)Stream_IsMusicActive()) {
+                UAudio_SetMusicVolume(1);
+                Stream_StartMusic(0);
+            }
+            pFEndData->musicFade = 1;
+        }
+    } else if (direction == -1) {
+        if (gFEData.volume[2]) {
+            if (!pFEndData->musicFade) {
+                pFEndData->musicFadeTime = 120;
+            }
+            pFEndData->musicFade = -1;
+        }
+    }
+}
+#endif
 
 s32 FE_FindPlayer(s32 player)
 {
@@ -1599,9 +1641,14 @@ void FE_GotoCar(s32 player, s32 car, s32 skin)
 
 void FE_PollCarLoading(s32 reset)
 {
-    u8 previous;
+#ifndef VERSION_RELEASE
+    u8  previous;
+#endif
     s32 j, i, k;
 
+#ifdef VERSION_RELEASE
+    gFEPollingCars = 1;
+#endif
     if (!reset) {
         if (pFEndData->leaving) {
             gDiscardComingCarData = 1;
@@ -1613,6 +1660,28 @@ void FE_PollCarLoading(s32 reset)
                 break;
             }
         }
+#ifdef VERSION_RELEASE
+        if (i == 3 && !gFECarLoading) {
+            for (j = 0; j < 3; j++) {
+                if (pFEndData->slots[j].state == 1 && !pFEndData->slots[j].loaded) {
+                    for (i = 0; i < 3; i++) {
+                        pFEndData->slots[i].wanted = 0;
+                    }
+                    gFECarLoading = 1;
+                    gFEndVRAMLoc = j;
+                    pFEndData->slots[j].state = 2;
+                    if (!RB_LoadResource(pFEndData->carPictures[pFEndData->slots[j].car][pFEndData->slots[j].skin].file, 0)) {
+                        pFEndData->slots[j].state = 1;
+                        gFECarLoading = 0;
+                    }
+                    break;
+                }
+            }
+        }
+        if (pFEndData->leaving) {
+            gFECarLoading = 0;
+        }
+#else
         if (i == 3) {
             for (j = 0; j < 3; j++) {
                 if (pFEndData->slots[j].state > 0 && !pFEndData->slots[j].loaded) {
@@ -1627,6 +1696,7 @@ void FE_PollCarLoading(s32 reset)
                 }
             }
         }
+#endif
         for (k = 0; k < 2; k++) {
             pFEndData->lockTime[k] -= (f32)(gSimuTickLastFrameDuration * 28) * (pFEndData->lockDir[k] > 0 ? 0.24f : -1.5f);
             pFEndData->lockTime[k] = CLAMP(pFEndData->lockTime[k], 0, FE_SLIDE_END);
@@ -1667,25 +1737,33 @@ void FE_PollCarLoading(s32 reset)
             pFEndData->vehicles[i] = 0;
         }
     }
+#ifdef VERSION_RELEASE
+    gFEPollingCars = 0;
+#endif
 }
 
 void FE_LoadCarResource(s32 player, s32 car, s32 skin)
 {
-    s32 i, j, count, key;
+    s32 count;
+    s32 i;
+    s32 j;
     u32 idCar;
-    s32 id;
+    s32 key;
     s32 unused[3];
+    s32 id;
 
     if (FE_GetCarLock(pFEndData->car[player], pFEndData->carSkin[player]) == 0) {
         pFEndData->slideDir[player] = -1;
     }
+#ifdef VERSION_RELEASE
+    if (!gFECarLoading)
+#endif
     for (i = 0; i < 3; i++) {
         if (!pFEndData->slots[i].state && pFEndData->slots[i].res) {
             id = pFEndData->slots[i].res->key2 - 10000;
             idCar = (u32)id / 3;
             key = id - idCar * 3;
-            key = key + idCar * 3;
-            if (key == skin + pDriverID[car].id * 3) {
+            if (key + idCar * 3 == skin + pDriverID[car].id * 3) {
                 for (j = 0; j < 3; j++) {
                     if (j != i) {
                         if (pFEndData->slots[j].used[player] &&
@@ -1698,11 +1776,20 @@ void FE_LoadCarResource(s32 player, s32 car, s32 skin)
                         }
                     }
                 }
+#ifdef VERSION_RELEASE
+                pFEndData->slots[i].used[player] = 1;
+                pFEndData->slots[i].loaded = 1;
+                pFEndData->slots[i].state = 0;
+                pFEndData->slots[i].time = feCounter;
+                pFEndData->vehicles[player] = (s32)pFEndData->slots[i].vehicle;
+                FE_CarInit(player);
+#else
                 pFEndData->vehicles[player] = (s32)pFEndData->slots[i].vehicle;
                 FE_CarInit(player);
                 pFEndData->slots[i].used[player] = 1;
                 pFEndData->slots[i].loaded = 1;
                 pFEndData->slots[i].time = feCounter;
+#endif
                 if (FE_GetCarLock(pFEndData->car[player], pFEndData->carSkin[player]) == 1) {
                     if (pFEndData->slideDir[player] == -1) {
                         pFEndData->slideDir[player] = -2;
@@ -1959,6 +2046,21 @@ void FE_RenderTrackImage(s32 slot, s32 x, s32 y, s32 arg3, s32 tall)
     FE_SetAlphaModifier(1.0f, 1.0f, 1.0f, 1.0f);
 }
 
+#ifdef VERSION_RELEASE
+s32 FE_AcceptCarTexture(void)
+{
+    if (pFEndData->screen == FE_SCREEN_CAR_SELECT || pFEndData->screen == FE_SCREEN_CHAMP_AWARDS || pFEndData->screen == FE_SCREEN_FEATURES_UNLOCKED) {
+        if (pFEndData->slots[gFEndVRAMLoc].state == 2 && !pFEndData->slots[gFEndVRAMLoc].loaded) {
+            if (TG_spGetTextureGroup(gFEndVRAMLoc + 2)) {
+                TG_vFreeTextureGroupID(gFEndVRAMLoc + 2);
+            }
+            TG_vSetTextureGroupIDOffset(CAR_TEXTURE_GROUP, gFEndVRAMLoc);
+            return gFEndVRAMLoc;
+        }
+    }
+    return -1;
+}
+#else
 u8 FE_AcceptCarTexture(void)
 {
     u8 accepted = 0;
@@ -1979,7 +2081,26 @@ u8 FE_AcceptCarTexture(void)
     }
     return accepted;
 }
+#endif
 
+#ifdef VERSION_RELEASE
+s32 FE_AcceptCarObject(void)
+{
+    s32 i;
+
+    for (i = 0; i < 3; i++) {
+        pFEndData->slots[i].wanted = 0;
+    }
+    if (pFEndData->screen == FE_SCREEN_CAR_SELECT || pFEndData->screen == FE_SCREEN_CHAMP_AWARDS || pFEndData->screen == FE_SCREEN_FEATURES_UNLOCKED) {
+        if (pFEndData->slots[gFEndVRAMLoc].state == 2 && !pFEndData->slots[gFEndVRAMLoc].loaded) {
+            pFEndData->slots[gFEndVRAMLoc].wanted = 1;
+            return gFEndVRAMLoc;
+        }
+    }
+    gFECarLoading = 0;
+    return -1;
+}
+#else
 s32 FE_AcceptCarObject(void)
 {
     s32 i;
@@ -1993,7 +2114,73 @@ s32 FE_AcceptCarObject(void)
     }
     return 0;
 }
+#endif
 
+#ifdef VERSION_RELEASE
+void FE_DownloadCarObject(Resource *res, u32 key)
+{
+    s32 slot, i, j;
+    u8 done = 0;
+
+    if (!res || key < 10000) {
+        return;
+    }
+    while (gFEPollingCars) {
+    }
+    gFEDownloadingCar = 1;
+    if (pFEndData->screen == FE_SCREEN_CAR_SELECT || pFEndData->screen == FE_SCREEN_CHAMP_AWARDS || pFEndData->screen == FE_SCREEN_FEATURES_UNLOCKED) {
+        slot = gFEndVRAMLoc;
+        if (pFEndData->slots[slot].state == 2) {
+            if (pFEndData->slots[slot].wanted) {
+                FE_PrepareCar(slot, 2);
+                pFEndData->slots[slot].res = res;
+                FE_PrepareCar(slot, 0);
+                for (i = 0; i < gFEData.numPlayers; i++) {
+                    if (pFEndData->slots[slot].used[i]) {
+                        pFEndData->vehicles[i] = (s32)pFEndData->slots[slot].vehicle;
+                        FE_CarInit(i);
+                        for (j = 0; j < 3; j++) {
+                            if (j != slot) {
+                                if (pFEndData->slots[j].used[i] &&
+                                    (pFEndData->slots[j].loaded || pFEndData->slots[j].state)) {
+                                    pFEndData->slots[j].used[i] = 0;
+                                    if (!pFEndData->slots[j].used[0] && !pFEndData->slots[j].used[1]) {
+                                        pFEndData->slots[j].loaded = 0;
+                                        pFEndData->slots[j].state = 0;
+                                    }
+                                }
+                            }
+                        }
+                        if (FE_GetCarLock(pFEndData->car[i], pFEndData->carSkin[i]) == 1) {
+                            if (pFEndData->slideDir[i] == -1) {
+                                pFEndData->slideDir[i] = -2;
+                            } else {
+                                pFEndData->slideDir[i] = 1;
+                            }
+                        }
+                    }
+                }
+                pFEndData->slots[slot].loaded = 1;
+                pFEndData->slots[slot].state = 0;
+                pFEndData->slots[slot].time = feCounter;
+                done = 1;
+            } else {
+                pFEndData->slots[slot].state = 0;
+            }
+        }
+    }
+    if (!done) {
+        res->destroy(res);
+        Circular_MemFreeFunc(res);
+    }
+    gFEDownloadingCar = 0;
+    if (pFEndData->loadWaiting) {
+        pFEndData->loadWaiting = 0;
+        FE_LoadCarResource(pFEndData->waitingPlayer, pFEndData->waitingCar, pFEndData->waitingSkin);
+    }
+    gFECarLoading = 0;
+}
+#else
 void FE_DownloadCarObject(Resource *res, u32 key)
 {
     s32 slot, i, j;
@@ -2054,6 +2241,7 @@ void FE_DownloadCarObject(Resource *res, u32 key)
         Circular_MemFreeFunc(res);
     }
 }
+#endif
 
 void FE_DownloadBackgroundImage(Resource *res)
 {
@@ -2157,6 +2345,35 @@ void FE_DownloadIconData(Resource *res)
     pFEndData->iconSize[res->key2] = res->size;
 }
 
+#ifdef VERSION_RELEASE
+char *FE_FindTextRes(s32 id)
+{
+    s32 i;
+    s32 step;
+    s32 count;
+
+    count = pFEndData->texRCount;
+    if (id < 0) {
+        id = 0;
+    }
+    i = step = count / 2;
+    do {
+        if (pFEndData->texR[i].id == id) {
+            return pFEndData->texR[i].text;
+        }
+        step = step / 2;
+        if (step <= 0) {
+            step = 1;
+        }
+        if (id < pFEndData->texR[i].id) {
+            i -= step;
+        } else {
+            i += step;
+        }
+    } while (i < count);
+    return NULL;
+}
+#else
 char *FE_FindTextRes(s32 id)
 {
     s32 i, count;
@@ -2169,7 +2386,41 @@ char *FE_FindTextRes(s32 id)
     }
     return NULL;
 }
+#endif
 
+#ifdef VERSION_RELEASE
+s32 PV_boVideoSequenceCallback(s32 frame, s32 *released)
+{
+    s32 buttons1, buttons2;
+    u8 released1, released2;
+
+    if (released) {
+        released1 = *released & 1;
+        released2 = *released & 2;
+    } else {
+        released2 = released1 = 1;
+    }
+    Input_Update();
+    buttons1 = Input_ReadControlPad(0);
+    buttons2 = Input_ReadControlPad(1);
+    if (!released1) {
+        if (!(buttons1 & PAD_START) && !(buttons1 & PAD_CROSS)) {
+            *released |= 1;
+        }
+        buttons1 = 0;
+    }
+    if (!released2) {
+        if (!(buttons2 & PAD_START) && !(buttons2 & PAD_CROSS)) {
+            *released |= 2;
+        }
+        buttons2 = 0;
+    }
+    if (buttons1 & PAD_START || buttons1 & PAD_CROSS || buttons2 & PAD_START || buttons2 & PAD_CROSS) {
+        return 1;
+    }
+    return 0;
+}
+#else
 s32 PV_boVideoSequenceCallback(void)
 {
     s32 buttons1, buttons2;
@@ -2182,6 +2433,7 @@ s32 PV_boVideoSequenceCallback(void)
     }
     return 0;
 }
+#endif
 
 GLOBAL(u8 gDiscardComingCarData);
 GLOBAL(u8 gDrawSpecialChars);
