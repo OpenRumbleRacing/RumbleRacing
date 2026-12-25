@@ -59,7 +59,7 @@ Comments in the source show the known bugs of the original game. The code stays 
 - `FIXED BUG`: The prototype has this bug, and the release corrects it.
 - `PROBABLE`: The behavior is in the code, but the effect or the intention is not fully known.
 
-To see all of them, run `grep -rn -A5 "BUG (" src`.
+For a list of all the bugs, see [docs/BUGS.md](docs/BUGS.md). To see the comments, run `grep -rn -A5 "BUG (" src`.
 
 ## Directories
 
@@ -69,7 +69,7 @@ To see all of them, run `grep -rn -A5 "BUG (" src`.
 | `include/` | The header files. |
 | `config/` | The symbol list of the release. |
 | `tools/` | The scripts that compare, disassemble and examine the code. |
-| `docs/` | Notes about the micro code. |
+| `docs/` | Notes about the micro code, the passwords, the differences between the versions, and the bugs. |
 | `orig/` | The original files. You supply them. |
 | `asm/`, `build/` | Files that the tools make. |
 
