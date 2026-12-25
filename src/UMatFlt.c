@@ -86,6 +86,11 @@ void mat44flt_ExtractEulerAngles(Mat44 *matrix, f32 *a, f32 *b, f32 *c)
                 yaw = PI / 2.0f;
             }
         } else {
+            /*
+             * BUG (release and prototype): The two arguments are the same value, thus the size of the yaw is always
+             * 45 or 135 degrees. One argument must be row[0].z. This occurs only when the Z axis of the object is
+             * exactly vertical. The fragments of such an object start with an incorrect rotation.
+             */
             yaw = -Atan2(matrix->row[0].x, matrix->row[0].x);
         }
     } else {

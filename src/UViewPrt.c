@@ -139,6 +139,12 @@ void VM_vAddAllActorsToAllViewportsRenderList(Actor *actor)
     nearest = 1600.0f;
     for (; actor; actor = actor->next) {
         if (actor->id > 0) {
+            /*
+             * FIXED BUG (prototype only): The prototype reads the section only for actors without
+             * ACTOR_FLAG_NOT_LISTED. An actor with the flag uses the section of an earlier actor in the list. The
+             * game can then hide a visible actor, draw a hidden one, or start its sound incorrectly. The release
+             * reads the section for each actor.
+             */
             if (!(actor->flags & ACTOR_FLAG_NOT_LISTED)) {
                 Actor *first;
 

@@ -210,6 +210,12 @@ void SupAct_Simulate(s32 time)
         }
         info->flags &= 0xFF;
         if (info->numActors < info->maxActors && info->remaining && !(info->flags & SUPACT_DISABLED)) {
+            /*
+             * BUG (release and prototype): The timer has 32 bits, but this conversion keeps only 16 bits. If the
+             * timer is more than 32767 ticks (27 seconds), it becomes negative, and the super actor makes its next
+             * actor immediately. On the track Passing Through, the second eagle appears immediately after the first,
+             * not 50 seconds later.
+             */
             info->timer = (s16)(info->timer - time);
             if (info->timer < 0) {
                 info->timer += info->period;

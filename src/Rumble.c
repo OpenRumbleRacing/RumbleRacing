@@ -345,8 +345,7 @@ static inline f32 TicksToSeconds(s32 ticks)
     return ticks / TICKS_PER_SECOND;
 }
 
-#define CLAMP_FRAME(ticks) ((ticks) < 10 ? 10 : (ticks) > 40 ? 40 \
-                                                             : (ticks))
+#define CLAMP_FRAME(ticks) ((ticks) < 10 ? 10 : ((ticks) > 40 ? 40 : (ticks)))
 
 static inline void DS_SetXYOffset(s32 ofx, s32 ofy)
 {
@@ -1123,6 +1122,12 @@ STATIC void RB_vGameLoopHandlePause(void)
                     goto pause;
                 }
 #else
+                /*
+                 * FIXED BUG (prototype only): The prototype also pauses the game if a controller disconnects while
+                 * the replay menu shows. The pause menu does not show in this state, thus the player cannot end the
+                 * pause. The race behind the menu stays stopped, but the replay menu still operates. The release does
+                 * not pause in state 13.
+                 */
                 if (gGamePauser < 0) {
                     if (gNumPlayers == 2) {
                         i = 1 - i;
@@ -1889,8 +1894,17 @@ STATIC u8 boNoLoadingLoopFunc(void *arg)
                     }
                 }
             } else if (gFEData.operation == FE_CARD_OP_NO_SPACE) {
+                /*
+                 * BUG (release only): The code subtracts 2 from the free space and does not stop at 0. If the card
+                 * has 0 or 1 free cluster, the message shows -2KB or -1KB free.
+                 */
                 CreateString(gTextNoSpace, stringOut, pFEndData->slotInfo->freeClusters - 2, pFEndData->clustersNeeded);
                 currentMess = stringOut;
+                /*
+             * PROBABLE BUG (release only): The code does not examine gFEData.cardFiles here. If the save directory is
+             * not complete, the message says that the card has no save data. The prototype shows the message for
+             * corrupt data in this case.
+             */
             } else if (gFEData.operation == FE_CARD_OP_SAVE_NOT_FOUND) {
                 CreateString(gTextNotFound, stringOut, pFEndData->slotInfo->freeClusters - 2, pFEndData->clustersNeeded);
                 currentMess = stringOut;

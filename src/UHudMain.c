@@ -178,8 +178,7 @@ static inline f32 HU_GetGearScale(HU_Viewport *vp)
 
 static inline f32 HU_Clamp(f32 x, f32 min, f32 max)
 {
-    return x < min ? min : x > max ? max
-                                   : x;
+    return x < min ? min : (x > max ? max : x);
 }
 
 static inline void HU_SetColor(HU_Color *color, f32 r, f32 g, f32 b, f32 a)
@@ -362,6 +361,10 @@ STATIC void HU_vBuild6DigitsString(char *out, s32 number, s32 unused)
 #ifdef VERSION_RELEASE
         if (leading && digit == 0 && divisor != 1) {
 #else
+        /*
+         * FIXED BUG (prototype only): This test also removes the last digit when the number is 0. Thus the stunt
+         * counter shows nothing until the player gets points. The release always shows the last digit.
+         */
         if (leading && digit == 0) {
 #endif
             out++;
@@ -381,6 +384,11 @@ STATIC void HU_vBuildStuntCounterString(char *out, s32 points)
         points = 9999999;
     }
 #else
+    /*
+     * FIXED BUG (prototype only): The limit is 99999, although the string has six digits. When the score is higher,
+     * the counter stays at 99999, but the results menu shows the full score. The release has seven digits and a limit
+     * of 9999999.
+     */
     if (points > 99999) {
         points = 99999;
     }
@@ -971,8 +979,7 @@ STATIC void HU_vDisplayPosition(HU_Viewport *vp)
         HU_vBuildNumberOfOpponentsString(opponents, vp->numOpponents);
         HU_vAddString(HU_CONFIG(vp).position.x, HU_CONFIG(vp).position.y, HU_CONFIG(vp).position.scale,
                       position, HU_STRING_POSITION,
-                      vp->position == 1 ? HU_COLOR_GREEN_PULSE : vp->position == vp->numOpponents ? HU_COLOR_RED_PULSE
-                                                                                                  : HU_COLOR_WHITE);
+                      vp->position == 1 ? HU_COLOR_GREEN_PULSE : (vp->position == vp->numOpponents ? HU_COLOR_RED_PULSE : HU_COLOR_WHITE));
         HU_vAddString(HU_CONFIG(vp).opponents.x, HU_CONFIG(vp).opponents.y, HU_CONFIG(vp).opponents.scale,
                       opponents, HU_STRING_OPPONENTS, HU_COLOR_WHITE);
         if (vp->teamMatePosition) {
@@ -981,9 +988,9 @@ STATIC void HU_vDisplayPosition(HU_Viewport *vp)
                           HU_CONFIG(vp).teamMateLabel.scale, "-", HU_STRING_TEAM_MATE_POSITION, HU_COLOR_WHITE);
             HU_vAddString(HU_CONFIG(vp).teamMate.x, HU_CONFIG(vp).teamMate.y, HU_CONFIG(vp).teamMate.scale,
                           teamMate, HU_STRING_TEAM_MATE_POSITION,
-                          vp->teamMatePosition == 1                  ? HU_COLOR_GREEN_PULSE
-                          : vp->teamMatePosition == vp->numOpponents ? HU_COLOR_RED_PULSE
-                                                                     : HU_COLOR_WHITE);
+                          vp->teamMatePosition == 1 ? HU_COLOR_GREEN_PULSE
+                                                    : (vp->teamMatePosition == vp->numOpponents ? HU_COLOR_RED_PULSE
+                                                                                                : HU_COLOR_WHITE));
         }
     }
 }
@@ -1161,6 +1168,11 @@ STATIC void HU_vUpdateCarInfos(HU_Viewport *vp)
 STATIC void HU_vInitStuntInfos(HU_Viewport *vp)
 {
     HU_vIdleStuntCounter(vp);
+    /*
+     * PROBABLE FIXED BUG (prototype only): This function sets only the shown points to 0. If the player restarts
+     * before the counter is done, the remaining points go into the new race. The release also clears the pending
+     * points.
+     */
     vp->stunt.shown = 0;
 #ifdef VERSION_RELEASE
     vp->stunt.pending = 0;
@@ -1299,6 +1311,11 @@ STATIC s32 HU_iFindInUsePowerUp(HU_Viewport *vp, HU_PowerUpType type)
 
 STATIC s32 HU_iStoreInUse(HU_Viewport *vp, HU_Mover *mover, HU_PowerUpType type)
 {
+    /*
+     * BUG (release and prototype): There is no check for a full list. When the car has 4 effects, the game refuses a
+     * new one, but the callers still tell the HUD. The code then writes a fifth entry after the end of inUse[]. This
+     * damages the pointers of the puff list.
+     */
     s32 i = vp->numInUse++;
     HU_InUse *slot = &vp->inUse[i];
 

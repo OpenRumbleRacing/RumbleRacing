@@ -367,8 +367,7 @@ void Input_VibrateWave(s32 pad, s32 strength)
         s32 motor = info->motor[1];
 
         if (motor != PAD_NO_MOTOR) {
-            strength = strength < 0 ? 0 : strength > 0xFF ? 0xFF
-                                                          : strength;
+            strength = strength < 0 ? 0 : (strength > 0xFF ? 0xFF : strength);
             if (strength) {
                 info->actData[motor] = strength;
                 info->stopTick[1] = gFunkyTicks + VIBRATION_TICKS;

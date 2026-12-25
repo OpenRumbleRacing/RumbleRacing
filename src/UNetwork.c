@@ -422,8 +422,7 @@ void Network_ComputeDataForNextTarget(NetActor *actor, s32 turn)
             } else if (roll < -PI) {
                 roll += 2.0f * PI;
             }
-            roll = roll < -PI ? -PI : roll > PI ? PI
-                                                : roll;
+            roll = roll < -PI ? -PI : (roll > PI ? PI : roll);
             tilt = 0.25f * roll;
             a = actor->speed / net->topSpeed;
             if (a > 1.0f) {
@@ -577,6 +576,11 @@ STATIC s64 moveNetworkObject(NetActor *actor, s32 dt)
             net->from = net->to;
             net->to = net->next;
             net->next = -1;
+            /*
+             * BUG (release and prototype): This shift by 8 is an error, because the distance is a float value and not
+             * a fixed-point value. The remaining step becomes negative and the loop stops. Thus the actor does not
+             * move for one update at each node, and the rest of its step is lost.
+             */
             step = net->travelled - (f32)((s32)net->distance << 8);
             net->distance = net->nextDistance;
             net->travelled = 0.0f;

@@ -1964,6 +1964,13 @@ void Stream_UpdateMusic(void)
             gVideoAudioClipMask = 0;
             gLastAVClipLoaded = -1;
         }
+        /*
+         * PROBABLE BUG (release and prototype): After a speech clip fails to load in time, this sets the file state
+         * to 'mission data' although the audio file is open. The number of blocks that remain of the clip also stays
+         * in blocksLeft. When this number of music blocks is read, or at the end of the music, the game opens the
+         * audio file again and stops the read. Music and new speech clips then stop until the player pauses and
+         * continues the game.
+         */
         gStrmCB[gCurStreamFileIndex].state = FILE_MISSION;
 #ifdef VERSION_RELEASE
         if (gGamePauser == -1 || gMusicRestarted) {

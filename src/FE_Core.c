@@ -194,6 +194,11 @@ s16 pCupCars[13][3] = {
     { -1, -1, -1 },
     { -1, -1, -1 },
 #else
+    /*
+     * FIXED BUG (prototype only): In the prototype, the last two rows contain 0 and not -1. The value -1 means no
+     * car, but 0 is the car The Banger. Thus three opponents have this same car in each of the last two cups. The
+     * release has -1 in these rows.
+     */
     { 0, 0, 0 },
     { 0, 0, 0 },
 #endif
@@ -468,8 +473,7 @@ void PV_boVideoSequenceCallback(void);
 
 #define STRENGTH(i)        pDriverID[gCarSetup.cars[i].carType].strength
 #define FLAGS(i)           gCarSetup.cars[i].flags
-#define CLAMP(v, min, max) ((v) < (min) ? (min) : (v) > (max) ? (max) \
-                                                              : (v))
+#define CLAMP(v, min, max) ((v) < (min) ? (min) : ((v) > (max) ? (max) : (v)))
 
 #define NUM_SKINS() ((gFEData.locks.s.cars[0][0] == 1 ? 1 : 0) + (gFEData.locks.s.cars[0][1] == 1 ? 1 : 0) + \
                      (gFEData.locks.s.cars[0][2] == 1 ? 1 : 0))
@@ -871,9 +875,13 @@ STATIC void FE_Cycle(void)
         s32 turn = gFEData.demoTurn;
         s32 next = turn + 1;
 
-        gFEData.demoTurn = next < 0 ? next + 4 : next >= 4 ? turn - 3
-                                                           : next;
+        gFEData.demoTurn = next < 0 ? next + 4 : (next >= 4 ? turn - 3 : next);
         pFEndData->demoTimer = 0;
+        /*
+         * PROBABLE BUG (release and prototype): This test is always true, because the calculation above keeps
+         * demoTurn between 0 and 3. Thus the code below, which plays the intro film when nobody uses the menu, never
+         * operates.
+         */
         if (gFEData.demoTurn < 4) {
             FE_PrepareRace(1);
             pFEndData->next = FE_SCREEN_START_RACE;
@@ -970,6 +978,12 @@ leave:
         }
         if (n > 0 && Input_GetPadType(0) < 2 && pFEndData->screen != FE_SCREEN_TRACK_LOADING &&
             !(n == 2 && pFEndData->savedNumPlayers == 2 && pFEndData->screen == FE_SCREEN_CAR_SELECT)) {
+            /*
+             * BUG (release and prototype): This test for an unsupported controller is always false, because
+             * Input_GetPadType returns an unsigned byte. The type of an unsupported controller is 1, not -1. Thus the
+             * game shows "No controller" when an unsupported controller is connected. The same test for controller 2
+             * below has the same fault.
+             */
             sprintf(text1, "%s1", FE_FindTextRes((Input_GetPadType(0) == -1 ? 1 : 0) + 4002));
             FE_DecorateString(1, text1, x, y);
         }
@@ -1374,6 +1388,11 @@ s32 FE_CheckEventStatus(void)
                 FE_SetChampName(pFEndData->awards[n].name2, &gCarSetup.cars[player]);
                 pFEndData->awards[n].car2 = gCarSetup.cars[player].carType;
                 pFEndData->awards[n].skin2 = gCarSetup.cars[player].level;
+                /*
+                 * FIXED BUG (prototype only): The prototype does not have this test. Thus a team in fourth and last
+                 * place also gets the award screen, which reads after the end of pAwardType. This team can also go
+                 * into the table of champions. The release gives awards only to the first three teams.
+                 */
 #ifdef VERSION_RELEASE
                 if (pFEndData->teams[FE_FindPlayer(-(gCarSetup.cars[player].player + 1))][2] >= 3) {
                     continue;
@@ -1508,6 +1527,12 @@ s32 FE_CheckEventStatus(void)
                         if (record[i] >= 0) {
                             if (i == 1) {
                                 if (record[0] == 9) {
+                                    /*
+                                     * BUG (release and prototype): This test is always false, because record[0] is 9
+                                     * here. If player 1 has the tenth time and the best lap, record[0] is 109. If
+                                     * player 2 then gets a place in the table, record[0] becomes 110 and not 99. Thus
+                                     * the game tells player 1 about a track record that is not in the table.
+                                     */
                                     if (record[0] > 99) {
                                         record[0] = 99;
                                     } else {
@@ -1989,8 +2014,7 @@ void FE_PrepareRace(u8 demo)
             if (numPlayers == 2 && k < gCarSetup.cars[1].level) {
                 k = gCarSetup.cars[1].level;
             }
-            maxSkin = gFEData.cup < 3 ? 0 : gFEData.cup < 7 ? 1
-                                                            : 2;
+            maxSkin = gFEData.cup < 3 ? 0 : (gFEData.cup < 7 ? 1 : 2);
             if (maxSkin < k) {
                 maxSkin = k;
             }
@@ -2404,8 +2428,7 @@ void FE_PrepareRace(u8 demo)
             s32 next;
 
             difficulty = gFEData.difficulty;
-            skin = gFEData.cup < 3 ? 0 : gFEData.cup < 7 ? 1
-                                                         : 2;
+            skin = gFEData.cup < 3 ? 0 : (gFEData.cup < 7 ? 1 : 2);
             next = first;
             for (i = 0; i < 3; i++) {
                 if (pCupCars[gFEData.cup][i] != -1) {
@@ -2434,6 +2457,11 @@ again1:
                     }
                     open = FE_GetCarLock(gCarSetup.cars[i].carType, gCarSetup.cars[i].level);
                 } while (!open);
+                /*
+                 * PROBABLE FIXED BUG (prototype only): In the prototype, this loop starts at the first car that the
+                 * game selects, and not at 0. Thus an opponent can have the same car as a player. The release
+                 * compares the car with all cars before it.
+                 */
                 for (j = first; j < i; j++) {
                     if (gCarSetup.cars[i].carType == gCarSetup.cars[j].carType) {
                         goto again1;

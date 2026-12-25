@@ -161,6 +161,11 @@ STATIC s32 UAudioDMA_SendDataWork(s32 command, s32 data, s32 size, s32 inInterru
     packet->command = command;
     packet->arg = arg;
     packet->kind = AUDIO_PACKET_QUEUED;
+    /*
+     * PROBABLE BUG (release and prototype): An interrupt also changes this counter, but interrupts stay on here. If
+     * the answer of the IOP arrives between the load and the store, the decrement is lost. The counter is then too
+     * high, and no more packets are sent. The game then waits for an answer without end. This is very rare.
+     */
     gAudDMACnt++;
     if (gAudDMACnt == 1) {
         UAudioDMA_SendQueue(inInterrupt);

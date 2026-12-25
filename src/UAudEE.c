@@ -901,6 +901,12 @@ STATIC void UAudio_SwitchOffWork(s32 command)
 {
     Stream_ClearPlaybackQueue();
     UAudio_StopStreamingMusic(0);
+    /*
+     * FIXED BUG (prototype only): The prototype does not complete and remove a disc block that the game reads at this
+     * time. A movie from the menu can thus start with a block of the menu music. When the player stops a movie, the
+     * menu music can start with a block of the movie sound. The release completes the read and discards the sound in
+     * the block first.
+     */
 #ifdef VERSION_RELEASE
     Stream_FinishReading();
 #endif
@@ -1021,8 +1027,12 @@ void UAudio_Twister(Vec4 *position, s32 on)
 #ifdef VERSION_RELEASE
 void UAudio_SetStuntLevel(s32 player, s32 level)
 {
-    gStuntLevel[player] = level < 0 ? 0 : level > 0x10000 ? 0x10000
-                                                          : level;
+    /*
+     * PROBABLE BUG (release only): The limit 0x10000 does not fit in the 16-bit value. If the score of one landing is
+     * 65,536 or more, the stored level is 0. The sound driver then gets the same level as for no stunt. The correct
+     * limit is 0xFFFF.
+     */
+    gStuntLevel[player] = level < 0 ? 0 : (level > 0x10000 ? 0x10000 : level);
 }
 
 void UAudio_SendCommand20(void)
@@ -1085,8 +1095,7 @@ void UAudio_RestoreSfxAndEngines(void)
 
 void UAudio_SetSfxVolume(s32 volume)
 {
-    gAudMainInfo.sfxVolume = volume < 0 ? 0 : volume > 127 ? 127
-                                                           : volume;
+    gAudMainInfo.sfxVolume = volume < 0 ? 0 : (volume > 127 ? 127 : volume);
     UAudEE_SetVolume(AUDIO_CHANNEL_SFX, gAudMainInfo.sfxVolume);
 }
 
@@ -1097,8 +1106,7 @@ s32 UAudio_GetSfxVolume(void)
 
 void UAudio_SetMusicVolume(s32 volume)
 {
-    gAudMainInfo.musicVolume = volume < 0 ? 0 : volume > 127 ? 127
-                                                             : volume;
+    gAudMainInfo.musicVolume = volume < 0 ? 0 : (volume > 127 ? 127 : volume);
     UAudEE_SetVolume(AUDIO_CHANNEL_MUSIC, gAudMainInfo.musicVolume);
 }
 
@@ -1114,8 +1122,7 @@ s32 UAudio_GetMusicVolumeToUse(void)
 
 void UAudio_SetMovieVolume(s32 volume)
 {
-    gAudMainInfo.movieVolume = volume < 0 ? 0 : volume > 127 ? 127
-                                                             : volume;
+    gAudMainInfo.movieVolume = volume < 0 ? 0 : (volume > 127 ? 127 : volume);
     UAudEE_SetVolume(AUDIO_CHANNEL_MOVIE, gAudMainInfo.movieVolume);
 }
 
@@ -1128,8 +1135,7 @@ s32 UAudio_GetMovieVolume(void)
 
 void UAudio_SetAnnouncerVolume(s32 volume)
 {
-    gAudMainInfo.announcerVolume = volume < 0 ? 0 : volume > 127 ? 127
-                                                                 : volume;
+    gAudMainInfo.announcerVolume = volume < 0 ? 0 : (volume > 127 ? 127 : volume);
     UAudEE_SetVolume(AUDIO_CHANNEL_ANNOUNCER, gAudMainInfo.announcerVolume);
 }
 
@@ -1145,8 +1151,7 @@ s32 UAudio_GetAnnouncerVolumeToUse(void)
 
 void UAudio_SetEngineVolume(s32 volume)
 {
-    gAudMainInfo.engineVolume = volume < 0 ? 0 : volume > 127 ? 127
-                                                              : volume;
+    gAudMainInfo.engineVolume = volume < 0 ? 0 : (volume > 127 ? 127 : volume);
     UAudEE_SetVolume(AUDIO_CHANNEL_ENGINE, gAudMainInfo.engineVolume);
 }
 
@@ -1240,6 +1245,12 @@ s32 UAudio_PlayStreamingSound(void)
 #ifdef VERSION_RELEASE
     return UAudio_GetCommandPtr(AUDIO_CMD_PLAY_STREAM) ? 1 : 0;
 #else
+    /*
+     * PROBABLE FIXED BUG (prototype only): The prototype reports success although the command buffer can be full. The
+     * sound driver then does not get the command, and the game continues to wait for the end of the clip. Normal
+     * speech stops until an urgent speech request resets the state. The release returns 0, and the game marks the
+     * clip as done.
+     */
     UAudio_GetCommandPtr(AUDIO_CMD_PLAY_STREAM);
     return 1;
 #endif
@@ -1421,6 +1432,12 @@ STATIC void UAudEE_UpdateCars(void)
         } else {
             out->cockpit = AICamera_CockpitCamera(player, vehicle);
         }
+        /*
+         * BUG (release only): slipAlong and slipAcross are bytes, but the code does not limit the values. When the
+         * car brakes with all four wheels above approximately 83 mph, slipAlong is 256 and the byte becomes 0.
+         * slipAcross also starts again from 0 when the sum of the four wheels is 2 or more. The European sound driver
+         * uses these bytes for the skid sound, thus the sound can become quiet or stop when the slip is largest.
+         */
         out->slipAlong = FloatToInt(64.0f * (vehicle->suspension.slipAlong.x + vehicle->suspension.slipAlong.y + vehicle->suspension.slipAlong.z + vehicle->suspension.slipAlong.w));
         out->slipAcross = FloatToInt(128.0f * (vehicle->suspension.slipAcross[0] + vehicle->suspension.slipAcross[1] + vehicle->suspension.slipAcross[2] + vehicle->suspension.slipAcross[3]));
         out->slip = FloatToInt(255.0f * vehicle->suspension.meanSlip);

@@ -336,6 +336,12 @@ void DL_vSetDisplayListOrdering(s32 ordering)
 #ifdef VERSION_RELEASE
         DL_sgspCurrentDisplayListMgr->lists[DL_sgspCurrentDisplayListMgr->offset + (DL_sgspCurrentDisplayListMgr->current + i * 4)].ordering = ordering;
 #else
+        /*
+         * FIXED BUG (prototype only): The prototype does not add the list offset of the current viewport. The lists
+         * of the second viewport thus keep ordering 0, and the game does not sort their polygons by depth. In a race
+         * with two players, transparent polygons of the second player can be drawn in the wrong order. The release
+         * adds the offset.
+         */
         DL_sgspCurrentDisplayListMgr->lists[DL_sgspCurrentDisplayListMgr->current + i * 4].ordering = ordering;
 #endif
     }
@@ -415,6 +421,12 @@ void DL_vClearDisplayList(DL_List *list)
         }
     }
     DL_SET_TAG(list->links[0], DL_TAG_NEXT(&list->links[1]));
+    /*
+     * PROBABLE BUG (release and prototype): This does not reset link 1 when the first used link was larger than 1.
+     * Link 1 then still has the jump that DL_vManageDisplayListFirstAndLastEntry wrote. If the next frame in this
+     * buffer puts data in link 1, the old jump stays in the chain. The hardware then does not draw the data in the
+     * links that the jump skips, for one frame.
+     */
     for (tag = &list->links[i]; i <= last; i++) {
         DL_SET_TAG(*tag, DL_TAG_NEXT(tag + 1));
         tag++;

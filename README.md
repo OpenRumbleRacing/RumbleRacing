@@ -51,6 +51,16 @@ The pictures are `progress.svg` and `progress-release.svg`.
 
 `make match` does not count `Hud_DrawLine`, because this function is not in the executable.
 
+## Bugs in the original game
+
+Comments in the source show the known bugs of the original game. The code stays the same as the original.
+
+- `BUG`: The release has this bug. The comment tells you if the prototype also has it.
+- `FIXED BUG`: The prototype has this bug, and the release corrects it.
+- `PROBABLE`: The behavior is in the code, but the effect or the intention is not fully known.
+
+To see all of them, run `grep -rn -A5 "BUG (" src`.
+
 ## Directories
 
 | Directory | Contents |

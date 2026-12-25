@@ -223,6 +223,11 @@ u8 Tumbler_Simulate(Tumbler *self, f32 dt)
             if (turn > 0.0f) {
                 friction = -friction * turn / (PI / 16.0f);
             } else {
+                /*
+                 * BUG (release only): The sign is wrong for a small negative spin. The torque must be positive here,
+                 * but the result is negative. Thus the ground makes the slow spin of an object faster, up to PI / 16
+                 * radians per second.
+                 */
                 friction = friction * turn / (PI / 16.0f);
             }
         }
@@ -1101,6 +1106,11 @@ moving:
             scale = 0.25f;
         } else
 #else
+        /*
+         * FIXED BUG (prototype only): The next test has no "else", so it replaces this value. Below 10 mph the scale
+         * becomes negative, and the fragments get part of the speed in the opposite direction. The release adds the
+         * "else" and uses a scale of 0.25.
+         */
         if (speed < MPH(10.0f)) {
             scale = 0.0f;
         }

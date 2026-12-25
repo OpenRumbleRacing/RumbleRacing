@@ -78,6 +78,11 @@ STATIC void TK_vBuildStateBatches(DS_Batch **batches, Camera *camera)
 #ifdef VERSION_RELEASE
     TK_SetTex1(camera, 0x160);
 #else
+    /*
+     * PROBABLE FIXED BUG (prototype only): The prototype uses 0x1E0 here, which sets the texture filter MMIN to 7.
+     * The GS defines only the values 0 to 5. This applies to the track sections that the game clips. The release uses
+     * 0x160, the same filter as for the other sections.
+     */
     TK_SetTex1(camera, 0x1E0);
 #endif
     batches[TK_BATCH_DRAW_CLIP]->poolMark = 0;

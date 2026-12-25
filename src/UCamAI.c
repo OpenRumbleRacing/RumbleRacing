@@ -1018,6 +1018,11 @@ STATIC s32 Camera_KeepOnTrack(CameraAI *ai, Vec4 *target, s32 useCeiling, f32 he
             d = 0.125f + Vec_Dot(&delta, &normal);
             Vec_Scale(&delta, &normal, d);
             Vec_Add(&ai->camera->CAMERA_MATRIX.row[3], &delta, &ai->camera->CAMERA_MATRIX.row[3]);
+            /*
+             * FIXED BUG (prototype only): This sets "hit", but the function returns "moved". The caller thus does not
+             * know that a fence between the car and the camera moved the camera. The mounted and helicopter replay
+             * cameras then do not change to the flyer camera. The release sets "moved".
+             */
             hit = 1;
         }
         CAMERA_FIND_TERRAIN(ai, 816);
@@ -1202,6 +1207,11 @@ void CameraAI_SetZoneCamera(s32 player, CameraZone *zone)
         if (ai->yawSpeed > PI) {
             ai->yawSpeed -= 2.0f * PI;
         } else if (ai->pitchSpeed < -PI) {
+            /*
+             * BUG (release and prototype): This tests pitchSpeed, but it must test yawSpeed. The code thus does not
+             * correct a yaw step from almost a full turn to 0, and the camera would turn the long way. The player
+             * does not see this: all such zones in the track data aim at the car and do not use the yaw.
+             */
             ai->yawSpeed = 2.0f * PI + ai->yawSpeed;
         }
         ai->yawSpeed /= ai->zone->time;
@@ -1576,6 +1586,11 @@ STATIC void CameraAI_SimulateFlyerCamera(FlyerCameraAI *ai, s32 player, f32 dt)
         }
         avoid = 0;
 #ifdef VERSION_RELEASE
+        /*
+         * BUG (release only): The code normalized "way" before, thus its length is 1 and this condition is always
+         * false. The fence test always goes the full distance to the car, not a maximum of 1.875 units. A fence near
+         * the car can thus start the force that moves the camera around it.
+         */
         if (Vec_Length3(&way) > 1.875f) {
             Vec_Scale(&v, &way, 1.875f);
             Vec_Add(&v, &v, &body->matrix.row[3]);
@@ -2028,6 +2043,11 @@ STATIC void CameraAI_SimulateFollower(FollowerCameraAI *ai, s32 player, f32 dt)
 normalize:
                 Vec_Normalize(&v, gCameraTarget[ai->target].velocity);
             } else if (PhysicsInterface_GetTrackDirection(&object->body->matrix.row[3], &v)) {
+                /*
+                 * BUG (release only): When a tumbling car is almost stopped, the code gets the direction of the
+                 * track, but then replaces it with the direction of the velocity. The condition is inverted, thus the
+                 * track direction has no effect. The camera goes behind a direction that is not stable at low speed.
+                 */
                 goto normalize;
             }
             Vec_AddScaled(&goal, &v, &goal, back);
@@ -2639,6 +2659,12 @@ STATIC void ReplayAICameraList_Update(s32 player, f32 dt)
                     }
                 }
             } else if (REPLAY_SAVED_CAMERA[player] != -1) {
+                /*
+                 * FIXED BUG (prototype only): The race cameras and the replay cameras use the same variable for the
+                 * saved camera. At the start of a replay or a demo, it has the number of a race camera. The code uses
+                 * this number in the replay list and replaces the camera of the zone. The release has a second
+                 * variable for replays.
+                 */
                 ReplayAICameraList_RestoreCamera(player);
             }
         }
@@ -2862,10 +2888,8 @@ void AICamera_AddBlur(s32 player)
             x += 0.3f * 0.5625f * vehicle->turboTimer;
             z += 0.3f * 0.03f * vehicle->turboTimer;
         }
-        x = x < 0.0f ? 0.0f : x > 0.4f ? 0.4f
-                                       : x;
-        z = z < 0.0f ? 0.0f : z > 0.035f ? 0.035f
-                                         : z;
+        x = x < 0.0f ? 0.0f : (x > 0.4f ? 0.4f : x);
+        z = z < 0.0f ? 0.0f : (z > 0.035f ? 0.035f : z);
     }
     if (x != 0.0f || z != 0.0f) {
         BL_vAddBluringSpriteToViewport(gFrameIndex & 1, 1, x, z);
@@ -3047,6 +3071,11 @@ void AICamera_CloseModule(void)
     gpCameraZoneList = NULL;
     for (i = 0; i < gNumPlayerView; i++) {
 #ifndef VERSION_RELEASE
+        /*
+         * FIXED BUG (prototype only): The camera at the finish line sets the replay mode, and nothing clears it
+         * before this function. If the player completes the race, the game thus does not keep the camera that the
+         * player selected. The next race starts with the old camera. The release always keeps the selection.
+         */
         if (!gReplayMode[i])
 #endif
         {
@@ -3145,8 +3174,7 @@ void CameraZone_DownloadInstance(Resource *res)
     zone->fov = 6.2831855f * def->fov / 360.0f;
     type = def->flags & 0x1FF;
     zone->flags = def->zoneFlags;
-    zone->blur = def->blur < 0.0f ? 0.0f : def->blur > 0.4f ? 0.4f
-                                                            : def->blur;
+    zone->blur = def->blur < 0.0f ? 0.0f : (def->blur > 0.4f ? 0.4f : def->blur);
     zone->time = def->time;
     zone->linkID = def->linkID;
     zone->link = NULL;
@@ -3177,6 +3205,11 @@ void ReplayCamera_SelectRandomCamera(s32 player, u32 cameras)
                 camera = 1;
             }
         }
+        /*
+         * BUG (release and prototype): If the zone permits only the camera that is active now, the loop finds no
+         * camera and the variable has its first random value again. The game then usually selects a camera that the
+         * zone does not permit. Track MP1 has two zones that permit only one camera.
+         */
         ReplayAICameraList_Set(player, camera);
     }
 }

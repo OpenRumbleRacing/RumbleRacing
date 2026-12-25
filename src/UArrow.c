@@ -55,8 +55,7 @@ STATIC void AR_vAddArrowToCurrentViewport(s32 team, Object *object)
         Mat_Load(&camera->worldToScreen);
         Vec_TransformLoaded(&screen, &object->center);
         size = 1.0f + 2.0f * (screen.w - 4.0f) / 26.0f;
-        size = size < 1.0f ? 1.0f : size > 3.0f ? 3.0f
-                                                : size;
+        size = size < 1.0f ? 1.0f : (size > 3.0f ? 3.0f : size);
         scale.x = size;
         scale.y = size;
         scale.z = size;

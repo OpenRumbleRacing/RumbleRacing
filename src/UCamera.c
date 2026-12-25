@@ -736,6 +736,11 @@ void Camera_LookAtTarget(Vec4 *from, Vec4 *target, Mat44 *matrix)
             matrix->row[0].x = matrix->row[2].z;
             matrix->row[0].y = 0.0f;
             matrix->row[0].z = -matrix->row[2].x;
+            /*
+             * FIXED BUG (prototype only): The prototype does not set this value, but the next line uses all four
+             * values to normalize the row. The flyer camera at the start of a race gives a matrix without initial
+             * values, thus the row can be too short. The release sets the value to 0.
+             */
 #ifdef VERSION_RELEASE
             matrix->row[0].w = 0.0f;
 #endif
@@ -764,6 +769,11 @@ void Camera_SetFieldOfView(Camera *camera, s32 update, f32 fov)
 
 f32 Camera_ComputeFieldOfViewByObjectReference(f32 fov, f32 size, f32 distance)
 {
+    /*
+     * BUG (release and prototype): The result must be 2 times the arctangent, not 0.5 times. When a camera zone with
+     * zoom starts, the field of view is thus one quarter of the value in the track data. The replay picture is zoomed
+     * in much too far.
+     */
     return 0.5f * float_Atan(size * tanf(0.5f * fov) / distance);
 }
 

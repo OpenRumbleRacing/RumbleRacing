@@ -352,8 +352,7 @@ static inline void Vec_Clamp(void *d, const void *high, const void *low, const v
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        o[i] = p[i] < l[i] ? l[i] : p[i] > h[i] ? h[i]
-                                                : p[i];
+        o[i] = p[i] < l[i] ? l[i] : (p[i] > h[i] ? h[i] : p[i]);
     }
 }
 
@@ -502,6 +501,11 @@ void Vehicle_Reset(Vehicle *vehicle)
             SkidMark_Reset(vehicle->skidMarks[i]);
         }
     }
+    /*
+     * FIXED BUG (prototype only): A reset does not clear the stunt data. The player can complete a trick in the air
+     * and then push the reset button, or touch a reset surface. The game puts the car on the track, and the player
+     * gets the points when it lands. The release clears the data.
+     */
 #ifdef VERSION_RELEASE
     vehicle->trickFailTimer = 0.0f;
     vehicle->numTrickEvents = 0;
@@ -1874,6 +1878,11 @@ STATIC void VehicleSuspension_GetFrictionForces(Vehicle *vehicle, s32 turningIn,
         *slideAlong = 0.0f;
         *gripAcross = 0.0f;
         *slideAcross = 0.0f;
+        /*
+         * BUG (release and prototype): The index is negative for the front wheels (0 and 1), because there are only
+         * two launch timers, for the rear wheels. The write goes into effectTimers[2] and effectTimers[3]. After a
+         * car tumbles and lands on its front wheels, the rear wheels make no particles for 2 seconds on the ground.
+         */
         vehicle->suspension.launchTimers[wheel - 2] = 2.0f;
         return;
     }
@@ -2122,6 +2131,11 @@ STATIC void VehicleSuspension_Simulate(Vehicle *vehicle, f32 dt)
         } else if (speed > MPH(200.0f)) {
             slide = 1.0f;
         } else {
+            /*
+             * BUG (release and prototype): The range is 10 to 200 mph, but the divisor is for a range of 10 to 120
+             * mph. Between 120 and 200 mph, the result is more than 1. Then gsSideSlipTurningCoef is negative, and a
+             * side slip changes the turn rate in the opposite direction.
+             */
             slide = (speed - MPH(10.0f)) / MPH(110.0f);
         }
     } else {
@@ -3205,6 +3219,11 @@ STATIC void Vehicle_InitCarLevel2Assembly(VehicleAssemblyInit *init, CarLevel2As
     assembly->spinner.lightEnv = init->lightEnv;
     Mat_SetIdentity(&assembly->spinnerMatrix);
     CopyQuad(&assembly->spinnerMatrix.row[3], &init->moverOffsets[1]);
+    /*
+     * PROBABLE BUG (release and prototype): This function does not set assembly->angle, and the allocator does not
+     * clear the memory. Thus the first angle of the spinner is an unknown value. If that value is very large, the
+     * spinner does not turn correctly. Vehicle_InitRocketCarAssembly sets its angle to 0.
+     */
     assembly->base.update = CarLevel2Assembly_Update;
     assembly->base.render = CarLevel2Assembly_Render;
     assembly->base.destroy = NULL;
@@ -3289,6 +3308,11 @@ STATIC void Vehicle_InitRocketCarAssembly(VehicleAssemblyInit *init, RocketCarAs
     Vehicle_InitBasicVehicleAssembly(init, &assembly->base);
     Object_Init(&assembly->first, init->moverModels[0], ASSEMBLY_FLAGS(init));
     Object_Init(&assembly->second, init->moverModels[2], ASSEMBLY_FLAGS(init));
+    /*
+     * PROBABLE BUG (release and prototype): The code sets the light data for the first part, but not for the second
+     * part. Thus the game draws the second part with the default light, and not with the light at the position of the
+     * car.
+     */
     assembly->first.lightEnv = init->lightEnv;
     assembly->models[0] = init->moverModels[0];
     assembly->models[1] = init->moverModels[1];
@@ -4225,6 +4249,11 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt, s32 effects
                                 }
                             }
                         }
+                        /*
+                         * PROBABLE BUG (release and prototype): This test is inside the test for a speed of more than
+                         * 1.0. Thus the limit of 0.1875 has no effect, and the code below for a speed of 1.0 or less
+                         * never runs. A slow hit on the side gives the slower car no extra push.
+                         */
                         if (speed > 0.1875f && !(slow->powerups & (VEHICLE_POWERUP_3 | VEHICLE_POWERUP_INVINCIBLE))) {
                             ratio = fast->body->mass * fast->body->hitMassScale /
                                     (slow->body->mass * slow->body->hitMassScale);
@@ -4459,6 +4488,12 @@ STATIC void Vehicle_ManageObjectCollisions(Vehicle *vehicle, f32 dt)
                     if (dot < 0.0f) {
                         Vec_ScaleBy(&force, vehicle->body->weight * dot, &other->collision->normal);
                         Vec_SubTo(&arm, &vehicle->other->collision->point, &vehicle->other->body->center);
+                        /*
+                         * FIXED BUG (prototype only): The arm is relative to the other car, but the force acts on
+                         * this car. The test above also uses the world X axis, not the side axis of the other car.
+                         * Thus a push on the side moves the wrong car, and only in some directions of the track. The
+                         * release corrects the two errors.
+                         */
                         Physics_AddTorquingForceOneAxis(1.0f, vehicle->body, &force, &arm, 1);
                     }
                 }
@@ -4691,6 +4726,11 @@ STATIC void Vehicle_ManageCollisions(Vehicle *vehicle, f32 dt)
                 goto push;
             }
             if (vehicle->control.flags & CONTROL_BRAKE) {
+                /*
+                 * BUG (release and prototype): This is the reverse case, but it uses the throttle value and not the
+                 * brake value. The throttle value is the last one that the driver used, because the game does not
+                 * reset it. If that value was near 0, a car that is stuck on its body gets almost no push backward.
+                 */
                 force = 2.0f * (-vehicle->body->weight * vehicle->control.throttle);
 push:
                 Vec_Scale(&push, &vehicle->body->matrix.row[2], force);
@@ -4957,6 +4997,11 @@ light:
                     vehicle->trailFade = 1.0f;
                     goto set;
                 }
+                /*
+             * BUG (release and prototype): This static variable is one value for all the cars, but each car compares
+             * it with its own number of tricks. If two cars do stunts at the same time, one can write the new number
+             * of the other. Then the trail keeps the color of the previous trick.
+             */
             } else if (sPrevNumEvents != vehicle->numTrickEvents) {
                 goto light;
             }
@@ -5176,6 +5221,11 @@ fail:
     }
 #endif
     if (vehicle->flags & OBJECT_FLOATS) {
+        /*
+         * BUG (release and prototype): Only the reset below sets this timer to 1.0 again. If the car leaves the water
+         * before that, or a different reset occurs, the timer keeps its lower value. Thus the game can put the car
+         * back on the track too early at a subsequent contact with water.
+         */
         vehicle->waterTimer -= dt;
         if (vehicle->waterTimer < 0.0f) {
             vehicle->flags &= ~OBJECT_FLOATS;
@@ -5820,6 +5870,11 @@ f32 Vehicle_PredictHangTime(Vehicle *vehicle)
         }
         position.x += vehicle->body->velocity.x * fall;
         position.z += vehicle->body->velocity.z * fall;
+        /*
+         * BUG (release only): The change of height does not include the effect of gravity (GRAVITY * fall * fall /
+         * 2). Thus the calculated height is too large, the loop adds more time, and the predicted jump time is too
+         * long. A computer car can start a stunt that it has no time to complete.
+         */
         position.y += speed * fall;
         position.w = 1.0f;
         speed -= GRAVITY * fall;
@@ -5848,6 +5903,11 @@ f32 Vehicle_PredictHangTime(Vehicle *vehicle)
     f32 second;
 
     time = 2.0f * vehicle->body->velocity.y / GRAVITY;
+    /*
+     * FIXED BUG (prototype only): The time is negative if the car already goes down. Then the code examines the
+     * ground behind the car. After the car goes over an edge, this can be the ground above the edge, and the
+     * predicted time is too short. The release uses this calculation only if the time is positive.
+     */
     position.x = vehicle->body->matrix.row[3].x + vehicle->body->velocity.x * time;
     position.z = vehicle->body->matrix.row[3].z + vehicle->body->velocity.z * time;
     position.y = vehicle->body->matrix.row[3].y;
@@ -5927,6 +5987,11 @@ void Vehicle_AddSpeedBoost(Vehicle *vehicle, f32 a, f32 excess, f32 boost)
     room = limit - speed;
     boost = boost + room / 2.0f;
     if (boost + speed > limit) {
+        /*
+         * BUG (release and prototype): The value of room is negative if the car is faster than the limit, for example
+         * with turbo at more than 180 mph. Then the boost is negative. A power-up that must make the car faster
+         * suddenly slows it down to the limit.
+         */
         boost = room;
     }
     Vec_Scale(&push, &vehicle->body->matrix.row[2], boost);
@@ -6121,6 +6186,11 @@ void Powerup_Deactivate(CarActor *car, s32 which)
     }
     if (which & (1 << POWERUP_1)) {
         car->car->powerups &= ~VEHICLE_POWERUP_3;
+        /*
+         * BUG (release and prototype): POWERUP_1 and POWERUP_INVINCIBLE use the same OBJECT_HEAVY flag. If the two
+         * are active, the end of one clears the flag for the other. The other power-up continues, but collisions no
+         * longer use the heavy mass of the car.
+         */
         car->car->flags &= ~OBJECT_HEAVY;
     }
     if (which & (1 << POWERUP_ICE)) {
@@ -6251,6 +6321,11 @@ STATIC Vehicle *Powerup_Grenade_CalcInitialConditions(Vehicle *vehicle, Vec4 *ve
     }
     if (target) {
         body = target->body;
+        /*
+         * PROBABLE BUG (release and prototype): The code always predicts the target position 1 second later, and not
+         * after the flight time. This is correct for a grenade, but the junk flies for only 0.5 seconds. Thus the
+         * junk lands too far in front of a target that moves.
+         */
         Vec_AddScaledTo(to, &body->matrix.row[3], &body->velocity, 1.0f);
         Vec_AddScaled(to, &target->car->direction, to, lead);
         to->y = target->collision->ground;

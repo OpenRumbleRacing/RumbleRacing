@@ -166,6 +166,11 @@ void Object3D_vSetFragmentsDisplayStatesAndDisplayListPosition(Camera *camera, V
     DS_gspCurrentDisplayState->prmodecont.ac = 0;
     DS_gspCurrentDisplayState->changed |= DS_CHANGED_PRMODECONT;
     DS_SetVuProgram(VU_EXPLOSION_FACES);
+    /*
+     * PROBABLE FIXED BUG (prototype only): This function does not set the blend mode. The fragments then use the
+     * blend mode of the object that the game drew before them in the sorted list, so their transparency can be
+     * incorrect. The release sets the blend mode here.
+     */
     DS_SetNoClip(0);
 #ifdef VERSION_RELEASE
     DS_SetAlpha(ALPHA_BLEND);

@@ -1577,6 +1577,11 @@ void ParticleSystem_AddBurst(ParticleSystem *system, s32 kind, const Vec4 *posit
                     ((RotatingParticle *)particle)->torqueY = 0.0f;
                     ((RotatingParticle *)particle)->torqueZ = 0.0f;
                 } else {
+                    /*
+                     * BUG (release and prototype): This test reads the flags of the old particle in this slot,
+                     * because the code writes the new flags later. In a new system, the old flags are only P_DEAD.
+                     * Thus all sprites of an explosion or a water splash start with the same angle.
+                     */
                     if (particle->flags & PI_RANDOM_ANGLE) {
                         particle->angleX = 2.0f * PI * Misc_Rand2Float();
                     } else {
@@ -1950,6 +1955,11 @@ next:
                 system->first = 0;
             }
         }
+        /*
+     * BUG (release and prototype): The game removes a temporary system only after it gets a particle. If the load is
+     * too high, ParticleSystem_AddBurst adds no particles to a new explosion or water splash. That system then stays
+     * in the list and keeps its memory until the race ends.
+     */
     } else if ((system->flags & (PARTICLE_STARTED | PARTICLE_STOPPING)) == (PARTICLE_STARTED | PARTICLE_STOPPING)) {
         system->flags |= PARTICLE_DESTROY;
     }

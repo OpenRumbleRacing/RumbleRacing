@@ -437,8 +437,7 @@ static inline void Hud_MarkAnswer(char *text, u8 start, u8 end)
 
 static inline f32 Hud_Clamp(f32 x, f32 low, f32 high)
 {
-    return x < low ? low : x > high ? high
-                                    : x;
+    return x < low ? low : (x > high ? high : x);
 }
 
 STATIC void Hud_DrawLine(const Vec4 *color, f32 x0, f32 y0, f32 x1, f32 y1)
@@ -1209,6 +1208,11 @@ STATIC void Hud_DrawPlayerSpecificStuff(s32 viewport, s32 config, f32 y)
         FO_vAddStringToDisplayList(0.5f, 0.16f + y, "This race has taken too long...");
         FO_vAddStringToDisplayList(0.5f, 0.24f + y, "You will soon be disqualified!");
     } else if (!gGlobalsBuffer->replaying && !car->finishTime && gGlobalsBuffer->raceType != 1) {
+        /*
+         * PROBABLE FIXED BUG (prototype only): The code also measures the direction when the car is in the air. If a
+         * stunt keeps the car turned backward for more than 1 second, the message "WRONG WAY" shows. The release
+         * measures the direction only when a wheel is on the ground.
+         */
         numPoints = TrkInfo_FindNbPointsOnCurve();
         point = CAR_SEGMENT(car);
         TrkInfo_CurvePos(point, &from);
@@ -1234,6 +1238,11 @@ STATIC void Hud_DrawPlayerSpecificStuff(s32 viewport, s32 config, f32 y)
         } else {
             driver->wrongWayTime = -1;
         }
+        /*
+     * FIXED BUG (prototype only): This test does not check that the car is finished. In a stunt race for two players,
+     * "OUT OF TIME" flashes from the start. In the replay of another race for two players, "RACE COMPLETED" flashes.
+     * The release also tests car->finishTime.
+     */
     } else if (gNumPlayers > 1 && gGameStatus != GAME_STATUS_13 && gGameTick & 0x400) {
         FO_SetColor(&kMenuColor_PlayerText);
         FO_vSetCurrentTextMode(0x10002);
@@ -1749,6 +1758,11 @@ STATIC void Hud_DrawReplayMenu(void)
             if (gCarList[rank]->finishTime) {
                 u32 time = standing->time;
 
+                /*
+                 * PROBABLE BUG (release and prototype): The code rounds the seconds up, but not the minutes. If the
+                 * race time is just below a full minute, the seconds become 00 and the minutes stay the same. The
+                 * results menu then shows one minute too little.
+                 */
                 sprintf(text, "%02d:%02d", time / 6000, (time + 49) / 100 % 60);
             } else {
                 strcpy(text, kHudText[HUD_TEXT_RACING]);
@@ -2867,6 +2881,11 @@ leave:
         } else if (PRESSED(0x10) || PRESSED(0x800)) {
             if (!gWaitingForController) {
                 sound = 1;
+                /*
+                 * PROBABLE BUG (release only): When the player pushes Start in the audio menu, the race continues
+                 * immediately. This path does not set "moved". Thus the code below does not send the stop command for
+                 * the test sound of a volume control.
+                 */
                 if (!(buttons & 0x800) && gCurPauseMenu_ActiveMenuID == 1) {
                     goto leave;
                 } else {

@@ -171,8 +171,7 @@ void Kernel_AllObjectProcessGenericMail(void)
                         msg.number = 0;
                         msg.unk_06 = 0;
                         msg.unk_08 = 0;
-                        msg.life = arg > 1 ? arg : (life = actor->life + 1) <= 0 ? 0
-                                                                                 : life;
+                        msg.life = arg > 1 ? arg : ((life = actor->life + 1) <= 0 ? 0 : life);
                         if (msg.life > 0) {
                             actor->cmd(ACTOR_CMD_SETLIFE, actor, msgp, NULL);
                         }
@@ -297,6 +296,11 @@ void Kernel_PurgeList(void)
                 }
                 Kernel_DeAllocate(actor);
             } else {
+                /*
+                 * BUG (release and prototype): This branch does not set prev to this actor. If the next actor in the
+                 * list has id -1, the code removes both actors from the list. This actor then never gets
+                 * ACTOR_CMD_DESTROY, and its memory stays in use until the race ends.
+                 */
                 actor->id = -1;
             }
         } else {
@@ -417,6 +421,11 @@ s32 Kernel_SendMessageToActor(Actor *actor, s32 type, s32 arg, s32 retry)
     for (i = 0; i < ACTOR_MAIL_COUNT; i++) {
         if (actor->mail[i].type == 0) {
             actor->mail[i].type = type;
+            /*
+             * BUG (release and prototype): The mail argument has only 8 bits, but track scripts send node numbers
+             * above 255. MSG_NODE_OPEN then clears the closed flag of node (number & 255). The correct node stays
+             * closed, thus computer cars that obey the flag do not use the open shortcut.
+             */
             actor->mail[i].arg = arg;
             return 1;
         }

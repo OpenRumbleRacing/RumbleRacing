@@ -127,6 +127,11 @@ void BL_vClearFrameBufferAlphaChannel(void)
     DL_vSetCurrentDisplayListOffset(0);
     DL_vSetCurrentDisplayList(0);
     DL_vSetDisplayListPosition(DL_FIRST, 0.0f);
+    /*
+     * BUG (release and prototype): This function must clear the alpha channel, but the 24-bit format does not write
+     * alpha. The mask also stops the colors, thus the function clears nothing. Pixels of a light trail from two
+     * frames before keep their alpha bit. The game does not draw a detailed shadow on these pixels.
+     */
     DS_SetFrame(BL_FRAME_BASE(gFrameIndex & 1), 8, PSMCT24, 0x00FFFFFF);
     DS_SetZMask(1);
     DS_SetTest(TEST_ALPHA(ATST_GEQUAL, 0x80, AFAIL_FB_ONLY) | TEST_Z(ZTST_ALWAYS));

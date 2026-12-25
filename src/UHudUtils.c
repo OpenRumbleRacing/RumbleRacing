@@ -1051,6 +1051,11 @@ void HU_vAddPuff(HU_NodeMgr *mgr, HU_PuffInit *init)
     HU_Puff *puff;
     f32 speed;
 
+    /*
+     * FIXED BUG (prototype only): There is no check for an empty list of free puffs. A reset of the car can stop four
+     * or more timers together, and each adds up to 12 puffs. The prototype has only 40 puffs, thus the code can use a
+     * NULL pointer. The release has 50 puffs and ignores a puff that does not fit.
+     */
     node = mgr->free;
 #ifdef VERSION_RELEASE
     if (node == NULL) {

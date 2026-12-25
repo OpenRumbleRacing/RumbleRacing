@@ -148,6 +148,11 @@ Twister *Twister_Create(Vehicle *owner, Vec4 *position, void *model1, void *mode
         } else {
             twister->debris1 = NULL;
         }
+        /*
+         * PROBABLE BUG (release and prototype): If there is no memory for the second model list, debris2 gets no
+         * value. The code below then uses this unknown pointer. The first list has an else branch that sets debris1
+         * to NULL.
+         */
         if (models2) {
             ParticleSystemInit_SetupTwisterDebriBehavior(11.875f, PI / 4.0f, 3.0f * PI / 8.0f, &init, 32,
                                                          &twister->matrix, PI / 2.0f, models2);
@@ -261,6 +266,11 @@ void Twister_Update(void *self, f32 dt)
             twister->debris2 = NULL;
         }
         if (twister->dust) {
+            /*
+             * PROBABLE BUG (release and prototype): The stopping flag lets the particle module free the dust system
+             * when it has no more particles. The twister keeps the old pointer. If a high load stopped the dust
+             * before the fade, this code can write to free memory.
+             */
             twister->dust->timer = 0.0f;
             twister->dust->period = 0.0f;
             twister->dust->flags |= PARTICLE_STOPPING;
@@ -440,6 +450,10 @@ void Twister_Update(void *self, f32 dt)
                     force.z = delta.z * push;
                 }
                 force.x = force.x - 0.5f * force.z;
+                /*
+                 * PROBABLE BUG (release and prototype): This line uses the new value of force.x, but a correct turn
+                 * of the force needs the old value. Thus the pull of the twister is not the same in all directions.
+                 */
                 force.z = force.z + 0.5f * force.x;
                 if (distSq > 14.0625f) {
                     force.y = 0.0f;

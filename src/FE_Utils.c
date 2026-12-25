@@ -164,8 +164,7 @@ s32 FE_DrawString(s32 r, s32 g, s32 b, const char *str, s32 x, s32 y, s32 justif
 #define SCREEN_X(v)        (gScrnX_ModScale * (1.0f / 512.0f * (v)))
 #define SCREEN_Y(v)        (gScrnY_ModScale * (1.0f / 448.5f * (v)))
 #define COLOR(c)           (1.0f / 511.0f * (f32)(c))
-#define CLAMP(v, min, max) ((v) < (min) ? (min) : (v) > (max) ? (max) \
-                                                              : (v))
+#define CLAMP(v, min, max) ((v) < (min) ? (min) : ((v) > (max) ? (max) : (v)))
 
 static inline void DS_SetTexA(u8 ta0, u8 ta1, u8 aem)
 {
@@ -1333,16 +1332,14 @@ void FE_RoamGrid(s32 half, s32 player)
     }
     if (dy) {
         row += dy;
-        row = row < 0 ? row + 5 : row >= 5 ? row - 5
-                                           : row;
+        row = row < 0 ? row + 5 : (row >= 5 ? row - 5 : row);
     }
     if (dx) {
         if (row == 4) {
             dx *= 3;
         }
         column += dx;
-        column = column < 0 ? column + 9 : column >= 9 ? column - 9
-                                                       : column;
+        column = column < 0 ? column + 9 : (column >= 9 ? column - 9 : column);
     }
     if (row == 4) {
         column = column / 3 * 3;
@@ -1381,8 +1378,7 @@ void FE_SelectFont(s32 font)
 
 void FE_SetFontOpacity(f32 opacity)
 {
-    gFntOpacity = opacity < 0.0f ? 0.0f : opacity > 1.0f ? 1.0f
-                                                         : opacity;
+    gFntOpacity = opacity < 0.0f ? 0.0f : (opacity > 1.0f ? 1.0f : opacity);
 }
 
 void FE_SetFontDropShadow(f32 distance, f32 opacity)
@@ -1393,8 +1389,7 @@ void FE_SetFontDropShadow(f32 distance, f32 opacity)
 
 void FE_SetFontGlow(f32 glow)
 {
-    gFntGlowOpacity = glow < 0.0f ? 0.0f : glow > 3.0f ? 3.0f
-                                                       : glow;
+    gFntGlowOpacity = glow < 0.0f ? 0.0f : (glow > 3.0f ? 3.0f : glow);
 }
 
 s32 FE_GetStringWidth(const char *string)
@@ -1847,8 +1842,7 @@ void FE_LoadCarResource(s32 player, s32 car, s32 skin)
 
 void FE_SetImageOpacity(f32 opacity)
 {
-    gImgOpacity = opacity < 0.0f ? 0.0f : opacity > 1.0f ? 1.0f
-                                                         : opacity;
+    gImgOpacity = opacity < 0.0f ? 0.0f : (opacity > 1.0f ? 1.0f : opacity);
 }
 
 s32 FE_SetupCarImage(s32 picture, s32 slot)

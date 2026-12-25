@@ -158,6 +158,11 @@ Shockwave *Shockwave_Create(ShockwaveInit *init)
     if (wave->flags & SHOCKWAVE_DUST) {
         ParticleSystemInit_SetupShockwaveDustBehavior(&dust);
         CopyQuad(&dust.position, &init->position);
+        /*
+         * BUG (release and prototype): If no camera sees the center of the wave, the dust system refuses all
+         * particles. The game removes this system only after it gets a particle. Thus the system of an unseen ice
+         * explosion keeps its memory until the race ends.
+         */
         wave->dust = ParticleSystem_AddParticleSystem(&dust);
         wave->dustSpread = 0.5f;
         wave->dustTimer = 0.0f;
@@ -252,6 +257,11 @@ STATIC void Shockwave_Simulate(Shockwave *wave, f32 dt)
         halfWidth = wave->width / 2.0f;
         for (; actor; actor = actor->next) {
 #ifdef VERSION_RELEASE
+            /*
+             * BUG (release only): An explosion without an owner has team 0xFF. Objects without a team also have team
+             * 0xFF, thus this test ignores them. The explosion of an old mine or of an explosive object does not push
+             * or damage the scenery. The prototype has no team test.
+             */
             if (actor->number == wave->number || actor->team == wave->team ||
                 (actor->type == ACTOR_SIMPLE_GROUND && ((GroundActor *)actor)->groundFlags & GROUND_NO_SHOCKWAVE)) {
 #else
@@ -336,6 +346,10 @@ STATIC void Shockwave_Simulate(Shockwave *wave, f32 dt)
     step.w = point.w = 0.0f;
     half = PI;
     step.y = point.y = 0.0f;
+    /*
+     * PROBABLE BUG (release and prototype): This calculation uses the height of the wave, but the collision test uses
+     * half of the width. Thus the game draws the ring a small distance outside the area that pushes objects.
+     */
     ratio = wave->height / 2.0f;
     inner = wave->radius - ratio;
     up.y = up.w = 1.0f;

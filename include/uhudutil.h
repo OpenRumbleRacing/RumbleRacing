@@ -217,8 +217,7 @@ static inline void HU_SetTexCoords(Vec4 *t)
     }
 }
 
-#define HU_CLAMP(x, min, max) ((x) < (min) ? (min) : (x) > (max) ? (max) \
-                                                                 : (x))
+#define HU_CLAMP(x, min, max) ((x) < (min) ? (min) : ((x) > (max) ? (max) : (x)))
 
 static inline f32 HU_Fraction(f32 x)
 {

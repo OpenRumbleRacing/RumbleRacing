@@ -339,6 +339,12 @@ PI_Picture *PI_spDecodePictureAndLoadIntoVRAM(PI_PictureFile *file, s32 size)
 #else
     dst = (u32)buffer;
     blocks = columns * rows;
+    /*
+     * PROBABLE FIXED BUG (prototype only): The prototype does not clear the DMA status bit of the from-IPU channel
+     * before it starts the channel. The bit stays set after a picture, so the wait below ends immediately for the
+     * next picture. The prototype also starts this channel two times for each picture. The release clears the bit
+     * first and starts the channel one time.
+     */
     while (blocks) {
         part = blocks < 0x400 ? blocks : 0x3FF;
         PI_vSetDMAFromIPU(dst, part);

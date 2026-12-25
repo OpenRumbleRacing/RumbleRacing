@@ -447,6 +447,11 @@ STATIC void ActCar_DoDrafting(CarActor *car, CarActor *lead, f32 distance, s32 d
 
     if (lead && (car->type != ACTOR_AI_CAR || lead->type != ACTOR_AI_CAR || car->ai->rank > lead->ai->rank) &&
         distance <= 9.375f && distance > 0.0625f && car->speed >= 0.75f * car->topSpeed &&
+        /*
+         * BUG (release and prototype): This subtraction does not correct the change from PI to -PI. If the two cars
+         * drive on opposite sides of that direction, the difference is almost 2 * PI. The car then gets no draft,
+         * although it is behind the other car. This also applies to the player car.
+         */
         AbsFloat(car->heading - lead->heading) <= PI / 8.0f &&
         AbsFloat(getRelativeInfo(&lead->position, &car->position, NULL, car->heading)) <= PI / 8.0f &&
         (car->type != ACTOR_AI_CAR || lead->type != ACTOR_AI_CAR || car->topSpeed >= lead->topSpeed)) {
@@ -949,6 +954,11 @@ STATIC void ActCar_TryAIStunts(CarActor *car, s32 dt)
                 random = Misc_RandFunc();
                 chance = random & 0xFF;
                 if ((u32)(ai->skill - 0x20) < (u32)chance) {
+                    /*
+                     * PROBABLE BUG (release and prototype): A return is probably missing after this line. The random
+                     * test of the driver skill sets a delay, but the stunt starts immediately, and its end writes a
+                     * new delay. Thus, the skill does not decide if a computer car does a stunt.
+                     */
                     ai->stuntDelay = 600;
                 }
                 if (ai->rival || ai->secondRival) {
@@ -1030,6 +1040,11 @@ void ActCar_HandleStuntCompletion(CarActor *car, s32 score)
         if (score >= 250) {
             amount = 0.5f * (f32)((score + 1000) / 1000);
         } else {
+            /*
+             * PROBABLE BUG (release only): The amount of 0 does not stop the turbo fully. PowerUp_AssignPowerUp gives
+             * the immediate speed increase before it uses the amount. Thus, a single roll, with a score of 187, still
+             * pushes the car forward, but the turbo effect has no duration.
+             */
             amount = 0.0f;
         }
         if (gGlobalsBuffer->raceType == 0 && gNumCarsInRace > 1 && car->place == 0) {
@@ -1562,8 +1577,7 @@ void ActCar_CheckPosition(CarActor *car)
         car->segment = CAR_SEGMENT(car);
     } else {
         near = points / 6;
-        near = near < 10 ? 10 : near > 140 ? 140
-                                           : near;
+        near = near < 10 ? 10 : (near > 140 ? 140 : near);
         if (CAR_SEGMENT(car) != car->segment) {
             moved = CAR_SEGMENT(car) - car->segment;
             if (moved < 0) {
@@ -2160,6 +2174,11 @@ STATIC CarActor *ActCar_FindClosestCars(CarActor *car, CarActor **ahead, CarActo
                 continue;
             }
             if (delta < -1.6f) {
+                /*
+                 * BUG (release and prototype): This comparison selects the car that is farthest behind, not the
+                 * nearest one. The test for player cars below has the same error. When a farther car is found, a
+                 * computer car can ignore a player car that is immediately behind it and does not block it.
+                 */
                 if (!*behind || AbsFloat(delta) > AbsFloat(*behindDistance)) {
                     *behind = other;
                     *behindDistance = delta;
@@ -2351,6 +2370,11 @@ STATIC void ActCar_FindGoal(CarActor *car, s32 dt)
                                          getRelativeInfo(&way, &car->position, NULL, 0.0f))) > AbsFloat(yaw)) {
                 ai->goal[0] = way.x;
                 ai->goal[1] = node->y;
+                /*
+                 * BUG (release and prototype): This line writes the height of the point to the Z coordinate of the
+                 * goal. It must use way.z. The computer car then steers to an incorrect point when it avoids an
+                 * object.
+                 */
                 ai->goal[2] = way.y;
             }
             ai->flags |= AI_AVOIDING;
@@ -2424,6 +2448,12 @@ use:
                     sideZ = sideX;
                     if (ahead->type == ACTOR_PLAYER_CAR) {
                         ActCar_Honk(car, ai);
+                        /*
+                         * BUG (release and prototype): The signs here do not always give a point at the side of the
+                         * player car. On diagonal directions, the offset is along the player car, not across it, so
+                         * the computer car does not steer around it. The test of axes[2].z must be the opposite, as
+                         * in the branch for computer cars. The block code below has the same error.
+                         */
                         if (ahead->axes[2].x > 0.0f) {
                             sideZ = -sideZ;
                         }
@@ -2531,6 +2561,11 @@ void ActCar_Reset(CarActor *car)
     limit = 1;
     if (car->speed > MPH(20.0f)) {
         limit++;
+        /*
+     * BUG (release and prototype): The game never does this branch. A speed of more than 35 mph is also more than 20
+     * mph, so the first test is always true. Thus, a fast computer car gets a limit of 2, not 3, and the game can put
+     * it back on the track one call earlier.
+     */
     } else if (car->speed > MPH(35.0f)) {
         limit += 2;
     }
@@ -2863,6 +2898,12 @@ void ActCar_SaveHudDetail(void)
                     if (car->driver->hudDetail != gFEData.hudDetail[index]) {
                         gFEData.hudDetail[index] |= (u8)((car->driver->hudDetail + 1) << 4);
                     }
+                    /*
+                 * BUG (release only): The parentheses are incorrect. The stored value for the replay is (hudDetail >>
+                 * 4) - 1. If the value for the race is not 0 and the player increases the detail by one step, this
+                 * test finds no change. The game then does not save the new value, and the next start of the replay
+                 * uses the old one.
+                 */
                 } else if (car->driver->hudDetail != (gFEData.hudDetail[index] - 1) >> 4) {
                     gFEData.hudDetail[index] &= 0xF;
                     gFEData.hudDetail[index] |= (u8)(((s8)car->driver->hudDetail + 1) << 4);
@@ -3025,11 +3066,9 @@ void ActCar_GetDistanceInfo(CarActor *car, CarActor *lead, f32 *distance, f32 *t
     }
     if (time) {
         a = car->speed / MPH(1.0f);
-        a = a < 45.0f ? 45.0f : a > 200.0f ? 200.0f
-                                           : a;
+        a = a < 45.0f ? 45.0f : (a > 200.0f ? 200.0f : a);
         b = lead->speed / MPH(1.0f);
-        b = b < 45.0f ? 45.0f : b > 200.0f ? 200.0f
-                                           : b;
+        b = b < 45.0f ? 45.0f : (b > 200.0f ? 200.0f : b);
         speed = 1.4666667f * (0.5f * (a + b));
         if (feet > 0.0f) {
             *time = feet / speed;

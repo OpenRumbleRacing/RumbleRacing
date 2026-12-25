@@ -1333,8 +1333,7 @@ STATIC f32 TrkInfo_GetElevNormal(Vec4 *a, Vec4 *b, Vec4 *c, Vec4 *position, Vec4
     return VU0_PlaneAt(a, b, c, position, normal);
 }
 
-#define CLAMP_CELL(x, n) (FloatToInt(x) < 0 ? 0 : FloatToInt(x) > (n) - 1 ? (n) - 1 \
-                                                                          : FloatToInt(x))
+#define CLAMP_CELL(x, n) (FloatToInt(x) < 0 ? 0 : (FloatToInt(x) > (n) - 1 ? (n) - 1 : FloatToInt(x)))
 s32 TrkInfo_GetGridInfo(TrkCell **out, s32 unused, Vec4 *position, f32 radius)
 {
     TrkGrid *grid;
@@ -2085,6 +2084,12 @@ listed:
                 contact->below = lastDown;
                 contact++;
                 numContacts++;
+                /*
+                 * BUG (release and prototype): This exit does not clear FENCE_LISTED on the fences that remain in the
+                 * list. No other code clears the flag, thus later box tests ignore these fences until the track loads
+                 * again. The box of a car or camera can then go into these fences. The test of the car centre line
+                 * still finds them.
+                 */
                 if (numContacts == MAX_FENCE_HITS) {
                     break;
                 }

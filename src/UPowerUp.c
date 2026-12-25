@@ -211,6 +211,10 @@ STATIC void PowerUp_CreateTwister(CarActor *car)
     def.base.unk_21 = 0;
     def.base.unk_1E[1] = 0;
     def.base.unk_20 = 0;
+    /*
+     * PROBABLE BUG (release and prototype): The code does not set def.base.travelSound, so the twister gets an old
+     * value from the stack. If that value is more than 0, the game can start an incorrect sound at the twister.
+     */
     def.base.flags = 0;
     def.base.life = 1;
     def.base.damage = 1;
@@ -568,6 +572,11 @@ countdown:
                 car->powerUpTimes[i] - dt <= 12000) {
                 stream = Stream_GetRandomStreamIndex(0x43, 30);
                 if (stream >= 0) {
+                    /*
+                     * BUG (release and prototype): i is the number of the power-up slot, not the number of the
+                     * player. The correct argument is car. In a race with two players, the speech can go to the other
+                     * player. With one player, slot 2 gives a NULL car, so the speech has no player.
+                     */
                     Stream_RequestPlayBack(stream, gLocalPlayers[i], 0);
                 }
             }
@@ -936,6 +945,11 @@ void PowerUp_AreaEffect(Vec4 *position, s32 kind, Tumbler *source)
     position->y += 0.3125f;
 #endif
     for (i = 0; i < gNumCarsInRace; i++) {
+        /*
+         * FIXED BUG (prototype only): This test does not examine the invincible power-up. An explosion of a grenade,
+         * ice or a spin item then has an effect on an invincible car. The release ignores invincible cars here, as a
+         * direct hit does in the two versions.
+         */
         if (gCarList[i] && number != gCarList[i]->number &&
 #ifdef VERSION_RELEASE
             (!source->owner || source->owner->team != gCarList[i]->team) &&
@@ -973,8 +987,7 @@ void PowerUp_AreaEffect(Vec4 *position, s32 kind, Tumbler *source)
                 strength = (7.5f - distance) / 7.5f;
 #endif
                 strength += 0.25f;
-                strength = strength < 0.0f ? 0.0f : strength > 1.0f ? 1.0f
-                                                                    : strength;
+                strength = strength < 0.0f ? 0.0f : (strength > 1.0f ? 1.0f : strength);
                 if (!recorded && strength > 0.5f && !gGlobalsBuffer->replay) {
                     player = Race_FindLocalPlayer(number);
                     if (player) {
@@ -1147,6 +1160,11 @@ STATIC s32 powerUp_Collision(PowerUpActor *self, void *collider)
         random = Misc_RandFunc();
         random %= 100;
         if (place > 0 && gNumCarsInRace < 8) {
+            /*
+             * BUG (release and prototype): This puts the places in the opposite order when the race has 3 to 7 cars.
+             * The second car gets the probabilities of the last place in a race with 8 cars. The last car gets the
+             * probabilities of a better place. The code must keep the order of the cars.
+             */
             place = 8 - place;
         }
         kind = 0;
@@ -1532,9 +1550,13 @@ static inline f32 Twister_GetSpeed(TwisterActor *self, AINode *node, AINode *nex
                 speed *= factor;
             }
         }
+        /*
+         * BUG (release and prototype): The limits in the next line are correct only if speed is more than fromSpeed.
+         * If the next node is slower, the result is always fromSpeed. Thus, the twister does not decrease its speed
+         * smoothly before a slow node, but in one step when that node becomes the nearest one.
+         */
         average = (to * fromSpeed + from * speed) / (to + from);
-        speed = average < fromSpeed ? fromSpeed : average > speed ? speed
-                                                                  : average;
+        speed = average < fromSpeed ? fromSpeed : (average > speed ? speed : average);
     }
     return speed;
 }
@@ -1562,8 +1584,7 @@ STATIC void twister_Simulate(TwisterActor *self, s32 ticks)
         if (gCarList[i] && gCarList[i] == self->target) {
             distance = Vec_GetDistance2D(&self->position, &gCarList[i]->position);
             bonus = 10.0f * (distance / 0.0625f) / 500.0f;
-            bonus = bonus < 0.0f ? 0.0f : bonus > 10.0f ? 10.0f
-                                                        : bonus;
+            bonus = bonus < 0.0f ? 0.0f : (bonus > 10.0f ? 10.0f : bonus);
             SET_TOP_SPEED(self->target, self->topSpeedMPH + bonus);
             if (distance > 312.5f) {
                 self->timeLeft = -1;
@@ -1801,8 +1822,7 @@ STATIC s32 pickupActor_Init(PickupActor *self, ActorInit *init, void *arg2)
     self->bounces = def->held > 600;
     if (self->bounces) {
         held = def->held;
-        held = held < 600 ? 600 : held > 3600 ? 3600
-                                              : held;
+        held = held < 600 ? 600 : (held > 3600 ? 3600 : held);
         if (self->kind != POWERUP_GRENADE && self->kind != POWERUP_SPIN && self->kind != POWERUP_INVINCIBLE) {
             goto done;
         }
@@ -1903,6 +1923,11 @@ s32 PowerUp_PickupActorExeCmd(s32 cmd, PickupActor *self, void *arg1, void *arg2
         } else if (self->position.y > self->floor) {
             ticks = (s32)arg1;
             self->fallSpeed -= 0.0005f * ticks;
+            /*
+             * PROBABLE BUG (release and prototype): This line adds fallSpeed one time for each simulation step and
+             * does not use ticks. Thus, the object falls more slowly when the frame rate is low. The first upward
+             * speed is a value for one tick, so it has almost no effect.
+             */
             self->position.y += self->fallSpeed;
             if (self->position.y < self->floor) {
                 self->position.y = self->floor;

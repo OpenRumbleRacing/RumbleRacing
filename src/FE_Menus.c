@@ -104,10 +104,8 @@ extern char *pButtonHelp[31];
 extern f32 gScrnY_ModScale;
 
 #define WRAP_RANGE(v, min, max) \
-    ((v) < (min) ? (max) + 1 - ((min) - (v)) : (v) >= (max) + 1 ? (min) + ((v) - ((max) + 1)) \
-                                                                : (v))
-#define WRAP(v, n) ((v) < 0 ? (n) + (v) : (v) >= (n) ? (v) - (n) \
-                                                     : (v))
+    ((v) < (min) ? (max) + 1 - ((min) - (v)) : ((v) >= (max) + 1 ? (min) + ((v) - ((max) + 1)) : (v)))
+#define WRAP(v, n) ((v) < 0 ? (n) + (v) : ((v) >= (n) ? (v) - (n) : (v)))
 #define FE_SUM_SAVE(save, sum, checksum) \
     { \
         u8 *p = (u8 *)(save); \
@@ -118,8 +116,7 @@ extern f32 gScrnY_ModScale;
         } \
     }
 
-#define CLAMP(v, max) ((v) < 0 ? 0 : (v) > (max) ? (max) \
-                                                 : (v))
+#define CLAMP(v, max) ((v) < 0 ? 0 : ((v) > (max) ? (max) : (v)))
 #ifdef VERSION_RELEASE
 #define FE_STEP_OPTION(option, dir, n) \
     v = (option) + (dir); \
@@ -140,8 +137,7 @@ extern f32 gScrnY_ModScale;
 #else
 #define FE_NAME_SOUND(sound) UAudio_AddCockpitSound(sound, pan)
 #endif
-#define CUP(v) ((v) < 0 ? num + (v) : (v) >= num ? (v) - num \
-                                                 : (v))
+#define CUP(v) ((v) < 0 ? num + (v) : ((v) >= num ? (v) - num : (v)))
 
 void PV_boVideoSequenceCallback(void);
 
@@ -307,6 +303,10 @@ void FE_HandleET_MainOptions(void)
             fe->question = 0;
         }
     }
+    /*
+     * BUG (release and prototype): An "else" is missing before this test. While the message of question 1 is open,
+     * the menu controls continue to operate. The player can move the selection and change options behind the message.
+     */
     if (fe->question == 2) {
         if (FE_RenderQuestion(0, 100, FE_FindTextRes(2801), NULL, -1) != -1) {
             fe->question = 0;
@@ -592,9 +592,7 @@ void FE_HandleET_RaceOptions(void)
                 options += sel;
                 range = &gRaceOptionsLookUp[numPlayers - 1][sel];
                 v = (s16)(*options + (s16)dir);
-                *options = v < range->min        ? range->max + 1 - (range->min - v)
-                           : v >= range->max + 1 ? range->min + (v - (range->max + 1))
-                                                 : v;
+                *options = v < range->min ? range->max + 1 - (range->min - v) : (v >= range->max + 1 ? range->min + (v - (range->max + 1)) : v);
                 fe->changed = 1;
             }
         }
@@ -838,8 +836,7 @@ void FE_HandleET_AudioOptions(void)
                 fe->changed = 1;
             } else {
                 v = gFEData.volume[fe->sel] + dir;
-                gFEData.volume[fe->sel] = v < 0 ? 0 : v > 127 ? 127
-                                                              : v;
+                gFEData.volume[fe->sel] = v < 0 ? 0 : (v > 127 ? 127 : v);
                 if (fe->sel == 2) {
                     UAudio_SetMusicVolume(gFEData.volume[fe->sel]);
                 } else {
@@ -1172,6 +1169,11 @@ STATIC s32 FE_MemCardStartSave(void)
 #ifdef VERSION_RELEASE
     } else if (gFEData.numDirEntries > 2) {
 #else
+        /*
+     * PROBABLE FIXED BUG (prototype only): The directory list includes the entries "." and "..". For an empty save
+     * directory, the prototype tries to delete ".." and never deletes the directory. The release deletes the
+     * directory when the list has 2 entries or fewer.
+     */
     } else if (gFEData.numDirEntries) {
 #endif
         sprintf(fe->fileName, "%s/%s", "/BASLUS-20174RUMRAC",
@@ -1270,6 +1272,11 @@ STATIC void FE_MemCardRestoreData(void)
     gFEData.volume[1] = UAudio_GetEngineVolume();
     gFEData.soundMode = UAudio_GetMode();
     gFEData.voiceFrequency = save->voiceFrequency;
+    /*
+     * FIXED BUG (prototype only): The prototype sets the loaded music volume, but it does not start the music. If the
+     * music was off before the load, the menu stays silent until another action starts the music. The release starts
+     * or stops the music to agree with the loaded volume.
+     */
 #ifdef VERSION_RELEASE
     if (UAudio_GetMusicVolume()) {
         if (!(u8)Stream_IsMusicActive()) {
@@ -1887,8 +1894,7 @@ show:
 #ifdef VERSION_RELEASE
         if (gFEData.step >= 0 && (gFEData.operation == FE_CARD_OP_SAVING || gFEData.operation == FE_CARD_OP_SAVED ||
                                   gFEData.prevOperation == FE_CARD_OP_SAVED)) {
-            i = gFEData.step < 0 ? 0 : gFEData.step > fe->numSteps ? fe->numSteps
-                                                                   : gFEData.step;
+            i = gFEData.step < 0 ? 0 : (gFEData.step > fe->numSteps ? fe->numSteps : gFEData.step);
             FE_FillRect(5, 5, 5, 191, 265, 328, 276, -216);
             FE_FillRect(123, 123, 235, 190, 265, 326 - (s32)(136.0f * ((f32)i / fe->numSteps)), 274, 0);
             FE_FrameRect(240, 240, 240, 190, 265, 326, 274, 1, 0);
@@ -2316,8 +2322,7 @@ prev:
         fe->scrollSpeed = FloatToInt(-0.3f * gSimuTickLastFrameDuration);
     }
     n = fe->screenVar + 120;
-    fe->screenVar = n < -10000 ? -10000 : n > 10000 ? 10000
-                                                    : n;
+    fe->screenVar = n < -10000 ? -10000 : (n > 10000 ? 10000 : n);
     fe->angle += FloatToInt(0.07f * gSimuTickLastFrameDuration);
 }
 
@@ -2336,7 +2341,16 @@ void FE_HandleET_HallScores(void)
     FE_RenderBackground(0x800);
     FE_RenderHelp(0, pButtonHelp[3], 33, 400, 36, 474, 0);
     FE_SelectFont(3);
+#ifdef VERSION_RELEASE
     FE_SetFontDropShadow(3.0f, 0.75f);
+#else
+    {
+        f32 distance = 3.0f;
+        f32 opacity = 0.75f;
+
+        FE_SetFontDropShadow(distance, opacity);
+    }
+#endif
     FE_DrawString(230, 230, 230, FE_FindTextRes(gFEData.hallCup + 5080), 255, 52, 1);
     FE_SelectFont(1);
     FE_SetFontDropShadow(2.0f, 0.75f);
@@ -3444,6 +3458,11 @@ prev:
                 }
             }
             if (Input_GetPadType(i) <= 1) {
+                /*
+                 * BUG (release and prototype): This test for an unsupported controller is always false, because
+                 * Input_GetPadType returns an unsigned byte. The type of an unsupported controller is 1, not -1. Thus
+                 * the game shows "No controller" when an unsupported controller is connected.
+                 */
                 sprintf(text, "%s%i", FE_FindTextRes((Input_GetPadType(i) == -1 ? 1 : 0) + 4002), i + 1);
                 FE_DecorateString(1, text, 254, 130);
             }
@@ -3506,8 +3525,7 @@ prev:
                 }
                 if (y) {
                     y = fe->carSkin[i] + y;
-                    y = y < 0 ? 0 : y > 2 ? 2
-                                          : y;
+                    y = y < 0 ? 0 : (y > 2 ? 2 : y);
                     if (y != fe->carSkin[i]) {
                         fe->slideDir[i] = 0;
                         fe->carSkin[i] = y;
@@ -3648,6 +3666,12 @@ prev:
                             fe->savedRacers[y].player = -1;
                             fe->savedRacers[y].carType = fe->car[i];
                             fe->savedRacers[y].level = fe->carSkin[i];
+                            /*
+                             * BUG (release only): The team must be the racer index y, not the opponent number j. In a
+                             * single race with 2 players, y is j + 1. Thus the first opponent that this button fills
+                             * gets the team of player 2 or of the opponent before it. Attacks between these two cars
+                             * have no effect.
+                             */
                             fe->savedRacers[y].team = j;
                         }
                         fe->carMode[i] = FE_CAR_CHOSEN;
@@ -3760,8 +3784,7 @@ void FE_HandleET_TrackSelect(void)
                 gFEData.shownTrack[1] = gFEData.raceTrack;
             }
         }
-        num = gFEData.championship ? 13 : gFEData.stuntChallenge ? 3
-                                                                 : 15;
+        num = gFEData.championship ? 13 : (gFEData.stuntChallenge ? 3 : 15);
         cup = gFEData.championship ? gFEData.cup : gFEData.shownTrack[1] + gFEData.shownTrack[0] * 2;
         fe->scroll[0].id = CUP(cup - 1);
         fe->scroll[1].id = cup;
@@ -3786,8 +3809,7 @@ void FE_HandleET_TrackSelect(void)
         fe->question = 0;
         fe->numNames = 0;
     } else {
-        num = gFEData.championship ? 13 : gFEData.stuntChallenge ? 3
-                                                                 : 15;
+        num = gFEData.championship ? 13 : (gFEData.stuntChallenge ? 3 : 15);
         cup = gFEData.championship ? gFEData.cup : gFEData.shownTrack[1] + gFEData.shownTrack[0] * 2;
     }
     FE_RenderBackground(0x800);
@@ -3807,6 +3829,12 @@ void FE_HandleET_TrackSelect(void)
         if (fe->scrollX > -119) {
             fe->scrollX += fe->scrollSpeed;
             if (fe->scrollX < -118) {
+                /*
+                 * BUG (release and prototype): This test reads only controller 1. The other tests in this function
+                 * use the variable "player", which includes controller 2 in a 2-player game. When player 2 holds the
+                 * button, the scroll stops for a moment at each picture. The test for the left button has the same
+                 * fault.
+                 */
                 if (FE_CheckInput(PAD_RIGHT, 0, 0)) {
                     fe->scrollOn = 1;
                     goto next;
@@ -4144,8 +4172,7 @@ prev:
         fe->scrollSpeed = FloatToInt(-0.3f * gSimuTickLastFrameDuration);
     }
     n = fe->screenVar + 120;
-    fe->screenVar = n < -10000 ? -10000 : n > 10000 ? 10000
-                                                    : n;
+    fe->screenVar = n < -10000 ? -10000 : (n > 10000 ? 10000 : n);
     fe->angle += FloatToInt(0.07f * gSimuTickLastFrameDuration);
     if (fe->leaving) {
         if (fe->numNames) {
@@ -5224,6 +5251,11 @@ void FE_HandleET_AboutEA(void)
     if (fe->entering) {
         FE_SetupBackground(17);
         FE_PollCarLoading(1);
+        /*
+         * BUG (release only): The jumps below skip "arg = 0", so the video callback reads an uninitialized value as
+         * its button state. This occurs when the ending movie starts after the player opens the last cup. If the
+         * value has bit 0 or bit 1 set, a held Start or Cross button can stop the movie immediately.
+         */
         if (fe->movie == -1) {
             fe->sel = 2;
             goto choose;

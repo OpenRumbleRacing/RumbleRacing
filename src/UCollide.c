@@ -854,6 +854,11 @@ STATIC void CylinderCollider_CollideCylinderWithGround(Collider *self, Physics *
                 contact->hits = 1;
             }
         } else if (DoSimpleGroundCollisionTest(contact, &self->groundNormal, height, self->top)) {
+            /*
+             * BUG (release and prototype): This does not divide the torque by dt, but the same call for an upright
+             * cylinder does. At 60 frames a second, the torque that makes an upside down cylinder stable is thus 60
+             * times smaller.
+             */
             Physics_AddDampenedStabalizingTorque(body->inertia.y, body, &body->matrix.row[1], &self->groundNormal, 1);
         }
     } else {
@@ -884,6 +889,11 @@ STATIC void CylinderCollider_SimulateTerrainCollision(PhysicalObject *object, Co
 #else
             self->airTime = 0.0f;
 #endif
+            /*
+             * BUG (release and prototype): The fence test gives the contact point in world coordinates. The argument
+             * 1 says that the point is relative to the center of the body. The arm of the force is thus the full
+             * world position. A cylinder object that touches a fence gets a torque that is much too large.
+             */
             Collider_ComputeCollisionForceAndDisplace(contact, body, dt, 1, &arm, &localArm, &force,
                                                       self->fenceBounce, 2.0115292f * body->mass * self->fenceLimit,
                                                       FENCE_FRICTION(self));
@@ -1179,6 +1189,11 @@ void Collide_CollideBBoxWithFences(ColliderContact *contact, TrkFenceHit *hits, 
         tops[i] = middle + hits[i].above;
         bottoms[i] = middle - hits[i].below;
         towards = Vec_Dot3(velocity, &hits[i].normal);
+        /*
+         * FIXED BUG (prototype only): The first condition needs a movement away from the fence, but the next one
+         * needs a movement toward it. Thus "inside" is always 0. A body that hits a fence lower than its top gets a
+         * push up, not back, and can go over the fence. The release tests for a movement toward the fence.
+         */
         if (speed > 1.25f && towards > 0.5f * speed) {
             if (ground < tops[i] - 0.125f && towards < 0.0f) {
                 inside = 1;
@@ -1457,10 +1472,20 @@ STATIC void VectorClusterCollider_TestForWallCollisionsNew(Collider *self, Physi
         Vec_InverseRotateLoaded(&v, &local);
         Collider_GetIntersectionWithBox2(&self->box, &local, &from, &v, &side);
         Mat_Load(&body->matrix);
+        /*
+         * BUG (release only): This must turn the point from the axes of the body to the axes of the world, but it
+         * does the inverse rotation again. The code runs when the center of a body crosses a fence in one frame.
+         * Unless the axes of the body agree with the world axes, the contact point and the depth are wrong.
+         */
         Vec_InverseRotateLoadedTo(&local, &v);
         Vec_Add(&point, &body->matrix.row[3], &local);
         Vec_SubTo3(&v, &gpDrivableVertices[fence->vertices[0]], &point);
         depth = Vec_Dot3(&v, &normal);
+        /*
+         * BUG (release only): When the normal points away from the side that the body came from, the code turns the
+         * normal, but not the sign of the depth. The depth of the contact thus stays 0. The collision applies a
+         * force, but it does not move the body back through the fence.
+         */
         if (depth < 0.0f) {
             Vec_Flip3(&normal, &normal);
         }
@@ -1469,6 +1494,11 @@ STATIC void VectorClusterCollider_TestForWallCollisionsNew(Collider *self, Physi
         }
         Vec_AddTo(&contact->point, &contact->point, &point);
         Vec_Add(&contact->normal, &normal, &contact->normal);
+        /*
+         * BUG (release only): This branch does not store the type of the fence and does not set CONTACT_SOLID. The
+         * vehicle code then uses the type from an earlier contact to select the collision sound. It also does not
+         * show the hit particles.
+         */
         contact->hits++;
     } else {
         half.x = self->box.half[0];
@@ -1512,6 +1542,11 @@ STATIC void VectorClusterCollider_TestForWallCollisionsNew(Collider *self, Physi
     half.z = self->box.half[2];
     count = TrkInfo_CollideBBoxWithFencesFunc(&body->matrix, &self->box.middle, &half, hits, "UCollide.c", 1680);
     if (count) {
+        /*
+         * FIXED BUG (prototype only): Nothing stores the type of the fence in the contact of a car. The vehicle code
+         * uses this type to select the sound of a hard collision, thus the sound does not agree with the fence. The
+         * release stores the type before this call.
+         */
         Collide_CollideBBoxWithFences(contact, hits, count, &body->matrix.row[3], &body->velocity, &body->spin,
                                       self->ground);
         for (i = 0; i < count; i++) {

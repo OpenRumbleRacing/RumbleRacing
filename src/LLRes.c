@@ -138,8 +138,7 @@ void RE_vClearCurrentFrameBuffer(s32 swap, s32 slow)
     Rect_Set(v, 0.0f, 0.0f, 1.0f, 1.0f);
     PR_vSetCurrentViewport(0, 0, 512, 448);
     DL_vWaitForEndOfDrawing();
-    n = slow ? 30 : swap ? 2
-                         : 1;
+    n = slow ? 30 : (swap ? 2 : 1);
     for (i = 0; i < n; i++) {
         DL_vClearCurrentBuffer();
         DS_vClearCurrentBuffer();
