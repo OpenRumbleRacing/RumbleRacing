@@ -232,7 +232,11 @@ void  UAudEE_SendCommandsNow(void);
 
 extern FE_TrackId pCupLayout[14][4];
 typedef struct { f32 bars[3]; } FE_ClassStats;
+#ifdef VERSION_RELEASE
+extern FE_ClassStats pCarAbilities[14];
+#else
 extern FE_ClassStats pCarAbilities[13];
+#endif
 extern s32 *pTrkOrder;
 extern s32 pTrkOrder_Normal[15], pTrkOrder_Stunt[3];
 u8    FE_GetCarLock(s32 car, s32 player);

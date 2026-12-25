@@ -83,7 +83,7 @@ GroundActor *Tumbler_CreateActor(VehicleObject *object, Object3D *model, Vec4 *p
                                  TumblerInit *init, s32 fixed);
 #ifdef VERSION_RELEASE
 void  Tumbler_CreateFragmentedActors(VehicleObject *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind,
-                                     CarActor *car);
+                                     Actor *owner);
 #else
 void  Tumbler_CreateFragmentedActors(VehicleObject *object, Object3D *model, Vec4 *position, Vec4 *velocity, s32 kind);
 #endif
@@ -6402,7 +6402,7 @@ void Powerup_CreateJunkInTrunk(Vehicle *vehicle, f32 speed)
     info.mass = 453.41483f;
     info.tumblerFlags = 0;
 #ifdef VERSION_RELEASE
-    Tumbler_CreateFragmentedActors(&gsFakeObjectWithSimpleShadowFlags, model, &position, &velocity, 11, vehicle->car);
+    Tumbler_CreateFragmentedActors(&gsFakeObjectWithSimpleShadowFlags, model, &position, &velocity, 11, (Actor *)vehicle->car);
 #else
     Tumbler_CreateFragmentedActors(&gsFakeObjectWithSimpleShadowFlags, model, &position, &velocity, 3);
 #endif

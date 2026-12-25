@@ -208,6 +208,20 @@ from the map itself.
 - **Registers in a large function**: tabulate the image's register against ours instead of counting words. Give unrelated
   uses their own locals, or reuse one long-lived local where the image shares a register, then try declaration orders.
 
+- **Constants or arguments in the wrong order at one call, and no local helps**: the prototype may list its ints and floats
+  in the wrong order. The registers are the same either way, the order of evaluation is not. `model` belongs after the
+  floats in `FE_RenderInterfaceModel`; thousands of variants with locals had failed.
+- **`x = c ? 1 : 0` for a flag used across a function**, or an early `return` in a loop, can change delay slots and alignment
+  `nop`s everywhere: try `if/else` and `if (p) {...} else { return; }`.
+- **Two long-lived integers that trade registers** while declaration order does nothing: a `(u32)` cast where one is passed
+  (`FE_PrepareRace`), a loop variable reused for the answer, or a local declared again in the inner block.
+- **`x` and `Fraction(x)` with swapped float registers**: pass the inline a pointer (`FractionAt(&x)`).
+- **Print the register of each named value** for every variant instead of counting wrong words; it shows which declaration
+  moves which register, and a few directed orders then do.
+- **The output can depend on the length of the source path and the size of the environment** (`UHud.c`, `FE_Menus.c`). Before
+  calling a file finished, run the match check from a folder with a much longer path and with a large environment variable.
+- **A check that hangs with every object built** is waiting for a pipe that a leftover wine process holds: stop it, run again.
+
 ## State
 
 Release: 1,154 of the 1,488 functions with a known address match; 257 have no address. Of the 334 that fail, 25
